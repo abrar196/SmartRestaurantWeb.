@@ -6,6 +6,7 @@ import { Alert } from '../../core/api/api.models';
 import { OpsApiService } from '../../core/api/ops-api.service';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
+import { BRAND } from '../../core/brand';
 import { ClockService } from '../../core/live/clock.service';
 import { createPoller } from '../../core/live/poller';
 import { SoundService } from '../../core/live/sound.service';
@@ -25,6 +26,7 @@ const SIDEBAR_KEY = 'srm.sidebar';
   styleUrl: './shell.scss',
 })
 export class Shell {
+  protected readonly brand = BRAND;
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly ops = inject(OpsApiService);

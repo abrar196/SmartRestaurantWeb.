@@ -1,40 +1,76 @@
-<main class="auth-page">
-  <mat-card class="auth-card">
-    <mat-card-title><div class="brand-title"><span class="logo"><i class="mi mi-storefront"></i></span>Smart Restaurant</div></mat-card-title>
-    <mat-card-subtitle>{{ needCode() ? 'Two-step verification' : 'Sign in to continue' }}</mat-card-subtitle>
+<main class="signin">
+  <!-- ===== Brand side (hidden on small screens) ===== -->
+  <section class="hero" aria-hidden="true">
+    <div class="hero-brand">
+      <img [src]="brand.logo" alt="" width="64" height="64" />
+      <div>
+        <strong class="font-display">{{ brand.name }}</strong>
+        <small>{{ brand.tagline }}</small>
+      </div>
+    </div>
 
-    @if (sessionExpired && !error()) {
-      <app-message severity="info" class="mb-3">Your session ended. Please sign in again.</app-message>
-    }
-    @if (error()) {
-      <app-message severity="error" class="mb-3">{{ error() }}</app-message>
-    }
+    <div class="hero-copy">
+      <p class="eyebrow">Front of house · Kitchen · Menu</p>
+      <h2 class="font-display">Run every service smoothly, <em>from order to plate.</em></h2>
+      <p class="lead">Orders, tables, kitchen tickets, billing and stock: everything your team needs, in one calm place.</p>
+      <ul class="pills">
+        <li><i class="mi mi-receipt_long"></i> Orders &amp; billing</li>
+        <li><i class="mi mi-grid_view"></i> Live floor</li>
+        <li><i class="mi mi-inventory_2"></i> Stock</li>
+      </ul>
+    </div>
 
-    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
-      @if (!needCode()) {
-        <label for="userName">Employee code or email</label>
-        <input appInput id="userName" formControlName="userName" autocomplete="username" autofocus />
+    <p class="hero-foot">© {{ year }} {{ brand.name }} · {{ brand.motto }}</p>
+  </section>
 
-        <label for="password">Password</label>
-        <app-password inputId="password" formControlName="password" autocomplete="current-password" />
-      } @else {
-        @if (!useRecoveryCode()) {
-          <label for="mfaCode">Enter the 6-digit code from your authenticator app</label>
-          <input appInput id="mfaCode" class="otp" formControlName="mfaCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" />
-        } @else {
-          <label for="mfaCode">Recovery code</label>
-          <input appInput id="mfaCode" formControlName="mfaCode" autocomplete="one-time-code" />
-        }
-        <div class="links">
-          <button type="button" class="link" (click)="toggleRecovery()">
-            {{ useRecoveryCode() ? 'Use authenticator code' : 'Lost your phone? Use a recovery code' }}
-          </button>
-          <button type="button" class="link" (click)="backToPassword()">Back</button>
+  <!-- ===== Form side ===== -->
+  <section class="panel">
+    <div class="form-card">
+      <div class="mobile-brand">
+        <span class="mark"><img [src]="brand.logo" alt="" width="44" height="44" /></span>
+        <div>
+          <strong class="font-display">{{ brand.name }}</strong>
+          <small>{{ brand.tagline }}</small>
         </div>
+      </div>
+
+      <h1 class="font-display">{{ needCode() ? 'Two-step verification' : 'Welcome back' }}</h1>
+      <p class="sub">{{ needCode() ? 'One more step to keep your account safe.' : 'Sign in to start your shift.' }}</p>
+
+      @if (sessionExpired && !error()) {
+        <app-message severity="info" class="mb-3">Your session ended. Please sign in again.</app-message>
+      }
+      @if (error()) {
+        <app-message severity="error" class="mb-3">{{ error() }}</app-message>
       }
 
-      <app-button type="submit" [label]="needCode() ? 'Verify' : 'Sign in'" icon="mi mi-arrow_forward" iconPos="right" [loading]="loading()" styleClass="w-full" size="large" />
-    </form>
-    <p class="foot">Dhaka · ৳ BDT · Staff sign-in only</p>
-  </mat-card>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+        @if (!needCode()) {
+          <label for="userName">Employee code or email</label>
+          <input appInput id="userName" formControlName="userName" autocomplete="username" autofocus placeholder="e.g. EMP-0012" />
+
+          <label for="password">Password</label>
+          <app-password inputId="password" formControlName="password" autocomplete="current-password" />
+        } @else {
+          @if (!useRecoveryCode()) {
+            <label for="mfaCode">Enter the 6-digit code from your authenticator app</label>
+            <input appInput id="mfaCode" class="otp" formControlName="mfaCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" />
+          } @else {
+            <label for="mfaCode">Recovery code</label>
+            <input appInput id="mfaCode" formControlName="mfaCode" autocomplete="one-time-code" />
+          }
+          <div class="links">
+            <button type="button" class="link" (click)="toggleRecovery()">
+              {{ useRecoveryCode() ? 'Use authenticator code' : 'Lost your phone? Use a recovery code' }}
+            </button>
+            <button type="button" class="link" (click)="backToPassword()">Back</button>
+          </div>
+        }
+
+        <app-button type="submit" [label]="needCode() ? 'Verify' : 'Sign in'" icon="mi mi-arrow_forward" iconPos="right" [loading]="loading()" styleClass="w-full" size="large" />
+      </form>
+
+      <p class="foot"><i class="mi mi-lock"></i> Staff sign-in only · Dhaka · ৳ BDT</p>
+    </div>
+  </section>
 </main>

@@ -9,17 +9,20 @@ html {
     typography: (plain-family: var(--app-font), brand-family: var(--app-font)),
     density: 0,
   ));
-  // Brand: deep "Bangladesh green" primary on white surfaces. Change these to rebrand the whole app.
+  // Brand "Forest Whisper": forest green primary, royal gold accent, cream page on white cards.
+  // Change these and the --app-* tokens below to rebrand the whole app.
   @include mat.theme-overrides((
-    primary: #047857,
+    primary: #1f5535,
     on-primary: #ffffff,
-    primary-container: #d1fae5,
-    on-primary-container: #064e3b,
+    primary-container: #dcebdf,
+    on-primary-container: #0f3220,
+    secondary-container: #f3e6c4,
+    on-secondary-container: #4a3510,
     surface: #ffffff,
-    on-surface: #334155,
-    on-surface-variant: #64748b,
-    outline: #cbd5e1,
-    outline-variant: #e2e8f0,
+    on-surface: #2f3a33,
+    on-surface-variant: #66706a,
+    outline: #cfd3cb,
+    outline-variant: #e7e4da,
     error: #dc2626,
   ));
 }
@@ -33,16 +36,23 @@ html {
 
 /* ---------- Design tokens (used by every page's styles) ---------- */
 :root {
-  --app-primary-50: #ecfdf5;
-  --app-primary-100: #d1fae5;
-  --app-primary-200: #a7f3d0;
-  --app-primary-300: #6ee7b7;
-  --app-primary-400: #34d399;
-  --app-primary-500: #10b981;
-  --app-primary-600: #059669;
-  --app-primary-700: #047857;
-  --app-primary-800: #065f46;
-  --app-primary-900: #064e3b;
+  --app-primary-50: #f1f7f2;
+  --app-primary-100: #dcebdf;
+  --app-primary-200: #b9d7c0;
+  --app-primary-300: #8bbd98;
+  --app-primary-400: #5c9e6f;
+  --app-primary-500: #3a7f50;
+  --app-primary-600: #2a6a40;
+  --app-primary-700: #1f5535;
+  --app-primary-800: #17432a;
+  --app-primary-900: #0f3220;
+
+  /* Royal gold accent and warm neutrals (logo colours) */
+  --app-gold: #c9a24a;
+  --app-gold-light: #e6c879;
+  --app-gold-dark: #9c7728;
+  --app-cream: #f7f2e7;
+  --app-walnut: #5a3a1e;
   --app-primary-color: var(--app-primary-700);
   --app-primary-hover-color: var(--app-primary-800);
   --app-primary-contrast-color: #ffffff;
@@ -75,11 +85,12 @@ html {
   --app-blue-800: #1e40af;
 
   --app-font: 'Inter Variable', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --app-bg: #f4f6f8;
-  --app-sidebar: #0b1f19;
-  --app-sidebar-2: #12302a;
-  --app-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.06);
-  --app-card-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.06), 0 12px 28px rgba(15, 23, 42, 0.1);
+  --app-font-display: 'Playfair Display Variable', Georgia, 'Times New Roman', serif;
+  --app-bg: #f6f3ec;
+  --app-sidebar: #0c2418;
+  --app-sidebar-2: #143826;
+  --app-card-shadow: 0 1px 2px rgba(40, 33, 15, 0.04), 0 4px 16px rgba(40, 33, 15, 0.06);
+  --app-card-shadow-hover: 0 2px 4px rgba(40, 33, 15, 0.06), 0 12px 28px rgba(40, 33, 15, 0.1);
   --app-radius: 14px;
   --app-accent: #dc2626; // flag red, used sparingly for "late" and alerts
 }
@@ -105,6 +116,10 @@ h1, h2, h3 {
   letter-spacing: -0.01em;
 }
 
+.font-display {
+  font-family: var(--app-font-display);
+}
+
 .bn {
   font-family: 'Noto Sans Bengali', var(--app-font);
 }
@@ -114,7 +129,7 @@ h1, h2, h3 {
   background: var(--p-surface-0);
   border-radius: var(--app-radius);
   box-shadow: var(--app-card-shadow);
-  border: 1px solid rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(90, 58, 30, 0.07);
 }
 
 /* ---------- Page header ---------- */
@@ -141,8 +156,8 @@ h1, h2, h3 {
 /* ---------- Motion ---------- */
 /* Played when an element is (re)created, e.g. a ticket whose status changed. */
 @keyframes app-flash {
-  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); transform: scale(0.97); }
-  40% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); transform: scale(1.01); }
+  0% { box-shadow: 0 0 0 0 rgba(201, 162, 74, 0.55); transform: scale(0.97); }
+  40% { box-shadow: 0 0 0 8px rgba(201, 162, 74, 0); transform: scale(1.01); }
   100% { box-shadow: var(--app-card-shadow); transform: scale(1); }
 }
 
@@ -264,7 +279,7 @@ textarea.app-input { resize: vertical; line-height: 1.4; }
   --mat-snack-bar-supporting-text-color: #fff;
   margin: 0.75rem !important;
 }
-.app-toast-success { --mat-snack-bar-container-color: #065f46; }
+.app-toast-success { --mat-snack-bar-container-color: #17432a; }
 .app-toast-info { --mat-snack-bar-container-color: #1e40af; }
 .app-toast-warn { --mat-snack-bar-container-color: #9a3412; }
 .app-toast-error { --mat-snack-bar-container-color: #991b1b; }

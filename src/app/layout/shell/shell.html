@@ -2,10 +2,10 @@
   <!-- ===== Sidebar ===== -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="logo"><i class="mi mi-storefront"></i></div>
+      <div class="logo"><img [src]="brand.logo" alt="" width="40" height="40" /></div>
       <div class="brand-text">
-        <strong>Smart Restaurant</strong>
-        <small>Outlet {{ user()?.outletId }}</small>
+        <strong class="font-display">{{ brand.name }}</strong>
+        <small>{{ brand.tagline }}</small>
       </div>
     </div>
 
@@ -28,7 +28,7 @@
       <div class="avatar">{{ initials() }}</div>
       <div class="me-text">
         <strong>{{ user()?.fullName }}</strong>
-        <small>{{ user()?.roleName }}</small>
+        <small>{{ user()?.roleName }} · Outlet {{ user()?.outletId }}</small>
       </div>
       <a class="icon-btn" routerLink="/account" matTooltip="My account &amp; password" matTooltipPosition="above" aria-label="My account"><i class="mi mi-key"></i></a>
       <button type="button" class="icon-btn" (click)="logout()" matTooltip="Sign out" matTooltipPosition="above" aria-label="Sign out">

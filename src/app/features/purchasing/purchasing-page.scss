@@ -101,7 +101,7 @@ h4 {
 
   &.due {
     cursor: default;
-    background: linear-gradient(135deg, #064e3b, #047857);
+    background: linear-gradient(135deg, var(--app-primary-900), var(--app-primary-700));
     color: #fff;
 
     span {

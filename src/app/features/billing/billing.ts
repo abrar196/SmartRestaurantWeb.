@@ -12,6 +12,7 @@ import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { BillingStore, WALLETS } from './billing.store';
 import { AppButton, AppDialog, AppInput, AppNumber, AppTag } from '../../shared/ui';
 import { MatTooltip } from '@angular/material/tooltip';
+import { BRAND } from '../../core/brand';
 
 type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -31,6 +32,7 @@ interface MethodTile {
   styleUrl: './billing.scss',
 })
 export class Billing {
+  protected readonly brand = BRAND;
   readonly store = inject(BillingStore);
   private readonly api = inject(BillingApiService);
   private readonly auth = inject(AuthService);

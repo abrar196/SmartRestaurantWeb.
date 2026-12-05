@@ -1,14 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MatCard, MatCardSubtitle, MatCardTitle } from '@angular/material/card';
 import { AuthService } from '../../../core/auth/auth.service';
+import { BRAND } from '../../../core/brand';
 import { toApiError } from '../../../core/http/api-error';
 import { AppButton, AppInput, AppMessage, AppPassword } from '../../../shared/ui';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, AppButton, MatCard, MatCardTitle, MatCardSubtitle, AppInput, AppPassword, AppMessage],
+  imports: [ReactiveFormsModule, AppButton, AppInput, AppPassword, AppMessage],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -17,6 +17,9 @@ export class Login {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+
+  protected readonly brand = BRAND;
+  protected readonly year = new Date().getFullYear();
 
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);

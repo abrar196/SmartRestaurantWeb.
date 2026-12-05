@@ -66,7 +66,7 @@
         @if (b.status === 'Void') { <div class="stamp void">VOID</div> }
 
         <header class="inv-head">
-          <h2>{{ b.outletName ?? b.hotelName ?? 'Smart Restaurant' }}</h2>
+          <h2>{{ b.outletName ?? b.hotelName ?? brand.name }}</h2>
           @if (b.outletAddress) { <p>{{ b.outletAddress }}</p> }
           @if (b.bin) { <p>BIN: {{ b.bin }}</p> }
           <p class="inv-title">VAT INVOICE</p>
