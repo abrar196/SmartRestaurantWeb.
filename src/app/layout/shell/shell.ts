@@ -14,14 +14,14 @@ import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { NAV_GROUPS } from './nav-items';
 import { AppButton } from '../../shared/ui';
 import { MatBadge } from '@angular/material/badge';
-import { MatMenu, MatMenuTrigger } from '@angular/material/menu';
+import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 
 const SIDEBAR_KEY = 'srm.sidebar';
 
 @Component({
   selector: 'app-shell',
-  imports: [DhakaPipe, RouterOutlet, RouterLink, RouterLinkActive, AppButton, MatTooltip, MatBadge, MatMenu, MatMenuTrigger],
+  imports: [DhakaPipe, RouterOutlet, RouterLink, RouterLinkActive, AppButton, MatTooltip, MatBadge, MatMenu, MatMenuItem, MatMenuTrigger],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })

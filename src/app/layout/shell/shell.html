@@ -24,17 +24,6 @@
       }
     </nav>
 
-    <div class="me">
-      <div class="avatar">{{ initials() }}</div>
-      <div class="me-text">
-        <strong>{{ user()?.fullName }}</strong>
-        <small>{{ user()?.roleName }} · Outlet {{ user()?.outletId }}</small>
-      </div>
-      <a class="icon-btn" routerLink="/account" matTooltip="My account &amp; password" matTooltipPosition="above" aria-label="My account"><i class="mi mi-key"></i></a>
-      <button type="button" class="icon-btn" (click)="logout()" matTooltip="Sign out" matTooltipPosition="above" aria-label="Sign out">
-        <i class="mi mi-logout"></i>
-      </button>
-    </div>
   </aside>
   <div class="scrim" (click)="mobileOpen.set(false)"></div>
 
@@ -60,12 +49,33 @@
         [matMenuTriggerFor]="alertsPanel" [matBadge]="unread() > 99 ? '99+' : unread()" [matBadgeHidden]="unread() === 0"
         matBadgeSize="small" />
     }
+
+    <button type="button" class="profile" [matMenuTriggerFor]="profileMenu" aria-label="Account menu">
+      <span class="avatar">{{ initials() }}</span>
+      <span class="profile-text">
+        <strong>{{ user()?.fullName }}</strong>
+        <small>{{ user()?.roleName }}</small>
+      </span>
+      <i class="mi mi-expand_more"></i>
+    </button>
   </header>
 
   <main class="content">
     <router-outlet />
   </main>
 </div>
+
+<mat-menu #profileMenu="matMenu" class="profile-menu" xPosition="before">
+  <div class="profile-head">
+    <span class="avatar lg">{{ initials() }}</span>
+    <div>
+      <strong>{{ user()?.fullName }}</strong>
+      <small>{{ user()?.roleName }} · Outlet {{ user()?.outletId }}</small>
+    </div>
+  </div>
+  <a mat-menu-item routerLink="/account"><i class="mi mi-key"></i> My account &amp; password</a>
+  <button mat-menu-item type="button" class="danger" (click)="logout()"><i class="mi mi-logout"></i> Sign out</button>
+</mat-menu>
 
 <mat-menu #alertsPanel="matMenu" class="alerts-popover" xPosition="before">
   <div class="alerts" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">

@@ -42,3 +42,6 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Design source images (logo sheet, palettes, screenshots); the app uses the exports in public/brand
+/Photo/
