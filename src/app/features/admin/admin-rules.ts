@@ -101,6 +101,7 @@ export const SETTINGS: SettingMeta[] = [
   { key: 'AllowChangeDuringPreparing', label: 'Allow changes while the kitchen is cooking', hint: '', kind: 'bool', group: 'Orders' },
   { key: 'RequireManagerApproval', label: 'Manager approval for late changes', hint: '', kind: 'bool', group: 'Orders' },
   { key: 'AllowCustomerCancellation', label: 'Guests may cancel their order', hint: '', kind: 'bool', group: 'Orders' },
+  { key: 'GuestOrderingEnabled', label: 'Guests can order from the table QR code', hint: 'Guests scan the QR code on their table once a waiter has seated them. Their orders wait on the POS until a waiter sends them to the kitchen. Print QR codes from Floor & tables.', kind: 'bool', group: 'Orders' },
   { key: 'CancellationTimeLimitMinutes', label: 'Minutes a guest can still cancel', hint: '', kind: 'minutes', group: 'Orders' },
   { key: 'NoShowGraceMinutes', label: 'Reservation no-show after (minutes)', hint: 'How long a table is held after the booked time.', kind: 'minutes', group: 'Guests & alerts' },
   { key: 'ComplianceAlertDays', label: 'Licence expiry reminders (days before)', hint: 'Comma-separated, for example 30,15,7.', kind: 'days', group: 'Guests & alerts' },

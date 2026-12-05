@@ -106,6 +106,9 @@
         <header>
           <strong>{{ order.orderNumber }}</strong>
           <app-tag [value]="order.status" [severity]="orderSeverity(order.status)" />
+          @if (order.source === 'QrTable') {
+            <span class="from-guest"><i class="mi mi-smartphone"></i> From guest phone</span>
+          }
           <span class="spacer"></span>
           <span>{{ order.subtotal | taka }}</span>
         </header>
@@ -143,7 +146,7 @@
         @if (orderOpen(order)) {
           <footer>
             @if (order.status === 'Draft') {
-              <app-button label="Send" icon="mi mi-send" size="small" [disabled]="store.busy()" (clicked)="store.sendDraft(order)" />
+              <app-button [label]="order.source === 'QrTable' ? 'Send to kitchen' : 'Send'" icon="mi mi-send" size="small" [disabled]="store.busy()" (clicked)="store.sendDraft(order)" />
             }
             @if (order.status === 'Ready') {
               <app-button label="Mark served" icon="mi mi-check" size="small" severity="success" [disabled]="store.busy()"

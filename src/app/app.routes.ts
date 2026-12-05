@@ -24,6 +24,12 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
   {
+    // Public table QR page for guests: no login, no staff shell. The token is the table's secret QR code.
+    path: 't/:token',
+    title: 'Menu · The Feathered Nest',
+    loadComponent: () => import('./features/guest/guest-page').then((m) => m.GuestPage),
+  },
+  {
     path: 'mfa-setup',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/mfa-setup/mfa-setup').then((m) => m.MfaSetup),

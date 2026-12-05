@@ -1,0 +1,172 @@
+<div class="guest" [class.bn]="lang() === 'bn'" [attr.lang]="lang()">
+  <!-- ===== Header ===== -->
+  <header class="top">
+    <div class="brand">
+      <img [src]="brand.logo" alt="" width="40" height="40" />
+      <div>
+        <strong>{{ menu()?.restaurantName || brand.name }}</strong>
+        @if (menu(); as m) { <small>{{ t('table') }} {{ m.tableNumber }}</small> }
+      </div>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" [class.on]="lang() === 'en'" (click)="setLang('en')">EN</button>
+      <button type="button" [class.on]="lang() === 'bn'" (click)="setLang('bn')">বাং</button>
+    </div>
+  </header>
+
+  @if (badLink()) {
+    <div class="state">
+      <i class="mi mi-error"></i>
+      <p>{{ t('badLink') }}</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="state">
+      <i class="mi mi-warning"></i>
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn" (click)="retry()">{{ t('retry') }}</button>
+    </div>
+  } @else if (!menu()) {
+    <div class="state"><i class="mi mi-progress_activity mi-spin"></i></div>
+  } @else {
+    @if (menu()!.message) {
+      <p class="banner"><i class="mi mi-info"></i> {{ menu()!.message }}</p>
+    }
+
+    <!-- ===== Tabs ===== -->
+    @if (menu()!.isSeated) {
+      <nav class="tabs">
+        <button type="button" [class.on]="tab() === 'menu'" (click)="tab.set('menu')"><i class="mi mi-menu_book"></i> {{ t('menu') }}</button>
+        <button type="button" [class.on]="tab() === 'orders'" (click)="tab.set('orders')">
+          <i class="mi mi-receipt_long"></i> {{ t('myOrders') }}
+          @if (openOrders()) { <span class="count">{{ num(openOrders()) }}</span> }
+        </button>
+      </nav>
+    }
+
+    @if (tab() === 'menu') {
+      <!-- ===== Menu ===== -->
+      <div class="search">
+        <i class="mi mi-search"></i>
+        <input type="search" [ngModel]="search()" (ngModelChange)="search.set($event)" [placeholder]="t('search')" />
+      </div>
+      @if (!search()) {
+        <div class="chips">
+          @for (c of menu()!.categories; track c.menuCategoryId) {
+            <button type="button" [class.on]="activeCategory() === c.menuCategoryId" (click)="goToCategory(c.menuCategoryId)">{{ name(c) }}</button>
+          }
+        </div>
+      }
+
+      @for (c of categories(); track c.menuCategoryId) {
+        <section class="cat" [id]="'cat-' + c.menuCategoryId">
+          <h2>{{ name(c) }} @if (otherName(c); as o) { <small>{{ o }}</small> }</h2>
+          @for (item of c.items; track item.menuItemId) {
+            <article class="item" [class.off]="!item.isOrderableNow">
+              @if (item.imageUrl) { <img class="photo" [src]="item.imageUrl" alt="" loading="lazy" /> }
+              <div class="info">
+                <h3>{{ name(item) }}</h3>
+                @if (otherName(item); as o) { <p class="alt">{{ o }}</p> }
+                @if (item.description) { <p class="desc">{{ item.description }}</p> }
+                <div class="row">
+                  <span class="price">{{ taka(item.price) }}</span>
+                  @if (item.prepMinutes) { <span class="prep"><i class="mi mi-timer"></i> {{ num(item.prepMinutes) }} {{ t('minutes') }}</span> }
+                </div>
+                @if (!item.isOrderableNow) { <p class="why">{{ item.unavailableReason || t('unavailable') }}</p> }
+              </div>
+              @if (canOrder() && item.isOrderableNow) {
+                @if (quantityOf(item); as q) {
+                  <div class="stepper">
+                    <button type="button" (click)="change(item, -1)" [attr.aria-label]="t('remove')"><i class="mi mi-remove"></i></button>
+                    <span>{{ num(q) }}</span>
+                    <button type="button" (click)="change(item, 1)" [attr.aria-label]="t('add')"><i class="mi mi-add"></i></button>
+                  </div>
+                } @else {
+                  <button type="button" class="add" (click)="add(item)"><i class="mi mi-add"></i> {{ t('add') }}</button>
+                }
+              }
+            </article>
+          }
+        </section>
+      }
+    } @else {
+      <!-- ===== My orders ===== -->
+      <section class="orders">
+        @for (o of orders(); track o.orderId + o.stage) {
+          <article class="order" [class]="'order st-' + o.stage">
+            <header>
+              <i [class]="'mi mi-' + stage(o).icon"></i>
+              <div>
+                <strong>{{ stage(o).label }}</strong>
+                <small>#{{ o.orderNumber }} · {{ o.fromGuestPhone ? t('fromPhone') : t('byWaiter') }}</small>
+              </div>
+              <span class="sum">{{ taka(o.total) }}</span>
+            </header>
+            @if (o.stage !== 'Cancelled') {
+              <div class="steps" [attr.data-step]="stage(o).step"><span></span><span></span><span></span><span></span></div>
+            }
+            <ul>
+              @for (l of o.lines; track $index) {
+                <li><span>{{ num(l.quantity) }} × {{ name(l) }}</span><span>{{ taka(l.quantity * l.unitPrice) }}</span></li>
+              }
+            </ul>
+          </article>
+        } @empty {
+          <p class="muted">{{ t('noOrders') }}</p>
+        }
+      </section>
+    }
+
+    <!-- ===== Bottom actions ===== -->
+    <footer class="dock">
+      @if (menu()!.isSeated && menu()!.canOrder) {
+        <div class="quick">
+          <button type="button" (click)="ask('CallWaiter')" [disabled]="requestBusy() !== null"><i class="mi mi-campaign"></i> {{ t('callWaiter') }}</button>
+          <button type="button" (click)="ask('Bill')" [disabled]="requestBusy() !== null"><i class="mi mi-receipt_long"></i> {{ t('askBill') }}</button>
+        </div>
+      }
+      @if (cartCount()) {
+        <button type="button" class="cartbar" (click)="cartOpen.set(true)">
+          <span class="badge">{{ num(cartCount()) }}</span>
+          <span>{{ t('viewOrder') }}</span>
+          <strong>{{ taka(cartTotal()) }}</strong>
+        </button>
+      }
+    </footer>
+
+    <!-- ===== Cart sheet ===== -->
+    @if (cartOpen()) {
+      <div class="scrim" (click)="cartOpen.set(false)"></div>
+      <section class="sheet" role="dialog" aria-modal="true" [attr.aria-label]="t('yourOrder')">
+        <header>
+          <h2>{{ t('yourOrder') }}</h2>
+          <button type="button" class="icon" (click)="cartOpen.set(false)" [attr.aria-label]="t('close')"><i class="mi mi-close"></i></button>
+        </header>
+        @for (l of cart(); track l.item.menuItemId) {
+          <div class="line">
+            <div class="line-top">
+              <span class="ln">{{ name(l.item) }}</span>
+              <div class="stepper small">
+                <button type="button" (click)="change(l.item, -1)" [attr.aria-label]="t('remove')"><i class="mi mi-remove"></i></button>
+                <span>{{ num(l.quantity) }}</span>
+                <button type="button" (click)="change(l.item, 1)" [attr.aria-label]="t('add')"><i class="mi mi-add"></i></button>
+              </div>
+              <span class="lp">{{ taka(l.quantity * l.item.price) }}</span>
+            </div>
+            <input type="text" maxlength="200" [ngModel]="l.note" (ngModelChange)="setNote(l, $event)" [placeholder]="t('noteForKitchen')" />
+          </div>
+        } @empty {
+          <p class="muted">{{ t('emptyCart') }}</p>
+        }
+        <textarea rows="2" maxlength="300" [ngModel]="orderNote()" (ngModelChange)="orderNote.set($event)" [placeholder]="t('orderNote')"></textarea>
+        <div class="total"><span>{{ t('total') }}</span><strong>{{ taka(cartTotal()) }}</strong></div>
+        <button type="button" class="send" (click)="send()" [disabled]="sending() || !cart().length || !canOrder()">
+          @if (sending()) { <i class="mi mi-progress_activity mi-spin"></i> {{ t('sending') }} } @else { <i class="mi mi-send"></i> {{ t('send') }} }
+        </button>
+      </section>
+    }
+  }
+
+  @if (notice(); as n) {
+    <div class="toast" [class.error]="n.kind === 'error'" role="status">{{ n.text }}</div>
+  }
+</div>

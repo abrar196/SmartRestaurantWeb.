@@ -48,6 +48,11 @@ export class PosTables {
     this.store.openSession([], 1);
   }
 
+  /** Guest QR orders waiting at this table (0 = none). */
+  guestOrders(t: RestaurantTable): number {
+    return t.currentSessionId ? (this.store.guestPendingBySession().get(t.currentSessionId) ?? 0) : 0;
+  }
+
   statusText(t: RestaurantTable): string {
     switch (t.status) {
       case 'Occupied': return `${t.currentGuestCount ?? '?'} guests`;

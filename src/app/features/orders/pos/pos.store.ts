@@ -4,6 +4,7 @@ import {
   CreateOrderRequest,
   DeliveryInfoRequest,
   Floor,
+  GuestPendingOrder,
   GuestSession,
   Menu,
   MenuItem,
@@ -59,6 +60,8 @@ export class PosStore {
   readonly menu = signal<Menu | null>(null);
   readonly sessions = signal<GuestSession[]>([]);
   readonly orders = signal<Order[]>([]);
+  /** Guest QR orders waiting for a waiter (from the table QR page). */
+  readonly guestPending = signal<GuestPendingOrder[]>([]);
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   /** True while a change is being saved; buttons are disabled to avoid double submits. */
@@ -83,6 +86,13 @@ export class PosStore {
   readonly cartTotal = computed(() => this.cart().reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
   readonly cartCount = computed(() => this.cart().reduce((sum, l) => sum + l.quantity, 0));
 
+  /** Number of guest QR orders waiting, per guest session: drives the phone badge on tables. */
+  readonly guestPendingBySession = computed(() => {
+    const map = new Map<number, number>();
+    for (const g of this.guestPending()) map.set(g.guestSessionId, (map.get(g.guestSessionId) ?? 0) + 1);
+    return map;
+  });
+
   /** Orders not yet sent to the kitchen (create succeeded, submit failed or not pressed). */
   readonly hasDraftOrders = computed(() => this.orders().some((o) => o.status === 'Draft'));
 
@@ -93,13 +103,19 @@ export class PosStore {
   load(): void {
     this.loading.set(true);
     this.loadError.set(null);
-    forkJoin({ floor: this.api.getFloor(), menu: this.api.getMenu(), sessions: this.api.listSessions() })
+    forkJoin({
+      floor: this.api.getFloor(),
+      menu: this.api.getMenu(),
+      sessions: this.api.listSessions(),
+      guest: this.api.listGuestPending().pipe(catchError(() => of([] as GuestPendingOrder[]))),
+    })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ floor, menu, sessions }) => {
+        next: ({ floor, menu, sessions, guest }) => {
           this.floor.set(floor);
           this.menu.set(menu);
           this.sessions.set(sessions.items);
+          this.guestPending.set(guest);
         },
         error: (err) => this.loadError.set(toApiError(err).message),
       });
@@ -116,10 +132,12 @@ export class PosStore {
       floor: this.api.getFloor(),
       sessions: this.api.listSessions(),
       orders: id === null ? of(null) : this.api.listOrdersForSession(id).pipe(catchError(() => of(null))),
+      guest: this.api.listGuestPending().pipe(catchError(() => of(null))),
     }).pipe(
-      tap(({ floor, sessions, orders }) => {
+      tap(({ floor, sessions, orders, guest }) => {
         this.floor.set(floor);
         this.sessions.set(sessions.items);
+        if (guest) this.setGuestPending(guest);
         const current = this.selectedSessionId();
         if (current !== null && !sessions.items.some((s) => s.guestSessionId === current)) {
           // The session was closed elsewhere (bill paid, cancelled).
@@ -152,6 +170,25 @@ export class PosStore {
       this.sound.chime('ok');
       for (const o of nowReady) {
         this.toast.add({ severity: 'success', summary: 'Ready to serve', detail: `Order ${o.orderNumber} is ready.`, life: 5000 });
+      }
+    }
+  }
+
+  /** Stores waiting guest orders and announces new ones with a chime, so staff notice them away from the screen. */
+  private setGuestPending(list: GuestPendingOrder[]): void {
+    const known = new Set(this.guestPending().map((g) => g.restaurantOrderId));
+    const fresh = list.filter((g) => !known.has(g.restaurantOrderId));
+    this.guestPending.set(list);
+    if (fresh.length) {
+      this.sound.chime('new');
+      for (const g of fresh) {
+        const where = g.tableNumbers.length ? `Table ${g.tableNumbers.join(', ')}` : 'A guest';
+        this.toast.add({
+          severity: 'info',
+          summary: 'New order from a guest phone',
+          detail: `${where}: ${g.itemCount} item(s). Open the table, check it and press Send to kitchen.`,
+          life: 8000,
+        });
       }
     }
   }

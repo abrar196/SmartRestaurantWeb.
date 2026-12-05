@@ -12,7 +12,7 @@ export interface PagedResult<T> {
 
 // ---------- Enums ----------
 export type OrderType = 'DineIn' | 'Takeaway' | 'Delivery' | 'RoomService';
-export type OrderSource = 'Waiter' | 'WalkIn' | 'Phone' | 'Facebook' | 'WhatsApp' | 'DeliveryApp' | 'Website';
+export type OrderSource = 'Waiter' | 'WalkIn' | 'Phone' | 'Facebook' | 'WhatsApp' | 'DeliveryApp' | 'Website' | 'QrTable';
 export type OrderStatus = 'Draft' | 'Submitted' | 'Preparing' | 'Ready' | 'Served' | 'Cancelled';
 export type OrderLineStatus = 'Pending' | 'Sent' | 'Preparing' | 'Ready' | 'Served' | 'Voided';
 export type SpiceLevel = 'NoSpice' | 'Mild' | 'Medium' | 'Hot' | 'ExtraHot';
@@ -246,7 +246,9 @@ export interface KitchenTicket {
 }
 
 // ---------- Alerts (Core/AlertDtos.cs) ----------
-export type AlertType = 'LowStock' | 'ExpiryNear' | 'ComplianceExpiry' | 'KitchenDelay' | 'OrderCancelled' | 'PaymentFailed' | 'Other';
+export type AlertType =
+  | 'LowStock' | 'ExpiryNear' | 'ComplianceExpiry' | 'KitchenDelay' | 'OrderCancelled' | 'PaymentFailed' | 'Other'
+  | 'GuestOrder' | 'GuestRequest';
 export type AlertSeverity = 'Info' | 'Warning' | 'Critical';
 
 export interface Alert {
@@ -971,3 +973,20 @@ export interface Holiday {
 }
 
 export type HolidayRequest = Omit<Holiday, 'outletHolidayId'>;
+
+// ----- Guest QR ordering (staff side) -----
+export interface GuestPendingOrder {
+  restaurantOrderId: number;
+  orderNumber: string;
+  guestSessionId: number;
+  tableNumbers: string[];
+  itemCount: number;
+  total: number;
+  createdAt: string;
+}
+
+export interface TableQr {
+  restaurantTableId: number;
+  tableNumber: string;
+  token: string;
+}

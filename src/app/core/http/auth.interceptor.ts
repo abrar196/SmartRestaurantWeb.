@@ -5,7 +5,8 @@ import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 
 // Endpoints that do not take a bearer token and must never trigger a refresh-and-retry.
-const ANONYMOUS = ['/auth/login', '/auth/refresh', '/auth/mfa/setup', '/auth/mfa/enable'];
+// '/guest/' is the public table QR page: never send a staff token from a guest's phone.
+const ANONYMOUS = ['/auth/login', '/auth/refresh', '/auth/mfa/setup', '/auth/mfa/enable', '/guest/'];
 
 const isApi = (url: string) => url.startsWith(environment.apiBaseUrl);
 const isAnonymous = (url: string) => ANONYMOUS.some((p) => url.includes(p));

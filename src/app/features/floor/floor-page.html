@@ -142,6 +142,12 @@
           <p class="muted">Held for a reservation. Seat the guests from Reservations when they arrive.</p>
         }
       }
+
+      @if (can.layout) {
+        <div class="actions">
+          <button type="button" class="act" (click)="qrTable.set(t)"><i class="mi mi-qr_code"></i> Table QR code (guest ordering)</button>
+        </div>
+      }
     </div>
   }
 </app-dialog>
@@ -221,3 +227,5 @@
     <app-button label="Save" [disabled]="!tableForm.tableNumber.trim()" [loading]="busy()" (clicked)="saveTable()" />
   </ng-template>
 </app-dialog>
+
+<app-table-qr-dialog [tableId]="qrTable()?.restaurantTableId ?? null" [tableNumber]="qrTable()?.tableNumber ?? null" (closed)="qrTable.set(null)" />

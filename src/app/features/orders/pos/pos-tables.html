@@ -15,6 +15,9 @@
           (click)="click(t)"
         >
           <span class="num">{{ t.tableNumber }}</span>
+          @if (guestOrders(t); as n) {
+            <span class="guest-badge" [title]="n + ' order(s) from a guest phone waiting'"><i class="mi mi-smartphone"></i>{{ n }}</span>
+          }
           <span class="meta">{{ statusText(t) }}</span>
           <span class="cap"><i class="mi mi-person"></i> {{ t.capacity }}</span>
         </button>

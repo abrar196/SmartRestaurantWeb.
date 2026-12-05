@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
-import { CreateOrderRequest, GuestSession, MenuItem, Order } from '../../../core/api/api.models';
+import { CreateOrderRequest, GuestPendingOrder, GuestSession, MenuItem, Order } from '../../../core/api/api.models';
 import { PosApiService } from '../../../core/api/pos-api.service';
 import { PosStore } from './pos.store';
 import { ToastService } from '../../../shared/ui';
@@ -64,6 +64,7 @@ describe('PosStore', () => {
       createOrder: vi.fn(() => of(order(10))),
       submitOrder: vi.fn(() => of(order(10, 'Submitted'))),
       openSession: vi.fn(),
+      listGuestPending: vi.fn(() => of([] as GuestPendingOrder[])),
     };
     toast = { add: vi.fn() };
     TestBed.configureTestingModule({
@@ -154,6 +155,42 @@ describe('PosStore', () => {
     store.sendOrder();
     expect(store.cart().length).toBe(0);
     expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', detail: expect.stringContaining('ORD-10 was saved but not sent') }));
+  });
+
+  const pending = (orderId: number, sessionId: number): GuestPendingOrder => ({
+    restaurantOrderId: orderId,
+    orderNumber: `ORD-${orderId}`,
+    guestSessionId: sessionId,
+    tableNumbers: ['T1'],
+    itemCount: 2,
+    total: 700,
+    createdAt: '',
+  });
+
+  it('counts guest QR orders waiting per session for the table badge', () => {
+    api['listGuestPending'].mockReturnValueOnce(of([pending(20, 1), pending(21, 1), pending(22, 2)]));
+    store.load();
+    expect(store.guestPendingBySession().get(1)).toBe(2);
+    expect(store.guestPendingBySession().get(2)).toBe(1);
+    expect(store.guestPendingBySession().get(3)).toBeUndefined();
+  });
+
+  it('announces only guest orders that are new since the last refresh', () => {
+    api['listGuestPending'].mockReturnValueOnce(of([pending(20, 1)]));
+    store.load();                                   // first load: no announcement
+    expect(toast.add).not.toHaveBeenCalled();
+
+    api['listGuestPending'].mockReturnValueOnce(of([pending(20, 1), pending(21, 1)]));
+    store.refresh();
+    expect(toast.add).toHaveBeenCalledTimes(1);
+    expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'New order from a guest phone', detail: expect.stringContaining('Table T1') }));
+  });
+
+  it('keeps working when the guest order list cannot be loaded', () => {
+    api['listGuestPending'].mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403 })));
+    store.load();
+    expect(store.loadError()).toBeNull();
+    expect(store.guestPending()).toEqual([]);
   });
 
   it('requires name, phone and address for delivery', () => {

@@ -206,3 +206,19 @@
     margin-bottom: 0.5rem;
   }
 }
+
+/* Order sent from the table QR page, waiting for the waiter to check it. */
+.from-guest {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #4a3510;
+  background: #f3e6c4;
+  border: 1px solid #e6c879;
+
+  i { font-size: 0.85rem; }
+}

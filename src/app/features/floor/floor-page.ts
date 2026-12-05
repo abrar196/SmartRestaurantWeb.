@@ -13,6 +13,7 @@ import { createPoller } from '../../core/live/poller';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { TableQrDialog } from './table-qr-dialog';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatTooltip } from '@angular/material/tooltip';
 
@@ -29,7 +30,7 @@ const STATUS_META: Record<TableStatus, { label: string; icon: string }> = {
 /** Floor & tables: live table map, table status, moving/joining guests, waiters and layout editing. */
 @Component({
   selector: 'app-floor-page',
-  imports: [FormsModule, RouterLink, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, LiveIndicator, DhakaPipe],
+  imports: [FormsModule, RouterLink, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, LiveIndicator, DhakaPipe, TableQrDialog],
   templateUrl: './floor-page.html',
   styleUrl: './floor-page.scss',
 })
@@ -119,6 +120,9 @@ export class FloorPage {
   closeDrawer(): void {
     this.selectedId.set(null);
   }
+
+  /** Table whose guest-ordering QR card is open. */
+  readonly qrTable = signal<RestaurantTable | null>(null);
 
   dimmed(t: RestaurantTable): boolean {
     const f = this.filter();

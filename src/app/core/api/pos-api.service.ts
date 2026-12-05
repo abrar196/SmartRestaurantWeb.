@@ -6,6 +6,7 @@ import {
   CreateOrderLineRequest,
   CreateOrderRequest,
   Floor,
+  GuestPendingOrder,
   GuestSession,
   GuestSessionStatus,
   Menu,
@@ -43,6 +44,11 @@ export class PosApiService {
   // ----- Orders -----
   listOrdersForSession(guestSessionId: number): Observable<Order[]> {
     return this.http.get<Order[]>(`${this.base}/orders/session/${guestSessionId}`);
+  }
+
+  /** Guest QR orders waiting for a waiter to send them to the kitchen. */
+  listGuestPending(): Observable<GuestPendingOrder[]> {
+    return this.http.get<GuestPendingOrder[]>(`${this.base}/orders/guest-pending`);
   }
 
   createOrder(request: CreateOrderRequest): Observable<Order> {
