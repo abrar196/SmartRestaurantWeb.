@@ -4,12 +4,12 @@ import { RestaurantTable } from '../../../core/api/api.models';
 import { Permission } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PosStore, sessionLabel } from './pos.store';
-import { AppButton, AppDialog, AppNumber } from '../../../shared/ui';
+import { AppButton, AppDialog, AppInput, AppNumber } from '../../../shared/ui';
 
 /** Left panel: tables by section, plus takeaway/delivery sessions. */
 @Component({
   selector: 'app-pos-tables',
-  imports: [FormsModule, AppButton, AppDialog, AppNumber],
+  imports: [FormsModule, AppButton, AppDialog, AppInput, AppNumber],
   templateUrl: './pos-tables.html',
   styleUrl: './pos-tables.scss',
 })
@@ -46,6 +46,28 @@ export class PosTables {
 
   newTakeaway(): void {
     this.store.openSession([], 1);
+  }
+
+  // Delivery-app order dialog (Foodpanda / Pathao). Shown only when switched on in Settings and an app is set up.
+  readonly canOpenApp = computed(() => {
+    this.auth.user();
+    return this.store.apps().enabled && this.store.apps().platforms.length > 0 && this.auth.hasPermission(Permission.OrderCreate);
+  });
+  readonly appDialog = signal(false);
+  appForm = { platformId: 0, code: '', customer: '' };
+
+  newAppOrder(): void {
+    this.appForm = { platformId: this.store.apps().platforms[0]?.deliveryPlatformId ?? 0, code: '', customer: '' };
+    this.appDialog.set(true);
+  }
+
+  openAppOrder(): void {
+    const code = this.appForm.code.trim();
+    if (!this.appForm.platformId || !code) return;
+    this.store.openAppOrder(
+      { deliveryPlatformId: this.appForm.platformId, platformOrderCode: code, customerName: this.appForm.customer.trim() || null, riderName: null },
+      () => this.appDialog.set(false),
+    );
   }
 
   /** Guest QR orders waiting at this table (0 = none). */

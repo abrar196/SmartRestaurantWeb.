@@ -40,6 +40,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Billing',
     items: [
       { label: 'Bills & payments', icon: 'mi mi-receipt_long', route: '/bills', permissions: [Permission.BillCreate, Permission.PaymentTake] },
+      { label: 'Delivery apps', icon: 'mi mi-delivery_dining', route: '/delivery-apps', permissions: [Permission.SettingsManage, Permission.CashClose, Permission.CashCloseView, Permission.ReportView] },
       { label: 'Offline sales', icon: 'mi mi-cloud_off', route: '/offline-sales', permissions: [Permission.BillCreate, Permission.ReportView] },
       { label: 'Cash close', icon: 'mi mi-account_balance_wallet', route: '/cash-close', permissions: [Permission.CashClose, Permission.CashCloseView] },
       { label: 'Expenses', icon: 'mi mi-payments', route: '/expenses', permissions: [Permission.ExpenseManage] },

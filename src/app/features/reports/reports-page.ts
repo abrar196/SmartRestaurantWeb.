@@ -16,7 +16,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 
 type Tab = 'sales' | 'pl' | 'vat' | 'payments' | 'stock';
 
-const METHOD_LABEL: Partial<Record<PaymentMethod, string>> = { Bkash: 'bKash', OnlineGateway: 'Online gateway', RoomCharge: 'Room charge' };
+const METHOD_LABEL: Partial<Record<PaymentMethod, string>> = { Bkash: 'bKash', OnlineGateway: 'Online gateway', RoomCharge: 'Room charge', DeliveryApp: 'Delivery app' };
 const ORDER_TYPE_LABEL: Record<OrderType, string> = { DineIn: 'Dine-in', Takeaway: 'Takeaway', Delivery: 'Delivery', RoomService: 'Room service' };
 
 interface SalesData {

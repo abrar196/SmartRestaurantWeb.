@@ -3,8 +3,16 @@
     <header class="head">
       <div>
         <h2>{{ label() }}</h2>
-        <small class="muted">{{ s.guestCount }} guest(s) · seated {{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.elapsed(s.seatedAt) }} ago</small>
+        @if (s.deliveryApp; as app) {
+          <small class="muted">{{ app.customerName ? app.customerName + ' · ' : '' }}taken {{ s.seatedAt | dhaka: 'h:mm a' }} · app prices{{ app.priceMarkupPercent ? ' +' + app.priceMarkupPercent + '%' : '' }}
+            · {{ app.pickedUpAt ? 'picked up ' + (app.pickedUpAt | dhaka: 'h:mm a') : 'waiting for rider' }}</small>
+        } @else {
+          <small class="muted">{{ s.guestCount }} guest(s) · seated {{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.elapsed(s.seatedAt) }} ago</small>
+        }
       </div>
+      @if (s.deliveryApp && !s.deliveryApp.pickedUpAt) {
+        <app-button icon="mi mi-delivery_dining" label="Rider picked up" size="small" severity="secondary" [disabled]="store.busy()" (clicked)="store.markPickedUp()" />
+      }
       @if (s.openBillId) {
         <app-tag severity="warn" value="Bill open" />
       }
@@ -14,6 +22,7 @@
     <div class="new-order">
       <h3>New items</h3>
 
+      @if (!s.deliveryApp) {
       <div class="row">
         <mat-button-toggle-group class="small" hideSingleSelectionIndicator aria-label="Order type" [ngModel]="store.orderType()" (ngModelChange)="store.orderType.set($event)">
           @for (o of typeOptions(); track o.value) { <mat-button-toggle [value]="o.value">{{ o.label }}</mat-button-toggle> }
@@ -21,6 +30,7 @@
         <app-select [options]="sourceOptions" optionLabel="label" optionValue="value" [ngModel]="store.source()"
           (ngModelChange)="store.source.set($event)" size="small" ariaLabel="Order source" />
       </div>
+      }
 
       @if (store.orderType() === 'Delivery') {
         <div class="delivery">

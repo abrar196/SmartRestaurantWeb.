@@ -18,7 +18,7 @@ import { BDT_DENOMINATIONS, CashCount, countTotal, expectedCash, roundMoney, var
 import { AppButton, AppDialog, AppInput, AppNumber, ToastService } from '../../shared/ui';
 import { MatTooltip } from '@angular/material/tooltip';
 
-const METHOD_LABEL: Partial<Record<PaymentMethod, string>> = { Bkash: 'bKash', OnlineGateway: 'Online', RoomCharge: 'Room charge' };
+const METHOD_LABEL: Partial<Record<PaymentMethod, string>> = { Bkash: 'bKash', OnlineGateway: 'Online', RoomCharge: 'Room charge', DeliveryApp: 'Delivery app' };
 const METHOD_COLOR: Partial<Record<PaymentMethod, string>> = {
   Cash: '#10b981', Card: '#3b82f6', Bkash: '#e2136e', Nagad: '#f7941d', Rocket: '#8c3494', Upay: '#0f9d58',
 };

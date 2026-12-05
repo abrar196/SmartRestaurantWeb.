@@ -111,6 +111,114 @@ export interface GuestSession {
   waiters: WaiterAssignment[];
   orderCount: number;
   openBillId: number | null;
+  /** Set when the session is a Foodpanda / Pathao order. */
+  deliveryApp?: SessionDeliveryApp | null;
+}
+
+export interface SessionDeliveryApp {
+  deliveryAppOrderId: number;
+  platformName: string;
+  platformOrderCode: string;
+  customerName: string | null;
+  priceMarkupPercent: number;
+  roundPricesToWholeTaka: boolean;
+  pickedUpAt: string | null;
+}
+
+// ---------- Delivery apps (Ordering/DeliveryAppDtos.cs) ----------
+export type CommissionBase = 'FoodValue' | 'BillTotal';
+export interface DeliveryPlatform {
+  deliveryPlatformId: number;
+  name: string;
+  priceMarkupPercent: number;
+  roundPricesToWholeTaka: boolean;
+  commissionPercent: number;
+  commissionBase: CommissionBase;
+  fixedFeePerOrder: number;
+  isActive: boolean;
+}
+export type SaveDeliveryPlatformRequest = Omit<DeliveryPlatform, 'deliveryPlatformId'>;
+export interface DeliveryAppsStatus {
+  enabled: boolean;
+  platforms: DeliveryPlatform[];
+}
+export interface OpenDeliveryAppOrderRequest {
+  deliveryPlatformId: number;
+  platformOrderCode: string;
+  customerName: string | null;
+  riderName: string | null;
+}
+export type DeliveryAppOrderState = 'Open' | 'Paid' | 'Cancelled' | 'PaidOut';
+export interface DeliveryAppOrder {
+  deliveryAppOrderId: number;
+  guestSessionId: number;
+  deliveryPlatformId: number;
+  platformName: string;
+  platformOrderCode: string;
+  customerName: string | null;
+  riderName: string | null;
+  createdAt: string;
+  pickedUpAt: string | null;
+  state: DeliveryAppOrderState;
+  invoiceNumbers: string | null;
+  priceMarkupPercent: number;
+  commissionPercent: number;
+  gross: number;
+  commission: number;
+  fee: number;
+  expected: number;
+  deliveryPayoutId: number | null;
+}
+export interface DeliveryPayoutPreview {
+  deliveryPlatformId: number;
+  platformName: string;
+  periodFrom: string;
+  periodTo: string;
+  orderCount: number;
+  gross: number;
+  commission: number;
+  fees: number;
+  expected: number;
+  orders: DeliveryAppOrder[];
+}
+export interface RecordDeliveryPayoutRequest {
+  deliveryPlatformId: number;
+  periodFrom: string;
+  periodTo: string;
+  receivedOn: string;
+  amountReceived: number;
+  reference: string | null;
+  note: string | null;
+}
+export interface DeliveryPayout {
+  deliveryPayoutId: number;
+  deliveryPlatformId: number;
+  platformName: string;
+  periodFrom: string;
+  periodTo: string;
+  receivedOn: string;
+  orderCount: number;
+  grossAmount: number;
+  commissionAmount: number;
+  feeAmount: number;
+  expectedAmount: number;
+  amountReceived: number;
+  difference: number;
+  reference: string | null;
+  note: string | null;
+  recordedByName: string | null;
+  createdAt: string;
+}
+export interface DeliveryAppSummary {
+  deliveryPlatformId: number;
+  platformName: string;
+  orders: number;
+  gross: number;
+  commission: number;
+  fees: number;
+  expected: number;
+  paidOut: number;
+  owed: number;
 }
 
 // ---------- Orders (Ordering/*.cs) ----------
@@ -248,7 +356,7 @@ export interface KitchenTicket {
 // ---------- Alerts (Core/AlertDtos.cs) ----------
 export type AlertType =
   | 'LowStock' | 'ExpiryNear' | 'ComplianceExpiry' | 'KitchenDelay' | 'OrderCancelled' | 'PaymentFailed' | 'Other'
-  | 'GuestOrder' | 'GuestRequest' | 'OfflineSaleMismatch' | 'OfflineLateSale';
+  | 'GuestOrder' | 'GuestRequest' | 'OfflineSaleMismatch' | 'OfflineLateSale' | 'DeliveryPayoutMismatch';
 export type AlertSeverity = 'Info' | 'Warning' | 'Critical';
 
 export interface Alert {
@@ -263,7 +371,7 @@ export interface Alert {
 }
 
 // ---------- Reports (Reports/SalesReportDtos.cs) ----------
-export type PaymentMethod = 'Cash' | 'Card' | 'Bkash' | 'Nagad' | 'Rocket' | 'Upay' | 'OnlineGateway' | 'RoomCharge' | 'Voucher';
+export type PaymentMethod = 'Cash' | 'Card' | 'Bkash' | 'Nagad' | 'Rocket' | 'Upay' | 'OnlineGateway' | 'RoomCharge' | 'Voucher' | 'DeliveryApp';
 
 export interface SalesReport {
   from: string;

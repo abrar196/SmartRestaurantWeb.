@@ -1,0 +1,215 @@
+<div class="page-head">
+  <div>
+    <h1>Delivery apps</h1>
+    <p>Foodpanda and Pathao Food orders: what each app sold, what it keeps, and what it still owes you.</p>
+  </div>
+  <div class="tools">
+    <input appInput type="date" aria-label="From" [ngModel]="from()" (ngModelChange)="from.set($event); load()" />
+    <span class="muted">to</span>
+    <input appInput type="date" aria-label="To" [ngModel]="to()" (ngModelChange)="to.set($event); load()" />
+    <app-button icon="mi mi-refresh" [text]="true" ariaLabel="Refresh" (clicked)="load()" />
+  </div>
+</div>
+
+@if (enabled() === false) {
+  <app-message severity="info">
+    Delivery app orders are switched off, so the POS does not show the "App order" button.
+    @if (can.setup) { Turn on "Take Foodpanda / Pathao orders" in <a routerLink="/settings">Settings</a>. }
+  </app-message>
+}
+@if (error()) { <app-message severity="error">{{ error() }}</app-message> }
+
+@if (can.view) {
+  <section class="kpis">
+    <div class="kpi"><span>App orders paid</span><strong>{{ totals().orders }}</strong></div>
+    <div class="kpi"><span>Sold through apps</span><strong>{{ totals().gross | taka }}</strong></div>
+    <div class="kpi"><span>Commission &amp; fees</span><strong>{{ totals().kept | taka }}</strong></div>
+    <div class="kpi owed"><span>Still owed by the apps</span><strong>{{ totals().owed | taka }}</strong></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>By app</h2>
+      @if (can.payout && apps().length) {
+        <app-button icon="mi mi-payments" label="Record payout" size="small" (clicked)="openPayout()" />
+      }
+    </div>
+    <table>
+      <thead><tr><th>App</th><th class="num">Orders</th><th class="num">Sold</th><th class="num">Commission</th><th class="num">Fees</th>
+        <th class="num">Expected</th><th class="num">Paid out</th><th class="num">Owed</th><th></th></tr></thead>
+      <tbody>
+        @for (s of summary(); track s.deliveryPlatformId) {
+          <tr>
+            <td><strong>{{ s.platformName }}</strong></td>
+            <td class="num">{{ s.orders }}</td>
+            <td class="num">{{ s.gross | taka }}</td>
+            <td class="num">{{ s.commission | taka }}</td>
+            <td class="num">{{ s.fees | taka }}</td>
+            <td class="num">{{ s.expected | taka }}</td>
+            <td class="num">{{ s.paidOut | taka }}</td>
+            <td class="num"><strong>{{ s.owed | taka }}</strong></td>
+            <td class="num">
+              @if (can.payout && s.owed > 0) { <app-button label="Payout" size="small" [text]="true" (clicked)="openPayout(s.deliveryPlatformId)" /> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="9" class="empty">{{ loading() ? 'Loading…' : 'No apps set up yet.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Orders</h2>
+      <app-select [options]="appOptions()" optionLabel="label" optionValue="value" size="small" ariaLabel="App"
+        [ngModel]="platformFilter()" (ngModelChange)="platformFilter.set($event); load()" />
+    </div>
+    <table>
+      <thead><tr><th>Taken</th><th>App order</th><th>Customer</th><th>Invoice</th><th>Picked up</th>
+        <th class="num">Paid</th><th class="num">Commission + fee</th><th class="num">Expected</th><th>Status</th></tr></thead>
+      <tbody>
+        @for (o of orders(); track o.deliveryAppOrderId) {
+          <tr>
+            <td>{{ o.createdAt | dhaka: 'dd MMM, h:mm a' }}</td>
+            <td><span class="mono">{{ o.platformOrderCode }}</span><br /><small>{{ o.platformName }}</small></td>
+            <td>{{ o.customerName ?? '—' }}</td>
+            <td class="mono">{{ o.invoiceNumbers ?? '—' }}</td>
+            <td>{{ o.pickedUpAt ? (o.pickedUpAt | dhaka: 'h:mm a') : '—' }}@if (o.riderName) { <br /><small>{{ o.riderName }}</small> }</td>
+            <td class="num">{{ o.gross | taka }}</td>
+            <td class="num">{{ o.commission + o.fee | taka }}</td>
+            <td class="num">{{ o.expected | taka }}</td>
+            <td><app-tag [value]="stateLabel(o.state)" [severity]="stateSeverity(o.state)" /></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="9" class="empty">{{ loading() ? 'Loading…' : 'No app orders in this period.' }}</td></tr>
+        }
+      </tbody>
+    </table>
+    @if (ordersTotal() > orders().length) { <p class="empty">Showing the latest {{ orders().length }} of {{ ordersTotal() }}.</p> }
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Payouts received</h2></div>
+    <table>
+      <thead><tr><th>Received</th><th>App</th><th>Period</th><th class="num">Orders</th><th class="num">Expected</th>
+        <th class="num">Received</th><th class="num">Difference</th><th>Reference</th><th>Recorded by</th></tr></thead>
+      <tbody>
+        @for (p of payouts(); track p.deliveryPayoutId) {
+          <tr [class.diff]="p.difference !== 0">
+            <td>{{ p.receivedOn }}</td>
+            <td>{{ p.platformName }}</td>
+            <td>{{ p.periodFrom }} – {{ p.periodTo }}</td>
+            <td class="num">{{ p.orderCount }}</td>
+            <td class="num">{{ p.expectedAmount | taka }}</td>
+            <td class="num">{{ p.amountReceived | taka }}</td>
+            <td class="num">{{ p.difference | taka }}</td>
+            <td>{{ p.reference ?? '—' }}@if (p.note) { <br /><small>{{ p.note }}</small> }</td>
+            <td>{{ p.recordedByName ?? '—' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="9" class="empty">No payouts recorded yet.</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}
+
+<section class="card">
+  <div class="card-head">
+    <h2>Apps and their terms</h2>
+    @if (can.setup) { <app-button icon="mi mi-add" label="Add app" size="small" (clicked)="editApp(null)" /> }
+  </div>
+  <p class="hint">Enter the numbers from your contract with each app. A change applies to new orders only.</p>
+  <table>
+    <thead><tr><th>App</th><th class="num">Price markup</th><th>Round to whole taka</th><th class="num">Commission</th><th>Taken from</th>
+      <th class="num">Fee per order</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      @for (a of apps(); track a.deliveryPlatformId) {
+        <tr>
+          <td><strong>{{ a.name }}</strong></td>
+          <td class="num">{{ a.priceMarkupPercent }}%</td>
+          <td>{{ a.roundPricesToWholeTaka ? 'Yes' : 'No' }}</td>
+          <td class="num">{{ a.commissionPercent }}%</td>
+          <td>{{ a.commissionBase === 'BillTotal' ? 'Whole bill' : 'Food value' }}</td>
+          <td class="num">{{ a.fixedFeePerOrder | taka }}</td>
+          <td><app-tag [value]="a.isActive ? 'On' : 'Off'" [severity]="a.isActive ? 'success' : 'secondary'" /></td>
+          <td class="num">@if (can.setup) { <app-button icon="mi mi-edit" [text]="true" size="small" ariaLabel="Edit" (clicked)="editApp(a)" /> }</td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8" class="empty">No apps yet. Add Foodpanda or Pathao Food to start.</td></tr>
+      }
+    </tbody>
+  </table>
+</section>
+
+<app-dialog [header]="appDialog()?.id ? 'Edit app' : 'Add app'" [visible]="appDialog() !== null" (visibleChange)="!$event && appDialog.set(null)" width="420px">
+  <div class="form">
+    <label for="appName">Name *</label>
+    <input appInput id="appName" maxlength="50" placeholder="e.g. Foodpanda" [(ngModel)]="appForm.name" />
+    <div class="two">
+      <div>
+        <label for="markup">Price markup (%)</label>
+        <app-number inputId="markup" [min]="0" [max]="100" [maxFractionDigits]="2" [(ngModel)]="appForm.priceMarkupPercent" class="w-full" />
+      </div>
+      <div class="check"><mat-checkbox [(ngModel)]="appForm.roundPricesToWholeTaka">Round app prices to the whole taka</mat-checkbox></div>
+    </div>
+    <small class="muted">Menu price × (1 + markup). 0 = same prices as in the restaurant.</small>
+    <div class="two">
+      <div>
+        <label for="comm">Commission (%)</label>
+        <app-number inputId="comm" [min]="0" [max]="100" [maxFractionDigits]="2" [(ngModel)]="appForm.commissionPercent" class="w-full" />
+      </div>
+      <div>
+        <label for="base">Taken from</label>
+        <app-select inputId="base" [options]="baseOptions" optionLabel="label" optionValue="value" [(ngModel)]="appForm.commissionBase" class="w-full" />
+      </div>
+    </div>
+    <label for="fee">Fixed fee per order (taka)</label>
+    <app-number inputId="fee" mode="currency" [min]="0" [(ngModel)]="appForm.fixedFeePerOrder" class="w-full" />
+    <mat-checkbox [(ngModel)]="appForm.isActive">On (shown on the POS)</mat-checkbox>
+  </div>
+  <ng-template #footer>
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="appDialog.set(null)" />
+    <app-button label="Save" [disabled]="!appForm.name.trim()" [loading]="busy()" (clicked)="saveApp()" />
+  </ng-template>
+</app-dialog>
+
+<app-dialog header="Record a payout from an app" [visible]="payoutDialog()" (visibleChange)="!$event && payoutDialog.set(false)" width="460px">
+  <div class="form">
+    <label for="pApp">App</label>
+    <app-select inputId="pApp" [options]="apps()" optionLabel="name" optionValue="deliveryPlatformId"
+      [(ngModel)]="payoutForm.platformId" (ngModelChange)="loadPreview()" class="w-full" />
+    <div class="two">
+      <div><label for="pFrom">Orders from</label><input appInput id="pFrom" type="date" class="w-full" [(ngModel)]="payoutForm.from" (ngModelChange)="loadPreview()" /></div>
+      <div><label for="pTo">to</label><input appInput id="pTo" type="date" class="w-full" [(ngModel)]="payoutForm.to" (ngModelChange)="loadPreview()" /></div>
+    </div>
+    @if (previewError()) { <app-message severity="error">{{ previewError() }}</app-message> }
+    @if (preview(); as p) {
+      <div class="calc">
+        <div><span>{{ p.orderCount }} paid order(s) not yet paid out</span><b>{{ p.gross | taka }}</b></div>
+        <div><span>Commission</span><b>− {{ p.commission | taka }}</b></div>
+        <div><span>Fees</span><b>− {{ p.fees | taka }}</b></div>
+        <div class="total"><span>Expected</span><b>{{ p.expected | taka }}</b></div>
+      </div>
+    }
+    <div class="two">
+      <div>
+        <label for="pAmount">Amount received *</label>
+        <app-number inputId="pAmount" mode="currency" [min]="0" [(ngModel)]="payoutForm.amount" class="w-full" />
+      </div>
+      <div><label for="pOn">Received on</label><input appInput id="pOn" type="date" class="w-full" [(ngModel)]="payoutForm.receivedOn" /></div>
+    </div>
+    @if (difference(); as d) {
+      <p class="warn">{{ d < 0 ? 'Less' : 'More' }} than expected by {{ (d < 0 ? -d : d) | taka }}. Check the app's statement; a manager alert will be raised.</p>
+    }
+    <label for="pRef">Bank / bKash reference</label>
+    <input appInput id="pRef" maxlength="100" [(ngModel)]="payoutForm.reference" />
+    <label for="pNote">Note</label>
+    <input appInput id="pNote" maxlength="300" [(ngModel)]="payoutForm.note" />
+  </div>
+  <ng-template #footer>
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="payoutDialog.set(false)" />
+    <app-button label="Record payout" [disabled]="payoutForm.amount === null || !preview()?.orderCount" [loading]="busy()" (clicked)="recordPayout()" />
+  </ng-template>
+</app-dialog>

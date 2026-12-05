@@ -28,7 +28,7 @@
         @if (item.nameBn) {
           <span class="bn">{{ item.nameBn }}</span>
         }
-        <span class="price">{{ item.price | taka }}</span>
+        <span class="price">{{ store.priceFor(item.price) | taka }}</span>
         @if (!item.isOrderableNow) {
           <span class="unavailable">{{ item.unavailableReason ?? 'Not available' }}</span>
         }

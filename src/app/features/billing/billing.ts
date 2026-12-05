@@ -61,7 +61,11 @@ export class Billing {
     { method: 'Card', label: 'Card', color: '#2563eb', icon: 'mi mi-credit_card' },
     { method: 'Rocket', label: 'Rocket', color: '#8c3494', icon: 'mi mi-smartphone' },
     { method: 'Upay', label: 'Upay', color: '#0ea5e9', icon: 'mi mi-smartphone' },
+    { method: 'DeliveryApp', label: 'Delivery app', color: '#d70f64', icon: 'mi mi-delivery_dining' },
   ];
+  /** "Delivery app" is offered only on a Foodpanda / Pathao order's bill (the server refuses it elsewhere). */
+  readonly appOrder = computed(() => this.store.selectedSession()?.deliveryApp ?? null);
+  readonly methodTiles = computed(() => this.methods.filter((m) => m.method !== 'DeliveryApp' || this.appOrder() !== null));
 
   readonly sessionList = computed(() => [...this.store.sessions()].sort((a, b) => a.seatedAt.localeCompare(b.seatedAt)));
   readonly billList = computed(() => {
@@ -138,6 +142,7 @@ export class Billing {
 
   // ----- View helpers -----
   label(s: GuestSession): string {
+    if (s.deliveryApp) return `${s.deliveryApp.platformName} #${s.deliveryApp.platformOrderCode}`;
     const tables = s.tables.filter((t) => t.releasedAt === null);
     return tables.length ? `Table ${tables.map((t) => t.tableNumber).join(', ')}` : `Takeaway #${s.guestSessionId}`;
   }

@@ -179,7 +179,7 @@
       @if (store.canPay() && can.pay) {
         <h3>Payment method</h3>
         <div class="methods">
-          @for (m of methods; track m.method) {
+          @for (m of methodTiles(); track m.method) {
             <button type="button" class="method" [class.active]="store.form().method === m.method" [style.--c]="m.color"
               (click)="store.patchForm({ method: m.method })">
               <i [class]="m.icon"></i>
@@ -213,6 +213,10 @@
             <label for="trx">{{ methodLabel(store.form().method) }} transaction ID *</label>
             <input appInput id="trx" class="w-full mono" placeholder="e.g. 8N7A6B5C4D" maxlength="100"
               [ngModel]="store.form().referenceNumber" (ngModelChange)="store.patchForm({ referenceNumber: $event })" />
+          }
+          @case (store.form().method === 'DeliveryApp') {
+            <small class="muted">{{ appOrder()?.platformName }} owes this money and pays it out later; it is not cash.
+              Order {{ appOrder()?.platformOrderCode }} is saved as the reference.</small>
           }
           @case (store.form().method === 'Card') {
             <label for="bank">Card bank *</label>

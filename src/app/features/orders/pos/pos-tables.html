@@ -29,15 +29,20 @@
 
   <h2 class="takeaway-title">
     Takeaway &amp; delivery
-    @if (canOpen()) {
-      <app-button icon="mi mi-add" label="New" size="small" [text]="true" [disabled]="store.busy()" (clicked)="newTakeaway()" />
-    }
+    <span class="title-actions">
+      @if (canOpenApp()) {
+        <app-button icon="mi mi-delivery_dining" label="App order" size="small" [text]="true" [disabled]="store.busy()" (clicked)="newAppOrder()" />
+      }
+      @if (canOpen()) {
+        <app-button icon="mi mi-add" label="New" size="small" [text]="true" [disabled]="store.busy()" (clicked)="newTakeaway()" />
+      }
+    </span>
   </h2>
   <div class="takeaway-list">
     @for (s of store.tablelessSessions(); track s.guestSessionId) {
       <button type="button" class="takeaway" [class.selected]="s.guestSessionId === store.selectedSessionId()"
         (click)="store.selectSession(s.guestSessionId)">
-        <span>{{ label(s) }}</span>
+        <span>@if (s.deliveryApp) { <i class="mi mi-delivery_dining app-icon"></i> }{{ label(s) }}</span>
         <small>{{ s.orderCount }} order(s)</small>
       </button>
     } @empty {
@@ -59,5 +64,28 @@
   <ng-template #footer>
     <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="dialogTable.set(null)" />
     <app-button label="Seat guests" [loading]="store.busy()" (clicked)="openTable()" />
+  </ng-template>
+</app-dialog>
+
+<app-dialog header="Delivery app order" [visible]="appDialog()" (visibleChange)="!$event && appDialog.set(false)" width="360px">
+  <div class="app-form">
+    <span class="lbl">App</span>
+    <div class="app-pick">
+      @for (p of store.apps().platforms; track p.deliveryPlatformId) {
+        <button type="button" [class.on]="appForm.platformId === p.deliveryPlatformId" (click)="appForm.platformId = p.deliveryPlatformId">
+          {{ p.name }}
+          @if (p.priceMarkupPercent) { <small>+{{ p.priceMarkupPercent }}%</small> }
+        </button>
+      }
+    </div>
+    <label for="appCode">App's order number *</label>
+    <input appInput id="appCode" maxlength="40" autocomplete="off" placeholder="As shown on the app's tablet" [(ngModel)]="appForm.code" (keyup.enter)="openAppOrder()" />
+    <label for="appCustomer">Customer first name</label>
+    <input appInput id="appCustomer" maxlength="60" autocomplete="off" [(ngModel)]="appForm.customer" />
+    <p class="muted">Add the items next, as for a takeaway. They are priced at the app's price. The bill is paid with "Delivery app".</p>
+  </div>
+  <ng-template #footer>
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="appDialog.set(false)" />
+    <app-button label="Start order" [disabled]="!appForm.code.trim() || !appForm.platformId" [loading]="store.busy()" (clicked)="openAppOrder()" />
   </ng-template>
 </app-dialog>

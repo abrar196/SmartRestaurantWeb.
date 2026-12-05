@@ -26,6 +26,7 @@ const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   OnlineGateway: 'Online',
   RoomCharge: 'Room charge',
   Voucher: 'Voucher',
+  DeliveryApp: 'Delivery app',
 };
 
 const PAYMENT_COLOR: Record<PaymentMethod, string> = {
@@ -38,6 +39,7 @@ const PAYMENT_COLOR: Record<PaymentMethod, string> = {
   OnlineGateway: '#6366f1',
   RoomCharge: '#64748b',
   Voucher: '#a855f7',
+  DeliveryApp: '#d70f64',
 };
 
 /** Live management dashboard. Each widget appears only if the user's role may load its data. */
