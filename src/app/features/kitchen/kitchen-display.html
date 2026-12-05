@@ -1,0 +1,131 @@
+<div class="kds">
+  <div class="page-head">
+    <div>
+      <h1>Kitchen display</h1>
+      <p>
+        {{ tickets().length }} open ticket(s)
+        @if (lateCount() > 0) { · <span class="late-text">{{ lateCount() }} late</span> }
+      </p>
+    </div>
+    <div class="head-actions">
+      <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+      <p-button icon="pi pi-window-maximize" [text]="true" [rounded]="true" severity="secondary" pTooltip="Full screen"
+        tooltipPosition="bottom" ariaLabel="Full screen" (onClick)="fullscreen()" />
+    </div>
+  </div>
+
+  @if (stations().length > 1) {
+    <div class="stations">
+      <button type="button" class="chip" [class.active]="stationId() === null" (click)="selectStation(null)">All stations</button>
+      @for (s of stations(); track s.kitchenStationId) {
+        <button type="button" class="chip" [class.active]="stationId() === s.kitchenStationId" (click)="selectStation(s.kitchenStationId)">
+          {{ s.name }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="board">
+    @for (col of columns; track col.key) {
+      <section class="column" [class]="'column col-' + col.key">
+        <header>
+          <i [class]="col.icon"></i>
+          <h2>{{ col.title }}</h2>
+          <span class="count">{{ byColumn()[col.key].length }}</span>
+        </header>
+
+        <div class="cards">
+          @for (t of byColumn()[col.key]; track t.kitchenTicketId + t.status + t.priority) {
+            <article class="ticket flash-in" [class.late]="t.isLate" [class.fresh]="fresh().has(t.kitchenTicketId)"
+              [class.vip]="t.priority === 'Vip'" [class.rush]="t.priority === 'Rush'" [class.busy]="busyId() === t.kitchenTicketId">
+              <header class="t-head">
+                <div class="where">
+                  <i [class]="whereIcon(t)"></i>
+                  <strong>{{ where(t) }}</strong>
+                </div>
+                <span class="timer tabular">{{ clock.elapsed(t.createdAt) }}</span>
+              </header>
+              <div class="t-sub">
+                <span>{{ t.ticketNumber }} · {{ t.stationName }}</span>
+                @if (t.priority !== 'Normal') {
+                  <span class="prio">{{ t.priority === 'Vip' ? '★ VIP' : '⚡ Rush' }}</span>
+                }
+              </div>
+              <div class="bar" [pTooltip]="'Target ' + t.targetPrepMinutes + ' min'"><span [style.width.%]="progress(t)"></span></div>
+
+              <ul class="items">
+                @for (i of t.items; track i.kitchenTicketItemId + i.status) {
+                  <li [class]="'item s-' + i.status">
+                    <span class="qty">{{ i.quantity }}×</span>
+                    <div class="i-main">
+                      <span class="i-name">{{ i.itemName }}</span>
+                      @if (i.itemNameBn) { <span class="bn i-bn">{{ i.itemNameBn }}</span> }
+                      <div class="tags">
+                        @if (i.spiceLevel) { <span class="tag spice">{{ spice(i.spiceLevel) }}</span> }
+                        @for (m of i.modifiers; track $index) {
+                          <span class="tag" [class.allergy]="m.isAllergy">{{ m.isAllergy ? '⚠ ALLERGY: ' : '' }}{{ m.modifierText }}</span>
+                        }
+                      </div>
+                      @if (i.specialInstruction) { <span class="note">“{{ i.specialInstruction }}”</span> }
+                      @if (i.status === 'Rejected') { <span class="note rejected">Rejected: {{ i.rejectReason }}</span> }
+                    </div>
+                    @if (i.status === 'Received' || i.status === 'Preparing') {
+                      <div class="i-actions">
+                        <button type="button" class="mini ok" (click)="itemReady(t, i)" [disabled]="busyId() !== null" pTooltip="Item ready" aria-label="Item ready">
+                          <i class="pi pi-check"></i>
+                        </button>
+                        <button type="button" class="mini no" (click)="askReject(t, i)" [disabled]="busyId() !== null" pTooltip="Reject item" aria-label="Reject item">
+                          <i class="pi pi-times"></i>
+                        </button>
+                      </div>
+                    } @else if (i.status === 'Ready') {
+                      <i class="pi pi-check-circle done"></i>
+                    }
+                  </li>
+                }
+              </ul>
+
+              <footer class="t-actions">
+                <button type="button" class="ghost" (click)="togglePriority(t)" [disabled]="busyId() !== null || t.priority === 'Vip'"
+                  [pTooltip]="t.priority === 'Rush' ? 'Back to normal' : 'Mark as rush'">
+                  <i class="pi pi-bolt"></i>
+                </button>
+                <span class="progress-text">{{ readyItems(t) }}/{{ liveItems(t) }} ready</span>
+                @switch (t.status) {
+                  @case ('Received') {
+                    <button type="button" class="act secondary" (click)="advance(t, 'Accepted')" [disabled]="busyId() !== null">Accept</button>
+                    <button type="button" class="act" (click)="advance(t, 'Preparing')" [disabled]="busyId() !== null">Start</button>
+                  }
+                  @case ('Accepted') {
+                    <button type="button" class="act" (click)="advance(t, 'Preparing')" [disabled]="busyId() !== null">Start cooking</button>
+                  }
+                  @case ('Preparing') {
+                    <button type="button" class="act ready" (click)="advance(t, 'Ready')" [disabled]="busyId() !== null">
+                      <i class="pi pi-check"></i> Ready
+                    </button>
+                  }
+                }
+              </footer>
+            </article>
+          } @empty {
+            <div class="empty">
+              <i [class]="col.icon"></i>
+              <p>{{ loaded() ? 'Nothing here' : 'Loading…' }}</p>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</div>
+
+<p-dialog [header]="'Reject ' + (rejecting()?.item?.itemName ?? '')" [modal]="true" [visible]="rejecting() !== null"
+  (visibleChange)="!$event && rejecting.set(null)" [style]="{ width: '360px' }">
+  <label for="reject">Reason (shown to the waiter)</label>
+  <textarea pTextarea id="reject" rows="3" class="w-full" maxlength="300" [(ngModel)]="rejectReason"
+    placeholder="e.g. Out of fish, cannot make it"></textarea>
+  <ng-template #footer>
+    <p-button label="Back" severity="secondary" [text]="true" (onClick)="rejecting.set(null)" />
+    <p-button label="Reject item" severity="danger" [disabled]="!rejectReason.trim()" (onClick)="confirmReject()" />
+  </ng-template>
+</p-dialog>

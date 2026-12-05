@@ -1,0 +1,81 @@
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p>Every sensitive action: voids, refunds, discounts, settings, staff and sign-ins · {{ total() }} entries</p>
+  </div>
+  <div class="head-actions">
+    <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+    <p-button label="CSV" icon="pi pi-download" [outlined]="true" severity="secondary" [disabled]="!entries().length" (onClick)="exportCsv()" pTooltip="Exports the entries loaded below" />
+  </div>
+</div>
+
+<div class="toolbar card">
+  <div class="seg" role="group" aria-label="Period">
+    <button type="button" [class.active]="range() === 'today'" (click)="setRange('today')">Today</button>
+    <button type="button" [class.active]="range() === '7d'" (click)="setRange('7d')">7 days</button>
+    <button type="button" [class.active]="range() === '30d'" (click)="setRange('30d')">30 days</button>
+  </div>
+  <input type="date" class="native" [max]="clock.businessDate()" [ngModel]="from()" (ngModelChange)="setCustom('from', $event)" aria-label="From" />
+  <span>–</span>
+  <input type="date" class="native" [max]="clock.businessDate()" [ngModel]="to()" (ngModelChange)="setCustom('to', $event)" aria-label="To" />
+  <input type="search" class="native grow" placeholder="Action contains… (e.g. void, refund, setting)" [ngModel]="action()" (ngModelChange)="onAction($event)" aria-label="Action" />
+  <p-select [options]="entityOptions()" [ngModel]="entity()" (ngModelChange)="entity.set($event)" placeholder="Any record type" [showClear]="true" ariaLabel="Record type" />
+  @if (canPickEmployee) {
+    <p-select [options]="employeeOptions()" optionLabel="name" optionValue="id" [ngModel]="employeeId()" (ngModelChange)="employeeId.set($event)" placeholder="Anyone" [showClear]="true" [filter]="true" ariaLabel="Employee" />
+  }
+</div>
+
+<div class="quick">
+  <span class="muted">Quick:</span>
+  @for (q of ['void', 'refund', 'discount', 'cancel', 'setting', 'role', 'login']; track q) {
+    <button type="button" [class.active]="action() === q" (click)="quick(action() === q ? '' : q)">{{ q }}</button>
+  }
+  @if (action() || entity() || employeeId()) { <button type="button" class="clear" (click)="clear()"><i class="pi pi-times"></i> Clear filters</button> }
+</div>
+
+<div class="feed">
+  @for (d of days(); track d.day) {
+    <h4 class="day">{{ d.day }}</h4>
+    <div class="card list">
+      @for (e of d.items; track e.auditLogId) {
+        <div class="entry" [class.fresh]="fresh().has(e.auditLogId)" [class.open]="expanded().has(e.auditLogId)">
+          <button type="button" class="line" (click)="toggle(e.auditLogId)" [attr.aria-expanded]="expanded().has(e.auditLogId)">
+            <span class="ic" [attr.data-tone]="tone(e)"><i [class]="icon(e)"></i></span>
+            <span class="time tabular">{{ e.createdAt | dhaka: 'h:mm a' }}</span>
+            <span class="what">
+              <strong>{{ actionLabel(e.action) }}</strong>
+              <small>{{ e.entityName }}{{ e.entityId ? ' #' + e.entityId : '' }}</small>
+            </span>
+            <span class="who"><i class="pi pi-user"></i> {{ e.employeeName || 'System' }}</span>
+            @if (fresh().has(e.auditLogId)) { <span class="chip ok">new</span> }
+            <i class="pi chev" [class.pi-angle-down]="!expanded().has(e.auditLogId)" [class.pi-angle-up]="expanded().has(e.auditLogId)"></i>
+          </button>
+          @if (expanded().has(e.auditLogId)) {
+            <div class="detail">
+              @for (c of changes(e); track c.field) {
+                <div class="chg">
+                  <span class="f">{{ c.field }}</span>
+                  <span class="b" title="Before">{{ c.before }}</span>
+                  <i class="pi pi-arrow-right"></i>
+                  <span class="a" title="After">{{ c.after }}</span>
+                </div>
+              } @empty {
+                <span class="muted">No values were recorded for this action.</span>
+              }
+              <small class="muted">Entry #{{ e.auditLogId }} · {{ e.createdAt | dhaka: 'd MMM yyyy, h:mm:ss a' }} Dhaka time</small>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @empty {
+    <div class="card empty">
+      <i class="pi pi-history"></i>
+      <h3>{{ poller.status() === 'connecting' ? 'Loading…' : 'Nothing recorded' }}</h3>
+      @if (poller.status() !== 'connecting') { <p>No audit entries match these filters.</p> }
+    </div>
+  }
+  @if (hasMore()) {
+    <div class="more"><p-button [label]="'Load older (' + (total() - entries().length) + ' more)'" [outlined]="true" severity="secondary" [loading]="loadingMore()" (onClick)="loadMore()" /></div>
+  }
+</div>

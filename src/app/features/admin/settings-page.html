@@ -1,0 +1,198 @@
+<div class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p>{{ outlet()?.name }}{{ outlet()?.hotelName ? ' · ' + outlet()!.hotelName : '' }}</p>
+  </div>
+  @if (todayHours(); as h) {
+    <span class="today chip" [class.danger]="h.isClosed" [class.ok]="!h.isClosed">
+      <i [class]="h.isClosed ? 'pi pi-lock' : 'pi pi-clock'"></i>
+      Today: {{ h.isClosed ? 'Closed' : timeLabel(h.open) + ' – ' + timeLabel(h.close) }}{{ h.reason ? ' · ' + h.reason : '' }}
+    </span>
+  }
+</div>
+
+<div class="tabs">
+  <button type="button" [class.active]="tab() === 'outlet'" (click)="tab.set('outlet')"><i class="pi pi-building"></i> Outlet &amp; hours</button>
+  <button type="button" [class.active]="tab() === 'holidays'" (click)="tab.set('holidays')"><i class="pi pi-calendar"></i> Holidays &amp; special hours</button>
+  <button type="button" [class.active]="tab() === 'rules'" (click)="tab.set('rules')"><i class="pi pi-sliders-h"></i> Bill &amp; order rules</button>
+</div>
+
+@switch (tab()) {
+  <!-- ===== Outlet ===== -->
+  @case ('outlet') {
+    @if (outlet(); as o) {
+      <div class="cols">
+        <section class="card block">
+          <h3>Outlet details</h3>
+          @if (!canOutlet) { <div class="note"><i class="pi pi-lock"></i><span>View only. Changing these needs the "outlet manage" permission.</span></div> }
+          <div class="form">
+            <label class="full">Name <input pInputText [(ngModel)]="outletForm.name" [disabled]="!canOutlet" /></label>
+            <label>Opens <input type="time" class="native" [(ngModel)]="outletForm.openTime" [disabled]="!canOutlet" /></label>
+            <label>Closes <input type="time" class="native" [(ngModel)]="outletForm.closeTime" [disabled]="!canOutlet" /></label>
+            <small class="muted full hours">{{ hoursLabel(outletForm.openTime, outletForm.closeTime) }}</small>
+            <label>
+              Average dining time <small>(minutes)</small>
+              <p-inputnumber [(ngModel)]="outletForm.avgDiningMinutes" [min]="15" [max]="480" [showButtons]="true" [step]="15" [disabled]="!canOutlet" />
+              <small>Used to hold tables for reservations.</small>
+            </label>
+            <label>Phone <input pInputText [(ngModel)]="outletForm.phone" inputmode="tel" maxlength="20" [disabled]="!canOutlet" /></label>
+            <label class="full">Address <textarea pInputText rows="2" [(ngModel)]="outletForm.address" maxlength="300" [disabled]="!canOutlet"></textarea></label>
+          </div>
+          @if (canOutlet) {
+            <div class="row-actions">
+              @if (outletError(); as err) { <small class="err">{{ err }}</small> }
+              <p-button label="Undo" [text]="true" severity="secondary" [disabled]="!outletDirty()" (onClick)="resetOutlet()" />
+              <p-button label="Save" icon="pi pi-check" [disabled]="!outletDirty() || !!outletError()" [loading]="savingOutlet()" (onClick)="saveOutlet()" />
+            </div>
+          }
+        </section>
+        <section class="card block facts">
+          <h3>Fixed details</h3>
+          <dl>
+            <div><dt>VAT registration (BIN)</dt><dd>{{ o.bin || 'Not set' }}</dd></div>
+            <div><dt>Outlet type</dt><dd>{{ o.outletType }}</dd></div>
+            <div><dt>Currency</dt><dd>{{ o.currency }}</dd></div>
+            <div><dt>Time zone</dt><dd>{{ o.timezone }} · business day starts 4:00 AM</dd></div>
+            <div><dt>Status</dt><dd>{{ o.isActive ? 'Active' : 'Inactive' }}</dd></div>
+          </dl>
+          <small class="muted">These are set when the outlet is created and cannot be changed here.</small>
+        </section>
+      </div>
+    } @else {
+      <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+    }
+  }
+
+  <!-- ===== Holidays ===== -->
+  @case ('holidays') {
+    <div class="hol-bar">
+      <div class="year">
+        <p-button icon="pi pi-angle-left" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Previous year" (onClick)="shiftYear(-1)" />
+        <strong>{{ year() }}</strong>
+        <p-button icon="pi pi-angle-right" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Next year" (onClick)="shiftYear(1)" />
+      </div>
+      @if (canOutlet) { <p-button label="Add holiday" icon="pi pi-plus" (onClick)="openHoliday(null)" /> }
+    </div>
+    <div class="note"><i class="pi pi-info-circle"></i><span>Eid and other moon-sighted dates move every year, so enter them when they are announced. Pohela Boishakh is 14 April.</span></div>
+
+    <div class="hols">
+      @for (h of holidays(); track h.outletHolidayId) {
+        @let d = holidayDay(h.holidayDate);
+        <div class="hol card" [class.past]="d.inDays < 0">
+          <div class="date"><strong>{{ d.day }}</strong><span>{{ d.month }}</span></div>
+          <div class="hinfo">
+            <strong>{{ h.name }}</strong>
+            <small>{{ d.weekday }}{{ d.inDays === 0 ? ' · today' : d.inDays === 1 ? ' · tomorrow' : d.inDays > 1 && d.inDays <= 30 ? ' · in ' + d.inDays + ' days' : '' }}</small>
+            @if (h.isClosed) {
+              <span class="chip danger"><i class="pi pi-lock"></i> Closed all day</span>
+            } @else {
+              <span class="chip warn"><i class="pi pi-clock"></i> {{ timeLabel(h.openTime) }} – {{ timeLabel(h.closeTime) }}</span>
+            }
+          </div>
+          @if (canOutlet) {
+            <div class="hacts">
+              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Edit" (onClick)="openHoliday(h)" />
+              <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" ariaLabel="Remove" (onClick)="confirmDelete.set(h)" />
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="card empty"><i class="pi pi-calendar"></i><h3>No holidays in {{ year() }}</h3><p>Normal hours every day.</p></div>
+      }
+    </div>
+  }
+
+  <!-- ===== Rules ===== -->
+  @case ('rules') {
+    @if (!canSettings) { <div class="note"><i class="pi pi-lock"></i><span>View only. Changing these needs the "settings manage" permission.</span></div> }
+    <div class="note warn"><i class="pi pi-exclamation-triangle"></i><span>VAT and service charge must match what your VAT registration and policy say. The system does not decide them for you.</span></div>
+    @for (g of rows(); track g.group) {
+      <section class="card block rules">
+        <h3>{{ g.group }}</h3>
+        @for (r of g.rows; track r.key) {
+          <div class="rule" [class.editing]="editingKey() === r.key">
+            <div class="rtext">
+              <strong>{{ r.label }} @if (r.money) { <i class="pi pi-wallet money" pTooltip="Changes money on new bills"></i> }</strong>
+              @if (r.hint) { <small>{{ r.hint }}</small> }
+              @if (r.current) { <small class="since">Since {{ r.current.effectiveFrom | dhaka: 'd MMM yyyy' }}</small> }
+            </div>
+            <div class="rval">
+              @if (r.kind === 'bool') {
+                <span class="bool-val">{{ display(r) }}</span>
+                <p-toggleswitch [ngModel]="r.current?.value === 'true'" (ngModelChange)="toggleBool(r, $event)" [disabled]="!canSettings || savingSetting()" [ariaLabel]="r.label" />
+              } @else if (editingKey() === r.key) {
+                <input pInputText class="edit" [(ngModel)]="editValue" (keydown.enter)="submit(r)" (keydown.escape)="editingKey.set(null)" [attr.inputmode]="r.kind === 'text' || r.kind === 'days' ? null : 'decimal'" autofocus />
+                <p-button icon="pi pi-check" [rounded]="true" size="small" ariaLabel="Save" [disabled]="!!editError(r)" [loading]="savingSetting()" (onClick)="submit(r)" />
+                <p-button icon="pi pi-times" [rounded]="true" [text]="true" size="small" severity="secondary" ariaLabel="Cancel" (onClick)="editingKey.set(null)" />
+                @if (editError(r); as err) { <small class="err full-row">{{ err }}</small> }
+              } @else {
+                <span class="val" [class.unset]="!r.current">{{ display(r) }}</span>
+                @if (canSettings) { <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" size="small" severity="secondary" [ariaLabel]="'Change ' + r.label" (onClick)="startEdit(r)" /> }
+              }
+            </div>
+          </div>
+        }
+      </section>
+    }
+    <small class="muted">Every change is kept with its start date, so old bills and reports still use the value that applied at the time. Each change is in the audit log.</small>
+  }
+}
+
+<!-- Money setting confirmation -->
+<p-dialog header="Change a money setting" [modal]="true" [visible]="pending() !== null" (visibleChange)="!$event && pending.set(null)" [style]="{ width: '440px' }" [draggable]="false">
+  @if (pending(); as p) {
+    <div class="change">
+      <span class="from">{{ display(p.row) }}</span>
+      <i class="pi pi-arrow-right"></i>
+      <span class="to">{{ pendingDisplay(p) }}</span>
+    </div>
+    <p class="muted">{{ p.row.label }}. Bills already created keep their amounts.</p>
+    <div class="when">
+      <label><input type="radio" name="when" [checked]="p.when === 'now'" (change)="setWhen('now')" /> From now</label>
+      <label>
+        <input type="radio" name="when" [checked]="p.when === 'date'" (change)="setWhen('date')" /> From the business day
+        <input type="date" class="native" [min]="tomorrow()" [value]="p.date" (change)="setWhen('date', $any($event.target).value)" />
+      </label>
+      @if (p.when === 'date') { <small class="muted">Starts at 4:00 AM Dhaka time that day, for example when a new VAT rate begins.</small> }
+    </div>
+  }
+  <ng-template #footer>
+    <div class="dialog-actions">
+      <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="pending.set(null)" />
+      <p-button label="Confirm change" icon="pi pi-check" [loading]="savingSetting()" (onClick)="confirmPending()" />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Holiday editor -->
+<p-dialog [header]="holidayEdit() === 'new' ? 'Add holiday' : 'Edit holiday'" [modal]="true" [visible]="holidayEdit() !== null" (visibleChange)="!$event && holidayEdit.set(null)" [style]="{ width: '460px' }" [draggable]="false">
+  @if (holidayEdit() !== null) {
+    <div class="form">
+      <label>Date <input type="date" class="native" [(ngModel)]="holidayForm.holidayDate" /></label>
+      <label>Name <input pInputText [(ngModel)]="holidayForm.name" placeholder="Eid ul-Fitr" maxlength="100" /></label>
+      <label class="switch full"><p-toggleswitch [(ngModel)]="holidayForm.isClosed" /> <span>Closed all day</span></label>
+      @if (!holidayForm.isClosed) {
+        <label>Opens <input type="time" class="native" [(ngModel)]="holidayForm.openTime" /></label>
+        <label>Closes <input type="time" class="native" [(ngModel)]="holidayForm.closeTime" /></label>
+        <small class="muted full">For example Ramadan: open from iftar until late.</small>
+      }
+    </div>
+  }
+  <ng-template #footer>
+    <div class="dialog-actions">
+      @if (holidayError(); as err) { <small class="err">{{ err }}</small> }
+      <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="holidayEdit.set(null)" />
+      <p-button label="Save" icon="pi pi-check" [disabled]="!!holidayError()" [loading]="savingHoliday()" (onClick)="saveHoliday()" />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Remove holiday" [modal]="true" [visible]="confirmDelete() !== null" (visibleChange)="!$event && confirmDelete.set(null)" [style]="{ width: '380px' }">
+  <p>Remove <b>{{ confirmDelete()?.name }}</b>? That day goes back to normal hours.</p>
+  <ng-template #footer>
+    <div class="dialog-actions">
+      <p-button label="Keep" [text]="true" severity="secondary" (onClick)="confirmDelete.set(null)" />
+      <p-button label="Remove" severity="danger" (onClick)="deleteHoliday()" />
+    </div>
+  </ng-template>
+</p-dialog>

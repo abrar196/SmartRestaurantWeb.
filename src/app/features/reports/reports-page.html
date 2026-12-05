@@ -1,0 +1,336 @@
+<div class="page-head no-print">
+  <div>
+    <h1>Reports</h1>
+    <p>Business days run 4:00 AM to 4:00 AM Dhaka time · {{ rangeLabel() }}</p>
+  </div>
+  <div class="head-actions">
+    <p-button icon="pi pi-print" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Print" pTooltip="Print" (onClick)="print()" />
+    <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (onClick)="reload()" />
+  </div>
+</div>
+
+<!-- ===== Range (one row, above the charts) ===== -->
+<div class="range card no-print" [class.disabled]="tab() === 'stock'">
+  <div class="presets">
+    @for (p of presets; track p.id) {
+      <button type="button" [class.active]="preset() === p.id" (click)="setPreset(p.id)">{{ p.label }}</button>
+    }
+  </div>
+  <div class="custom">
+    <input type="date" class="native" [max]="clock.businessDate()" [ngModel]="from()" (ngModelChange)="setCustom('from', $event)" aria-label="From" />
+    <span>–</span>
+    <input type="date" class="native" [max]="clock.businessDate()" [ngModel]="to()" (ngModelChange)="setCustom('to', $event)" aria-label="To" />
+    <small class="muted">{{ days() }} day{{ days() === 1 ? '' : 's' }}</small>
+  </div>
+</div>
+
+<div class="tabs no-print">
+  <button type="button" [class.active]="tab() === 'sales'" (click)="tab.set('sales')"><i class="pi pi-chart-bar"></i> Sales</button>
+  <button type="button" [class.active]="tab() === 'pl'" (click)="tab.set('pl')"><i class="pi pi-wallet"></i> Profit &amp; loss</button>
+  <button type="button" [class.active]="tab() === 'vat'" (click)="tab.set('vat')"><i class="pi pi-percentage"></i> VAT</button>
+  <button type="button" [class.active]="tab() === 'payments'" (click)="tab.set('payments')"><i class="pi pi-credit-card"></i> Payments &amp; staff</button>
+  <button type="button" [class.active]="tab() === 'stock'" (click)="tab.set('stock')"><i class="pi pi-box"></i> Stock value</button>
+</div>
+
+@if (error(); as e) {
+  <div class="card err-box"><i class="pi pi-exclamation-circle"></i> {{ e }}</div>
+}
+
+<div class="print-area" [class.dim]="loading()">
+  @switch (tab()) {
+    <!-- ================= SALES ================= -->
+    @case ('sales') {
+      @if (salesData(); as d) {
+        <div class="kpis">
+          @for (k of salesKpis(); track k.label) {
+            <div class="kpi card">
+              <span>{{ k.label }}</span>
+              <strong class="tabular">{{ k.format === 'taka' ? (k.value | taka) : k.value.toLocaleString('en-IN') }}</strong>
+              @if (k.delta !== null) {
+                <small class="delta" [class.up]="k.delta > 0" [class.down]="k.delta < 0">
+                  <i [class]="k.delta > 0 ? 'pi pi-arrow-up' : k.delta < 0 ? 'pi pi-arrow-down' : 'pi pi-minus'"></i>
+                  {{ k.delta > 0 ? '+' : k.delta < 0 ? '−' : '' }}{{ abs(k.delta) }}% vs previous {{ days() }} day{{ days() === 1 ? '' : 's' }}
+                </small>
+              } @else {
+                <small class="muted">no earlier data to compare</small>
+              }
+            </div>
+          }
+        </div>
+
+        @if (days() > 1 && dailyBars().length) {
+          <section class="card block">
+            <div class="block-head">
+              <div>
+                <h3>Sales per day</h3>
+                <small class="muted">Paid bills incl. VAT{{ bestDay()?.value ? ' · best day ' + bestDay()!.label : '' }}</small>
+              </div>
+              <div class="acts no-print">
+                <button type="button" class="link" (click)="showTable.set(!showTable())">{{ showTable() ? 'Show chart' : 'Show table' }}</button>
+                <button type="button" class="link" (click)="exportDaily()"><i class="pi pi-download"></i> CSV</button>
+              </div>
+            </div>
+            @if (!showTable()) {
+              <app-bar-chart [data]="dailyBars()" [height]="230" ariaLabel="Sales per business day" />
+            } @else {
+              <div class="tbl scroll">
+                <div class="row th c3"><span>Day</span><span class="n">Bills</span><span class="n">Sales</span></div>
+                @for (b of dailyBars(); track b.key) {
+                  <div class="row c3"><span>{{ b.key }}</span><span class="n">{{ b.detail }}</span><span class="n">{{ b.value | taka }}</span></div>
+                }
+              </div>
+            }
+          </section>
+        }
+
+        <div class="two">
+          <section class="card block">
+            <h3>Where the money came from</h3>
+            <dl class="stmt">
+              <div><dt>Food &amp; drinks (subtotal)</dt><dd>{{ d.sales.subtotal | taka }}</dd></div>
+              <div><dt>− Discounts</dt><dd>−{{ d.sales.discountTotal | taka }}</dd></div>
+              <div><dt>+ Service charge</dt><dd>{{ d.sales.serviceChargeTotal | taka }}</dd></div>
+              <div><dt>+ VAT</dt><dd>{{ d.sales.vatTotal | taka }}</dd></div>
+              <div class="tot"><dt>Total billed</dt><dd>{{ d.sales.grandTotal | taka }}</dd></div>
+            </dl>
+            <h3 class="mt">Order types</h3>
+            @for (o of orderTypes(); track o.label) {
+              <div class="hbar">
+                <span class="lbl">{{ o.label }} <small>{{ o.count }}</small></span>
+                <span class="track"><span [style.width.%]="o.pct"></span></span>
+                <b class="tabular">{{ o.amount | taka }}</b><small class="share">{{ o.share.toFixed(0) }}%</small>
+              </div>
+            } @empty { <p class="muted">No orders.</p> }
+          </section>
+
+          <section class="card block">
+            <h3>Payment mix</h3>
+            @for (m of paymentMix(); track m.label) {
+              <div class="hbar">
+                <span class="lbl">{{ m.label }} <small>{{ m.count }}</small></span>
+                <span class="track"><span [style.width.%]="m.pct"></span></span>
+                <b class="tabular">{{ m.amount | taka }}</b><small class="share">{{ m.share.toFixed(0) }}%</small>
+              </div>
+            } @empty { <p class="muted">No payments.</p> }
+          </section>
+        </div>
+
+        <section class="card block">
+          <div class="block-head">
+            <h3>Best sellers</h3>
+            <button type="button" class="link no-print" (click)="exportTopItems()"><i class="pi pi-download"></i> CSV</button>
+          </div>
+          <div class="tbl">
+            <div class="row th c5"><span>#  Item</span><span class="n">Sold</span><span class="n">Revenue</span><span class="n">Profit</span><span class="n">Margin</span></div>
+            @for (i of d.sales.topItems; track i.menuItemId; let n = $index) {
+              <div class="row c5">
+                <span><b class="rank">{{ n + 1 }}</b> {{ i.itemName }} @if (i.itemNameBn) { <small class="bn muted">{{ i.itemNameBn }}</small> }</span>
+                <span class="n tabular">{{ i.quantitySold }}</span>
+                <span class="n tabular">{{ i.revenue | taka }}</span>
+                <span class="n tabular">{{ i.profit | taka }}</span>
+                <span class="n tabular">{{ margin(i.revenue, i.profit) === null ? '—' : margin(i.revenue, i.profit) + '%' }}</span>
+              </div>
+            } @empty {
+              <p class="muted pad">No items sold in this period.</p>
+            }
+          </div>
+          <small class="muted">Profit = revenue − ingredient cost recorded on each order line (dishes without a recipe show full revenue as profit).</small>
+        </section>
+      } @else if (loading()) {
+        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading sales…</h3></div>
+      }
+    }
+
+    <!-- ================= PROFIT & LOSS ================= -->
+    @case ('pl') {
+      @if (pl(); as x) {
+        <div class="two pl-top">
+          <section class="card block">
+            <div class="block-head">
+              <h3>Profit &amp; loss</h3>
+              <button type="button" class="link no-print" (click)="exportPl()"><i class="pi pi-download"></i> CSV</button>
+            </div>
+            <dl class="stmt big">
+              <div><dt>Net sales <small>(after discounts, before VAT &amp; service charge)</small></dt><dd>{{ x.pl.netSales | taka }}</dd></div>
+              <div><dt>− Refunds</dt><dd>−{{ x.pl.refunds | taka }}</dd></div>
+              <div class="sub"><dt>Net revenue</dt><dd>{{ x.pl.netRevenue | taka }}</dd></div>
+              <div><dt>− Ingredient cost</dt><dd>−{{ x.pl.ingredientCost | taka }}</dd></div>
+              <div><dt>− Waste</dt><dd>−{{ x.pl.wasteCost | taka }}</dd></div>
+              <div class="sub"><dt>Gross profit <small>{{ x.pl.grossMarginPercent }}% margin</small></dt><dd>{{ x.pl.grossProfit | taka }}</dd></div>
+              <div><dt>− Operating expenses</dt><dd>−{{ x.pl.operatingExpenses | taka }}</dd></div>
+              <div class="net" [class.loss]="x.pl.netProfit < 0">
+                <dt>
+                  <i [class]="x.pl.netProfit < 0 ? 'pi pi-arrow-down' : 'pi pi-arrow-up'"></i>
+                  Net {{ x.pl.netProfit < 0 ? 'loss' : 'profit' }} <small>{{ x.pl.netMarginPercent }}% margin</small>
+                </dt>
+                <dd>{{ x.pl.netProfit < 0 ? '−' : '' }}{{ abs(x.pl.netProfit) | taka }}</dd>
+              </div>
+            </dl>
+            <div class="info">
+              <i class="pi pi-info-circle"></i>
+              <span>Collected for others, not income: VAT <b>{{ x.pl.vatCollected | taka }}</b> (government) · service charge <b>{{ x.pl.serviceChargeCollected | taka }}</b> (staff).</span>
+            </div>
+          </section>
+
+          <section class="card block">
+            @if (x.food; as f) {
+              <h3>Food cost</h3>
+              <div class="gauges">
+                <div><span>Ingredients / sales</span><strong>{{ f.foodCostPercent }}%</strong><small>{{ f.ingredientCost | taka }} of {{ f.sales | taka }}</small></div>
+                <div><span>Waste / sales</span><strong>{{ f.wastePercentOfSales }}%</strong><small>{{ f.wasteCost | taka }} thrown away</small></div>
+              </div>
+            }
+            <h3 class="mt">Expenses by category</h3>
+            @for (e of expenseBars(); track e.category) {
+              <div class="hbar">
+                <span class="lbl">{{ categoryLabel(e.category) }} <small>×{{ e.count }}</small></span>
+                <span class="track"><span [style.width.%]="e.pct"></span></span>
+                <b class="tabular">{{ e.amount | taka }}</b><small class="share"></small>
+              </div>
+            } @empty { <p class="muted">No expenses recorded.</p> }
+          </section>
+        </div>
+        <small class="muted">Cash paid to suppliers for stock is counted through ingredient cost when food is used, not as an expense.</small>
+      } @else if (loading()) {
+        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+      }
+    }
+
+    <!-- ================= VAT ================= -->
+    @case ('vat') {
+      @if (vat(); as v) {
+        <div class="kpis six">
+          <div class="kpi card"><span>Paid bills</span><strong>{{ v.billCount }}</strong></div>
+          <div class="kpi card"><span>Taxable (after discount)</span><strong>{{ v.taxableAmount | taka }}</strong></div>
+          <div class="kpi card"><span>Service charge</span><strong>{{ v.serviceChargeTotal | taka }}</strong></div>
+          <div class="kpi card"><span>VAT base</span><strong>{{ v.vatBase | taka }}</strong></div>
+          <div class="kpi card hl"><span>VAT collected</span><strong>{{ v.vatTotal | taka }}</strong></div>
+          <div class="kpi card"><span>Grand total</span><strong>{{ v.grandTotal | taka }}</strong><small class="muted">rounding {{ v.roundingTotal | taka }}</small></div>
+        </div>
+        <section class="card block">
+          <h3>By VAT rate</h3>
+          <div class="tbl">
+            <div class="row th c6"><span>Rate</span><span class="n">Bills</span><span class="n">Taxable</span><span class="n">Service ch.</span><span class="n">VAT</span><span class="n">Total</span></div>
+            @for (r of v.byRate; track r.vatRate) {
+              <div class="row c6"><span><b>{{ r.vatRate }}%</b></span><span class="n">{{ r.billCount }}</span><span class="n">{{ r.taxableAmount | taka }}</span><span class="n">{{ r.serviceChargeTotal | taka }}</span><span class="n">{{ r.vatTotal | taka }}</span><span class="n">{{ r.grandTotal | taka }}</span></div>
+            } @empty { <p class="muted pad">No paid bills.</p> }
+          </div>
+          <small class="muted">Each bill keeps the rate it was charged at, so a rate change inside the range shows as two rows.</small>
+        </section>
+        <section class="card block">
+          <div class="block-head">
+            <h3>By business day</h3>
+            <button type="button" class="link no-print" (click)="exportVat()"><i class="pi pi-download"></i> CSV for the accountant</button>
+          </div>
+          <div class="tbl scroll">
+            <div class="row th c6"><span>Day</span><span class="n">Bills</span><span class="n">Taxable</span><span class="n">Service ch.</span><span class="n">VAT</span><span class="n">Total</span></div>
+            @for (r of v.byDay; track r.businessDate) {
+              <div class="row c6"><span>{{ r.businessDate }}</span><span class="n">{{ r.billCount }}</span><span class="n">{{ r.taxableAmount | taka }}</span><span class="n">{{ r.serviceChargeTotal | taka }}</span><span class="n">{{ r.vatTotal | taka }}</span><span class="n">{{ r.grandTotal | taka }}</span></div>
+            }
+          </div>
+        </section>
+        @if (v.refundsGross > 0) {
+          <div class="info warn"><i class="pi pi-exclamation-triangle"></i><span>Refunds of <b>{{ v.refundsGross | taka }}</b> were made in this period. They are not taken off the VAT above. Confirm the treatment with your accountant.</span></div>
+        }
+      } @else if (loading()) {
+        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+      }
+    }
+
+    <!-- ================= PAYMENTS & STAFF ================= -->
+    @case ('payments') {
+      @if (payments(); as p) {
+        <div class="kpis three">
+          <div class="kpi card"><span>Collected</span><strong>{{ p.methods.totalCollected | taka }}</strong></div>
+          <div class="kpi card"><span>Refunded</span><strong>−{{ p.methods.totalRefunded | taka }}</strong></div>
+          <div class="kpi card hl"><span>Net received</span><strong>{{ p.methods.totalNet | taka }}</strong></div>
+        </div>
+        <section class="card block">
+          <div class="block-head">
+            <h3>By payment method</h3>
+            <button type="button" class="link no-print" (click)="exportPayments()"><i class="pi pi-download"></i> CSV</button>
+          </div>
+          <div class="tbl">
+            <div class="row th c6m"><span>Method</span><span>Net</span><span class="n">Payments</span><span class="n">Collected</span><span class="n">Refunded</span><span class="n">Net</span></div>
+            @for (r of methodRows(); track r.method) {
+              <div class="row c6m">
+                <span><b>{{ r.label }}</b></span>
+                <span class="track"><span [style.width.%]="r.pct"></span></span>
+                <span class="n">{{ r.paymentCount }}</span>
+                <span class="n">{{ r.collected | taka }}</span>
+                <span class="n">{{ r.refunded ? '−' : '' }}{{ r.refunded | taka }}{{ r.refundCount ? ' (' + r.refundCount + ')' : '' }}</span>
+                <span class="n"><b>{{ r.net | taka }}</b></span>
+              </div>
+            } @empty { <p class="muted pad">No payments.</p> }
+          </div>
+        </section>
+        @if (p.cashiers; as c) {
+          <section class="card block">
+            <div class="block-head">
+              <h3>By cashier</h3>
+              <button type="button" class="link no-print" (click)="exportCashiers()"><i class="pi pi-download"></i> CSV</button>
+            </div>
+            <div class="tbl">
+              <div class="row th c6"><span>Cashier</span><span class="n">Payments</span><span class="n">Cash</span><span class="n">Non-cash</span><span class="n">Total</span><span class="n">Refunds approved</span></div>
+              @for (r of c.rows; track r.cashierId ?? -1) {
+                <div class="row c6">
+                  <span>{{ r.cashierName || 'Not recorded' }}</span>
+                  <span class="n">{{ r.paymentCount }}</span>
+                  <span class="n">{{ r.cashCollected | taka }}</span>
+                  <span class="n">{{ r.nonCashCollected | taka }}</span>
+                  <span class="n"><b>{{ r.collected | taka }}</b></span>
+                  <span class="n">{{ r.refundsApprovedCount ? r.refundsApprovedCount + ' · ' : '' }}{{ r.refundsApprovedAmount | taka }}</span>
+                </div>
+              } @empty { <p class="muted pad">No cashier activity.</p> }
+            </div>
+          </section>
+        }
+      } @else if (loading()) {
+        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+      }
+    }
+
+    <!-- ================= STOCK VALUE ================= -->
+    @case ('stock') {
+      @if (stock(); as s) {
+        <div class="kpis three">
+          <div class="kpi card hl"><span>Stock value now</span><strong>{{ s.totalValue | taka }}</strong><small class="muted">as of {{ s.asOfUtc | dhaka: 'd MMM, h:mm a' }}</small></div>
+          <div class="kpi card"><span>Ingredients in stock</span><strong>{{ stockItems().length }}</strong></div>
+          <div class="kpi card"><span>Below reorder level</span><strong>{{ belowReorder() }}</strong></div>
+        </div>
+        <div class="two">
+          <section class="card block">
+            <h3>By category</h3>
+            @for (c of stockCategories(); track c.category) {
+              <div class="hbar">
+                <span class="lbl">{{ c.category || 'Uncategorised' }} <small>{{ c.itemCount }}</small></span>
+                <span class="track"><span [style.width.%]="c.pct"></span></span>
+                <b class="tabular">{{ c.value | taka }}</b><small class="share"></small>
+              </div>
+            }
+          </section>
+          <section class="card block">
+            <div class="block-head">
+              <h3>Highest value items</h3>
+              <button type="button" class="link no-print" (click)="exportStock()"><i class="pi pi-download"></i> CSV (all)</button>
+            </div>
+            <div class="tbl scroll">
+              <div class="row th c4"><span>Ingredient</span><span class="n">On hand</span><span class="n">Unit cost</span><span class="n">Value</span></div>
+              @for (i of stockItems(); track i.ingredientId) {
+                <div class="row c4">
+                  <span>{{ i.name }} @if (i.belowReorderLevel) { <em class="low"><i class="pi pi-exclamation-triangle"></i> low</em> }</span>
+                  <span class="n tabular">{{ i.quantityOnHand }} {{ i.unit }}</span>
+                  <span class="n tabular">{{ i.unitCost | taka }}</span>
+                  <span class="n tabular"><b>{{ i.value | taka }}</b></span>
+                </div>
+              }
+            </div>
+          </section>
+        </div>
+        <small class="muted">A snapshot of today at current purchase prices. The date range does not apply; past stock values cannot be rebuilt.</small>
+      } @else if (loading()) {
+        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+      }
+    }
+  }
+</div>

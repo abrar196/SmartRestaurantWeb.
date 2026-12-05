@@ -1,0 +1,307 @@
+<div class="page-head no-print">
+  <div>
+    <h1>Bills &amp; payments</h1>
+    <p>Collected today <strong>{{ store.todayTotal() | taka }}</strong> · {{ store.todayBills().length }} bill(s)</p>
+  </div>
+  <app-live-indicator [status]="store.poller.status()" [lastUpdated]="store.poller.lastUpdated()" (refresh)="store.refresh()" />
+</div>
+
+<div class="layout">
+  <!-- ===== Left: tables / today's bills ===== -->
+  <aside class="card list no-print">
+    <p-selectbutton [options]="tabOptions" optionLabel="label" optionValue="value" [allowEmpty]="false"
+      [ngModel]="tab()" (ngModelChange)="tab.set($event)" styleClass="tabs" />
+
+    @if (tab() === 'tables') {
+      @for (s of sessionList(); track s.guestSessionId) {
+        <button type="button" class="row" [class.active]="s.guestSessionId === store.selectedSessionId()" (click)="store.selectSession(s.guestSessionId)">
+          <div class="row-main">
+            <strong>{{ label(s) }}</strong>
+            <small>{{ s.guestCount }} guest(s) · {{ clock.elapsed(s.seatedAt) }}</small>
+          </div>
+          @if (s.openBillId) {
+            <span class="badge warn">Bill open</span>
+          } @else if (s.orderCount > 0) {
+            <span class="badge">{{ s.orderCount }} order(s)</span>
+          }
+        </button>
+      } @empty {
+        <p class="muted pad">{{ store.loaded() ? 'No open tables.' : 'Loading…' }}</p>
+      }
+    } @else {
+      <input pInputText type="search" class="w-full search" placeholder="Invoice no. or table" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      @for (b of billList(); track b.billId + b.status) {
+        <button type="button" class="row" [class.active]="b.billId === store.bill()?.billId" (click)="store.openBill(b.billId)">
+          <div class="row-main">
+            <strong>{{ b.invoiceNumber }}</strong>
+            <small>{{ b.tableNumbers ?? 'Takeaway' }} · {{ b.createdAt | dhaka: 'h:mm a' }}</small>
+          </div>
+          <div class="row-side">
+            <strong class="tabular">{{ b.totalAmount | taka }}</strong>
+            <p-tag [value]="statusLabel(b.status)" [severity]="statusSeverity(b.status)" styleClass="tiny" />
+          </div>
+        </button>
+      } @empty {
+        <p class="muted pad">No bills yet today.</p>
+      }
+    }
+  </aside>
+
+  <!-- ===== Middle: the invoice ===== -->
+  <section class="card invoice-wrap">
+    @if (store.bill(); as b) {
+      @if (store.sessionBills().length > 1) {
+        <div class="bill-tabs no-print">
+          @for (sb of store.sessionBills(); track sb.billId) {
+            <button type="button" [class.active]="sb.billId === b.billId" (click)="store.openBill(sb.billId)">
+              {{ sb.invoiceNumber }} <small>{{ statusLabel(sb.status) }}</small>
+            </button>
+          }
+        </div>
+      }
+
+      <article class="invoice print-area flash-in" [class.void]="b.status === 'Void'" [class.paid]="b.status === 'Paid'">
+        @if (b.status === 'Paid') { <div class="stamp">PAID</div> }
+        @if (b.status === 'Void') { <div class="stamp void">VOID</div> }
+
+        <header class="inv-head">
+          <h2>{{ b.outletName ?? b.hotelName ?? 'Smart Restaurant' }}</h2>
+          @if (b.outletAddress) { <p>{{ b.outletAddress }}</p> }
+          @if (b.bin) { <p>BIN: {{ b.bin }}</p> }
+          <p class="inv-title">VAT INVOICE</p>
+        </header>
+
+        <div class="inv-meta">
+          <div><span>Invoice</span><strong>{{ b.invoiceNumber }}</strong></div>
+          <div><span>Table</span><strong>{{ b.tableNumbers ?? 'Takeaway' }}</strong></div>
+          <div><span>Date</span><strong>{{ b.createdAt | dhaka: 'dd MMM yyyy, h:mm a' }}</strong></div>
+        </div>
+
+        <table class="lines">
+          <thead>
+            <tr><th>Item</th><th class="num">Qty</th><th class="num">Rate</th><th class="num">Amount</th></tr>
+          </thead>
+          <tbody>
+            @for (l of b.lines; track l.billLineId) {
+              <tr><td>{{ l.description }}</td><td class="num">{{ l.quantity }}</td><td class="num">{{ l.unitPrice | taka }}</td><td class="num">{{ l.amount | taka }}</td></tr>
+            }
+          </tbody>
+        </table>
+
+        <dl class="totals">
+          <div><dt>Subtotal</dt><dd>{{ b.subtotal | taka }}</dd></div>
+          @if (b.discountAmount > 0) {
+            <div class="disc">
+              <dt>Discount @if (b.bankOfferName) { ({{ b.bankOfferName }}) } @else if (b.discountReason) { ({{ b.discountReason }}) }</dt>
+              <dd>−{{ b.discountAmount | taka }}</dd>
+            </div>
+          }
+          @if (b.serviceChargeAmount > 0) {
+            <div><dt>Service charge {{ b.serviceChargeRate }}%</dt><dd>{{ b.serviceChargeAmount | taka }}</dd></div>
+          }
+          <div><dt>VAT {{ b.vatRate }}%</dt><dd>{{ b.vatAmount | taka }}</dd></div>
+          @if (b.roundingAmount !== 0) {
+            <div><dt>Rounding</dt><dd>{{ b.roundingAmount | taka }}</dd></div>
+          }
+          <div class="grand"><dt>Total</dt><dd>{{ b.totalAmount | taka }}</dd></div>
+          @if (b.paidAmount > 0) {
+            <div><dt>Paid</dt><dd>{{ b.paidAmount | taka }}</dd></div>
+          }
+          @if (b.balanceDue > 0 && b.status !== 'Void') {
+            <div class="due"><dt>Balance due</dt><dd>{{ b.balanceDue | taka }}</dd></div>
+          }
+        </dl>
+
+        @if (b.payments.length) {
+          <div class="pays">
+            @for (p of b.payments; track p.paymentId + p.status) {
+              <div class="pay">
+                <i class="dot" [style.background]="methodColor(p.method)"></i>
+                <span>{{ methodLabel(p.method) }}</span>
+                @if (p.referenceNumber) { <small>#{{ p.referenceNumber }}</small> }
+                @if (p.cardLast4) { <small>•••• {{ p.cardLast4 }}</small> }
+                @if (p.status !== 'Completed') { <small class="ref">{{ p.status }}</small> }
+                <span class="spacer"></span>
+                <strong>{{ p.amount | taka }}</strong>
+                @if (can.refund && p.status === 'Completed') {
+                  <button type="button" class="link no-print" (click)="openRefund(p)">Refund</button>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <p class="thanks">Thank you! ধন্যবাদ, আবার আসবেন।</p>
+      </article>
+
+      <div class="inv-actions no-print">
+        <p-button label="Print" icon="pi pi-print" severity="secondary" [outlined]="true" (onClick)="print()" />
+        @if (can.discount && (b.status === 'Open' || b.status === 'PartiallyPaid') && b.paidAmount === 0) {
+          @if (b.discountAmount > 0) {
+            <p-button label="Remove discount" icon="pi pi-times" severity="secondary" [text]="true" [disabled]="store.busy()" (onClick)="store.removeDiscount()" />
+          } @else {
+            <p-button label="Discount" icon="pi pi-percentage" severity="secondary" [outlined]="true" (onClick)="openDialog('discount')" />
+            <p-button label="Bank offer" icon="pi pi-credit-card" severity="secondary" [outlined]="true" (onClick)="openDialog('offer')" />
+          }
+        }
+        <span class="spacer"></span>
+        @if (can.void && b.status !== 'Void' && b.status !== 'Paid') {
+          <p-button label="Void" icon="pi pi-ban" severity="danger" [text]="true" (onClick)="openDialog('void')" />
+        }
+      </div>
+    } @else if (store.selectedSession(); as s) {
+      <div class="empty">
+        <i class="pi pi-receipt"></i>
+        <h3>{{ label(s) }}</h3>
+        <p>{{ store.sessionBills().length ? 'All bills for this table are listed above.' : 'No bill yet for this table.' }}</p>
+        @if (can.create) {
+          <p-button label="Create bill" icon="pi pi-plus" [loading]="store.busy()" (onClick)="store.createBill()" />
+        }
+      </div>
+    } @else {
+      <div class="empty">
+        <i class="pi pi-receipt"></i>
+        <h3>Select a table or a bill</h3>
+        <p>Bills include every item that was sent to the kitchen and is not billed yet.</p>
+      </div>
+    }
+  </section>
+
+  <!-- ===== Right: payment ===== -->
+  <aside class="card pay-panel no-print">
+    @if (store.bill(); as b) {
+      <div class="due-box" [class.done]="b.balanceDue <= 0 && b.status === 'Paid'">
+        <span>{{ b.status === 'Paid' ? 'Fully paid' : 'Balance due' }}</span>
+        <strong class="tabular">{{ (b.status === 'Paid' ? b.totalAmount : b.balanceDue) | taka }}</strong>
+      </div>
+
+      @if (store.canPay() && can.pay) {
+        <h3>Payment method</h3>
+        <div class="methods">
+          @for (m of methods; track m.method) {
+            <button type="button" class="method" [class.active]="store.form().method === m.method" [style.--c]="m.color"
+              (click)="store.patchForm({ method: m.method })">
+              <i [class]="m.icon"></i>
+              <span>{{ m.label }}</span>
+            </button>
+          }
+        </div>
+
+        <label for="amt">Amount</label>
+        <p-inputnumber inputId="amt" mode="currency" currency="BDT" locale="en-IN" [min]="0" [max]="b.balanceDue"
+          [ngModel]="store.form().amount" (ngModelChange)="store.patchForm({ amount: $event })" styleClass="w-full" inputStyleClass="w-full big" />
+        @if ((store.form().amount ?? 0) < b.balanceDue) {
+          <small class="muted">Split payment: {{ b.balanceDue - (store.form().amount ?? 0) | taka }} will remain.</small>
+        }
+
+        @switch (true) {
+          @case (store.form().method === 'Cash') {
+            <label>Cash received</label>
+            <div class="quick">
+              @for (q of quickCash(); track q) {
+                <button type="button" [class.active]="store.form().tendered === q" (click)="store.patchForm({ tendered: q })">{{ q | taka }}</button>
+              }
+            </div>
+            <p-inputnumber mode="currency" currency="BDT" locale="en-IN" [min]="0" placeholder="Other amount"
+              [ngModel]="store.form().tendered" (ngModelChange)="store.patchForm({ tendered: $event })" styleClass="w-full" inputStyleClass="w-full" />
+            @if (store.change() > 0) {
+              <div class="change flash-in">Give change <strong>{{ store.change() | taka }}</strong></div>
+            }
+          }
+          @case (isWallet()) {
+            <label for="trx">{{ methodLabel(store.form().method) }} transaction ID *</label>
+            <input pInputText id="trx" class="w-full mono" placeholder="e.g. 8N7A6B5C4D" maxlength="100"
+              [ngModel]="store.form().referenceNumber" (ngModelChange)="store.patchForm({ referenceNumber: $event })" />
+          }
+          @case (store.form().method === 'Card') {
+            <label for="bank">Card bank *</label>
+            <input pInputText id="bank" class="w-full" placeholder="e.g. City Bank" maxlength="100"
+              [ngModel]="store.form().bankName" (ngModelChange)="store.patchForm({ bankName: $event })" />
+            <div class="two">
+              <div>
+                <label for="last4">Last 4 digits</label>
+                <input pInputText id="last4" class="w-full mono" inputmode="numeric" maxlength="4" placeholder="1234"
+                  [ngModel]="store.form().cardLast4" (ngModelChange)="store.patchForm({ cardLast4: $event })" />
+              </div>
+              <div>
+                <label for="appr">Approval code</label>
+                <input pInputText id="appr" class="w-full mono" maxlength="100"
+                  [ngModel]="store.form().referenceNumber" (ngModelChange)="store.patchForm({ referenceNumber: $event })" />
+              </div>
+            </div>
+            <small class="muted">Never enter the full card number or CVV.</small>
+          }
+        }
+
+        <p-button [label]="'Take ' + (store.form().amount ?? 0 | taka)" icon="pi pi-check" styleClass="w-full pay-btn" size="large"
+          [loading]="store.busy()" [disabled]="!store.form().amount" (onClick)="store.takePayment()" />
+      } @else if (b.status === 'Paid') {
+        <div class="paid-msg">
+          <i class="pi pi-check-circle"></i>
+          <p>Bill settled{{ b.paidAt ? ' at ' : '' }}{{ b.paidAt | dhaka: 'h:mm a' }}.</p>
+        </div>
+      }
+
+      @if (can.close && store.selectedSession() && b.status === 'Paid') {
+        <p-button label="Close table" icon="pi pi-sign-out" severity="secondary" styleClass="w-full" [outlined]="true"
+          [loading]="store.busy()" (onClick)="store.closeSession()"
+          pTooltip="Ends the guest session. All orders must be served and every bill paid." />
+      }
+    } @else {
+      <div class="empty small">
+        <i class="pi pi-wallet"></i>
+        <p>Payment options appear when a bill is open.</p>
+      </div>
+    }
+  </aside>
+</div>
+
+<!-- ===== Dialogs ===== -->
+<p-dialog header="Discount" [modal]="true" [visible]="dialog() === 'discount'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '380px' }">
+  <p-selectbutton [options]="discountOptions" optionLabel="label" optionValue="value"
+    [(ngModel)]="discountMode" [allowEmpty]="false" styleClass="mb-3" />
+  <p-inputnumber [(ngModel)]="discountValue" [min]="0.01" [max]="discountMode === 'percent' ? 100 : 99999999"
+    [suffix]="discountMode === 'percent' ? ' %' : ''" [prefix]="discountMode === 'amount' ? '৳ ' : ''" [maxFractionDigits]="2"
+    styleClass="w-full mb-3" inputStyleClass="w-full" placeholder="Value" />
+  <textarea pTextarea rows="2" class="w-full" maxlength="200" [(ngModel)]="reason" placeholder="Reason (required), e.g. regular guest"></textarea>
+  <small class="muted">Above the outlet's limit needs a manager.</small>
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+    <p-button label="Apply" [disabled]="!discountValue || !reason.trim()" (onClick)="confirmDiscount()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Bank card offers today" [modal]="true" [visible]="dialog() === 'offer'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '420px' }">
+  @for (o of offers(); track o.bankOfferId) {
+    <button type="button" class="offer" (click)="confirmOffer(o)">
+      <div>
+        <strong>{{ o.bankName }} · {{ o.offerName }}</strong>
+        <small>{{ o.cardNetwork }} · min bill {{ o.minBillAmount | taka }}{{ o.maxDiscountAmount > 0 ? ' · up to ' : '' }}{{ o.maxDiscountAmount > 0 ? (o.maxDiscountAmount | taka) : '' }}</small>
+      </div>
+      <span class="pct">{{ o.discountPercent }}%</span>
+    </button>
+  } @empty {
+    <p class="muted">No bank offers apply today.</p>
+  }
+</p-dialog>
+
+<p-dialog header="Void bill" [modal]="true" [visible]="dialog() === 'void'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '380px' }">
+  <p>The items go back to "unbilled" so a new bill can be made. This is recorded in the audit log.</p>
+  <textarea pTextarea rows="3" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Reason (required)"></textarea>
+  <ng-template #footer>
+    <p-button label="Back" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+    <p-button label="Void bill" severity="danger" [disabled]="!reason.trim()" (onClick)="confirmVoid()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Refund payment" [modal]="true" [visible]="dialog() === 'refund'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '380px' }">
+  @if (refundPayment; as p) {
+    <p>{{ methodLabel(p.method) }} payment of {{ p.amount | taka }}</p>
+    <p-inputnumber [(ngModel)]="refundAmount" mode="currency" currency="BDT" locale="en-IN" [min]="0.01" [max]="p.amount" styleClass="w-full mb-3" inputStyleClass="w-full" />
+  }
+  <textarea pTextarea rows="2" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Reason (required)"></textarea>
+  <ng-template #footer>
+    <p-button label="Back" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+    <p-button label="Refund" severity="danger" [disabled]="!refundAmount || !reason.trim()" (onClick)="confirmRefund()" />
+  </ng-template>
+</p-dialog>

@@ -1,1 +1,129 @@
-/* You can add global styles to this file, and also import other style files */
+/* Global styles. Theme preset: src/app/core/theme/theme.ts. Fonts and PrimeIcons are loaded in angular.json. */
+
+:root {
+  --app-font: 'Inter Variable', 'Noto Sans Bengali', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --app-bg: #f4f6f8;
+  --app-sidebar: #0b1f19;
+  --app-sidebar-2: #12302a;
+  --app-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.06);
+  --app-card-shadow-hover: 0 2px 4px rgba(15, 23, 42, 0.06), 0 12px 28px rgba(15, 23, 42, 0.1);
+  --app-radius: 14px;
+  --app-accent: #dc2626; // flag red, used sparingly for "late" and alerts
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  font-family: var(--app-font);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  color: var(--p-text-color);
+  background: var(--app-bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.01em;
+}
+
+.bn {
+  font-family: 'Noto Sans Bengali', var(--app-font);
+}
+
+/* ---------- Cards ---------- */
+.card {
+  background: var(--p-surface-0);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-card-shadow);
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+/* ---------- Page header ---------- */
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  p {
+    margin: 0.125rem 0 0;
+    color: var(--p-text-muted-color);
+  }
+}
+
+/* ---------- Motion ---------- */
+/* Played when an element is (re)created, e.g. a ticket whose status changed. */
+@keyframes app-flash {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); transform: scale(0.97); }
+  40% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); transform: scale(1.01); }
+  100% { box-shadow: var(--app-card-shadow); transform: scale(1); }
+}
+
+@keyframes app-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes app-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+  70% { box-shadow: 0 0 0 10px rgba(220, 38, 38, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+}
+
+.flash-in { animation: app-flash 0.9s ease-out; }
+.rise-in { animation: app-rise 0.35s ease-out both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Route change cross-fade (Router withViewTransitions). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+}
+
+/* ---------- Helpers used with PrimeNG styleClass inputs ---------- */
+.w-full { width: 100%; }
+.mb-3 { margin-bottom: 1rem; }
+.muted { color: var(--p-text-muted-color); }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-surface-300) transparent;
+}
+
+/* ---------- Printing: only the invoice ---------- */
+@media print {
+  @page { size: 80mm auto; margin: 4mm; }
+  body * { visibility: hidden; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area {
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .no-print { display: none !important; }
+}

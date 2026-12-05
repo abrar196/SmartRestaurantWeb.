@@ -1,0 +1,205 @@
+import { PermissionInfo } from '../../core/api/api.models';
+import { addDays } from '../../core/time/business-time';
+
+// ---------- Permissions ----------
+const AREA: Record<string, { label: string; icon: string }> = {
+  order: { label: 'Orders', icon: 'pi pi-shopping-cart' },
+  kitchen: { label: 'Kitchen', icon: 'pi pi-bolt' },
+  bill: { label: 'Bills', icon: 'pi pi-receipt' },
+  payment: { label: 'Payments', icon: 'pi pi-wallet' },
+  servicecharge: { label: 'Bills', icon: 'pi pi-receipt' },
+  offers: { label: 'Bills', icon: 'pi pi-receipt' },
+  floor: { label: 'Floor & tables', icon: 'pi pi-th-large' },
+  table: { label: 'Floor & tables', icon: 'pi pi-th-large' },
+  session: { label: 'Floor & tables', icon: 'pi pi-th-large' },
+  reservation: { label: 'Guests', icon: 'pi pi-users' },
+  customer: { label: 'Guests', icon: 'pi pi-users' },
+  feedback: { label: 'Guests', icon: 'pi pi-users' },
+  menu: { label: 'Menu & recipes', icon: 'pi pi-book' },
+  recipe: { label: 'Menu & recipes', icon: 'pi pi-book' },
+  ingredient: { label: 'Stock & purchasing', icon: 'pi pi-box' },
+  stock: { label: 'Stock & purchasing', icon: 'pi pi-box' },
+  waste: { label: 'Stock & purchasing', icon: 'pi pi-box' },
+  purchasing: { label: 'Stock & purchasing', icon: 'pi pi-box' },
+  cash: { label: 'Money & reports', icon: 'pi pi-chart-line' },
+  expense: { label: 'Money & reports', icon: 'pi pi-chart-line' },
+  report: { label: 'Money & reports', icon: 'pi pi-chart-line' },
+  employee: { label: 'Administration', icon: 'pi pi-shield' },
+  role: { label: 'Administration', icon: 'pi pi-shield' },
+  audit: { label: 'Administration', icon: 'pi pi-shield' },
+  settings: { label: 'Administration', icon: 'pi pi-shield' },
+  outlet: { label: 'Administration', icon: 'pi pi-shield' },
+  compliance: { label: 'Administration', icon: 'pi pi-shield' },
+  alerts: { label: 'Administration', icon: 'pi pi-shield' },
+};
+
+/** Permissions a role screen can never grant (the API refuses them). */
+export const RESERVED_PERMISSIONS = ['role.manage'];
+
+/** Permissions that let someone hand out money, change prices or see everything: flagged in the UI. */
+export const SENSITIVE_PERMISSIONS = new Set([
+  'bill.discount_any', 'bill.void', 'payment.refund', 'order.cancel_any', 'employee.manage', 'settings.manage', 'outlet.manage', 'stock.adjust', 'expense.void', 'cash.close',
+]);
+
+export interface PermissionGroup {
+  label: string;
+  icon: string;
+  items: PermissionInfo[];
+}
+
+/** Groups permissions by area (order.*, bill.*, …) in a stable order. Unknown prefixes go to "Other". */
+export function groupPermissions(all: PermissionInfo[]): PermissionGroup[] {
+  const order = [...new Set(Object.values(AREA).map((a) => a.label)), 'Other'];
+  const groups = new Map<string, PermissionGroup>();
+  for (const p of [...all].sort((a, b) => a.code.localeCompare(b.code))) {
+    const area = AREA[p.code.split('.')[0]] ?? { label: 'Other', icon: 'pi pi-ellipsis-h' };
+    const g = groups.get(area.label) ?? { label: area.label, icon: area.icon, items: [] };
+    g.items.push(p);
+    groups.set(area.label, g);
+  }
+  return order.filter((l) => groups.has(l)).map((l) => groups.get(l)!);
+}
+
+/** "bill.discount_any" → "Discount any". */
+export function permissionLabel(code: string): string {
+  const rest = code.split('.').slice(1).join(' ').replace(/_/g, ' ');
+  const text = rest || code;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export function isSuperAdmin(roleName: string | null | undefined): boolean {
+  return (roleName ?? '').toLowerCase() === 'superadmin';
+}
+
+/** Roles whose members must use two-step verification when it is switched on. */
+export function usesTwoStep(roleName: string): boolean {
+  return ['superadmin', 'manager'].includes(roleName.toLowerCase());
+}
+
+// ---------- Settings ----------
+export type SettingKind = 'percent' | 'bool' | 'minutes' | 'taka' | 'text' | 'days';
+
+export interface SettingMeta {
+  key: string;
+  label: string;
+  hint: string;
+  kind: SettingKind;
+  group: 'Bill' | 'Orders' | 'Guests & alerts';
+  /** Changing it affects money on bills: ask for an effective date and confirm. */
+  money?: boolean;
+}
+
+export const SETTINGS: SettingMeta[] = [
+  { key: 'VatRate', label: 'VAT rate', hint: 'Percent added to every bill. Use the rate your VAT registration requires.', kind: 'percent', group: 'Bill', money: true },
+  { key: 'ServiceChargeRate', label: 'Service charge', hint: 'Percent of the bill before VAT. 0 = no service charge.', kind: 'percent', group: 'Bill', money: true },
+  { key: 'ApplyServiceChargeToTakeaway', label: 'Service charge on takeaway', hint: 'Off = only dine-in bills get service charge.', kind: 'bool', group: 'Bill', money: true },
+  { key: 'RoundBillToNearestTaka', label: 'Round bills to the nearest taka', hint: 'The rounding shows as its own line on the bill.', kind: 'bool', group: 'Bill', money: true },
+  { key: 'MaxBillDiscountPercent', label: 'Discount limit without a manager', hint: 'Above this percent, a discount needs the "discount any" permission.', kind: 'percent', group: 'Bill' },
+  { key: 'DefaultDeliveryCharge', label: 'Default delivery charge', hint: 'Taka added to delivery orders.', kind: 'taka', group: 'Bill', money: true },
+  { key: 'InvoicePrefix', label: 'Invoice prefix', hint: 'Printed before the bill number, for example "GRD-".', kind: 'text', group: 'Bill' },
+  { key: 'OrderModificationMinutes', label: 'Minutes a waiter can still change an order', hint: 'After this, changes need a manager.', kind: 'minutes', group: 'Orders' },
+  { key: 'AllowChangeDuringPreparing', label: 'Allow changes while the kitchen is cooking', hint: '', kind: 'bool', group: 'Orders' },
+  { key: 'RequireManagerApproval', label: 'Manager approval for late changes', hint: '', kind: 'bool', group: 'Orders' },
+  { key: 'AllowCustomerCancellation', label: 'Guests may cancel their order', hint: '', kind: 'bool', group: 'Orders' },
+  { key: 'CancellationTimeLimitMinutes', label: 'Minutes a guest can still cancel', hint: '', kind: 'minutes', group: 'Orders' },
+  { key: 'NoShowGraceMinutes', label: 'Reservation no-show after (minutes)', hint: 'How long a table is held after the booked time.', kind: 'minutes', group: 'Guests & alerts' },
+  { key: 'ComplianceAlertDays', label: 'Licence expiry reminders (days before)', hint: 'Comma-separated, for example 30,15,7.', kind: 'days', group: 'Guests & alerts' },
+];
+
+/** Same checks as the API, plus whole-number checks the API does not do (it silently falls back to a default). */
+export function validateSetting(kind: SettingKind, raw: string): string | null {
+  const v = raw.trim();
+  switch (kind) {
+    case 'percent': {
+      const n = Number(v);
+      return v !== '' && Number.isFinite(n) && n >= 0 && n <= 100 ? null : 'Enter a percentage between 0 and 100.';
+    }
+    case 'bool':
+      return v === 'true' || v === 'false' ? null : 'Use on or off.';
+    case 'minutes':
+      return /^\d{1,4}$/.test(v) ? null : 'Enter whole minutes (0–9999).';
+    case 'taka': {
+      const n = Number(v);
+      return v !== '' && Number.isFinite(n) && n >= 0 ? null : 'Enter an amount of 0 or more.';
+    }
+    case 'days':
+      return /^\d{1,3}(\s*,\s*\d{1,3})*$/.test(v) ? null : 'Enter numbers separated by commas, for example 30,15,7.';
+    default:
+      return v.length > 0 && v.length <= 500 ? null : 'Enter 1–500 characters.';
+  }
+}
+
+/** Start of a Dhaka business day (04:00 Dhaka = 22:00 UTC the day before), as UTC ISO. */
+export function businessDayStartUtc(date: string): string {
+  return `${addDays(date, -1)}T22:00:00Z`;
+}
+
+// ---------- Time of day ----------
+/** "HH:mm:ss" or "HH:mm" → "HH:mm" for <input type="time">. */
+export function toTimeInput(t: string | null | undefined): string {
+  return t ? t.slice(0, 5) : '';
+}
+
+/** "HH:mm" → "HH:mm:00" for the API. */
+export function fromTimeInput(t: string): string {
+  return t.length === 5 ? `${t}:00` : t;
+}
+
+/** "23:30:00" → "11:30 PM". */
+export function timeLabel(t: string | null | undefined): string {
+  if (!t) return '';
+  const [h, m] = t.split(':').map(Number);
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+/** Hours open; closing after midnight counts into the next day. Same open and close = 24 hours. */
+export function openHours(open: string, close: string): number {
+  const mins = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const d = (mins(close) - mins(open) + 1440) % 1440;
+  return (d === 0 ? 1440 : d) / 60;
+}
+
+// ---------- Audit ----------
+export interface AuditChange {
+  field: string;
+  before: string;
+  after: string;
+}
+
+function flat(v: unknown): string {
+  if (v === null || v === undefined) return '—';
+  return typeof v === 'object' ? JSON.stringify(v) : String(v);
+}
+
+function parse(s: string | null): unknown {
+  if (s === null || s === '') return null;
+  try {
+    return JSON.parse(s);
+  } catch {
+    return s;
+  }
+}
+
+/** Field-by-field changes when both sides are JSON objects; otherwise one "value" row. */
+export function auditChanges(oldValue: string | null, newValue: string | null): AuditChange[] {
+  const a = parse(oldValue);
+  const b = parse(newValue);
+  const isObj = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (isObj(a) || isObj(b)) {
+    const A = isObj(a) ? a : {};
+    const B = isObj(b) ? b : {};
+    return [...new Set([...Object.keys(A), ...Object.keys(B)])]
+      .filter((k) => flat(A[k]) !== flat(B[k]))
+      .map((k) => ({ field: k, before: flat(A[k]), after: flat(B[k]) }));
+  }
+  if (a === null && b === null) return [];
+  return [{ field: 'value', before: flat(a), after: flat(b) }];
+}
+
+/** "bill.void" → { area: "bill", verb: "void" } for colour-free grouping chips. */
+export function actionTone(action: string): 'danger' | 'money' | 'security' | 'normal' {
+  if (/void|cancel|delete|refund|reject|reset|lock|disable/.test(action)) return 'danger';
+  if (/payment|discount|cash|expense|setting/.test(action)) return 'money';
+  if (/login|password|mfa|role|employee|bootstrap/.test(action)) return 'security';
+  return 'normal';
+}

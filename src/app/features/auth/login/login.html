@@ -1,0 +1,41 @@
+<main class="auth-page">
+  <p-card styleClass="auth-card">
+    <ng-template #title><div class="brand-title"><span class="logo"><i class="pi pi-shop"></i></span>Smart Restaurant</div></ng-template>
+    <ng-template #subtitle>{{ needCode() ? 'Two-step verification' : 'Sign in to continue' }}</ng-template>
+
+    @if (sessionExpired && !error()) {
+      <p-message severity="info" styleClass="mb-3">Your session ended. Please sign in again.</p-message>
+    }
+    @if (error()) {
+      <p-message severity="error" styleClass="mb-3">{{ error() }}</p-message>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+      @if (!needCode()) {
+        <label for="userName">Employee code or email</label>
+        <input pInputText id="userName" formControlName="userName" autocomplete="username" autofocus />
+
+        <label for="password">Password</label>
+        <p-password inputId="password" formControlName="password" [feedback]="false" [toggleMask]="true"
+          autocomplete="current-password" styleClass="w-full" inputStyleClass="w-full" />
+      } @else {
+        @if (!useRecoveryCode()) {
+          <label for="mfaCode">Enter the 6-digit code from your authenticator app</label>
+          <p-inputotp formControlName="mfaCode" [length]="6" [integerOnly]="true" />
+        } @else {
+          <label for="mfaCode">Recovery code</label>
+          <input pInputText id="mfaCode" formControlName="mfaCode" autocomplete="one-time-code" />
+        }
+        <div class="links">
+          <button type="button" class="link" (click)="toggleRecovery()">
+            {{ useRecoveryCode() ? 'Use authenticator code' : 'Lost your phone? Use a recovery code' }}
+          </button>
+          <button type="button" class="link" (click)="backToPassword()">Back</button>
+        </div>
+      }
+
+      <p-button type="submit" [label]="needCode() ? 'Verify' : 'Sign in'" icon="pi pi-arrow-right" iconPos="right" [loading]="loading()" styleClass="w-full" size="large" />
+    </form>
+    <p class="foot">Dhaka · ৳ BDT · Staff sign-in only</p>
+  </p-card>
+</main>

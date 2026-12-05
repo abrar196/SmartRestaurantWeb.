@@ -1,0 +1,118 @@
+<div class="page-head">
+  <div>
+    <h1>Expenses</h1>
+    <p>Petty cash and running costs · “from the till” amounts are taken off the day’s cash close</p>
+  </div>
+  <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+</div>
+
+<!-- ===== Quick entry ===== -->
+<section class="card entry">
+  <div class="cats">
+    @for (c of categories; track c) {
+      <button type="button" class="cat" [class.active]="form.category === c" [style.--c]="meta[c].color" (click)="form.category = c" [pTooltip]="meta[c].hint">
+        <i [class]="meta[c].icon"></i><span>{{ c }}</span>
+      </button>
+    }
+  </div>
+  <div class="fields">
+    <input pInputText class="desc" maxlength="200" [(ngModel)]="form.description" [placeholder]="meta[form.category].hint" (keydown.enter)="add()" aria-label="Description" />
+    <p-inputnumber [(ngModel)]="form.amount" mode="currency" currency="BDT" locale="en-IN" [min]="0.01" placeholder="Amount" styleClass="amt" inputStyleClass="w-full" (keydown.enter)="add()" ariaLabel="Amount" />
+    <p-select [options]="methodOptions" optionLabel="label" optionValue="value" [ngModel]="form.paymentMethod" (ngModelChange)="onMethodChange($event)" styleClass="method" appendTo="body" ariaLabel="Paid by" />
+    <input type="date" class="native" [max]="clock.businessDate()" [(ngModel)]="form.expenseDate" aria-label="Business day" />
+    <input pInputText class="ref" maxlength="50" [(ngModel)]="form.referenceNumber" placeholder="Memo / TrxID" aria-label="Reference" />
+  </div>
+  <div class="entry-foot">
+    <label class="drawer" [class.disabled]="form.paymentMethod !== 'Cash'">
+      <p-toggleswitch [(ngModel)]="form.paidFromCashDrawer" [disabled]="form.paymentMethod !== 'Cash'" />
+      <span>Paid from the cash drawer</span>
+    </label>
+    <span class="spacer"></span>
+    @if (formError(); as e) { <small class="muted">{{ e }}</small> }
+    <p-button label="Add expense" icon="pi pi-plus" [disabled]="!!formError()" [loading]="busy()" (onClick)="add()" />
+  </div>
+</section>
+
+<!-- ===== Filters & totals ===== -->
+<div class="filters">
+  <div class="ranges">
+    <button type="button" [class.active]="range() === 'today'" (click)="setRange('today')">Today</button>
+    <button type="button" [class.active]="range() === 'yesterday'" (click)="setRange('yesterday')">Yesterday</button>
+    <button type="button" [class.active]="range() === 'week'" (click)="setRange('week')">7 days</button>
+    <button type="button" [class.active]="range() === 'month'" (click)="setRange('month')">This month</button>
+  </div>
+  <div class="custom">
+    <input type="date" class="native" [max]="clock.businessDate()" [ngModel]="from()" (ngModelChange)="setCustom('from', $event)" aria-label="From" />
+    <span>–</span>
+    <input type="date" class="native" [max]="clock.businessDate()" [ngModel]="to()" (ngModelChange)="setCustom('to', $event)" aria-label="To" />
+  </div>
+  <p-select [options]="categories" [ngModel]="categoryFilter()" (ngModelChange)="categoryFilter.set($event)" placeholder="All categories" [showClear]="true" />
+  <label class="voided"><p-toggleswitch [ngModel]="includeVoided()" (ngModelChange)="includeVoided.set($event)" /> <span>Show voided</span></label>
+</div>
+
+<div class="layout">
+  <section class="list">
+    @for (e of sorted(); track e.expenseId + (e.isVoided ? 'v' : ''); let i = $index) {
+      @if (multiDay() && (i === 0 || sorted()[i - 1].expenseDate !== e.expenseDate)) {
+        <h4 class="day">{{ dayHeading(e.expenseDate) }}</h4>
+      }
+      <article class="exp card" [class.voided]="e.isVoided" [class.flash-in]="e.expenseId === lastAddedId()">
+        <span class="ico" [style.--c]="meta[e.category].color"><i [class]="meta[e.category].icon"></i></span>
+        <div class="what">
+          <strong>{{ e.description }}</strong>
+          <small>
+            {{ e.category }} · {{ methodLabel(e.paymentMethod) }}
+            @if (e.referenceNumber) { · {{ e.referenceNumber }} }
+            · {{ e.recordedByName }}, {{ e.createdAt | dhaka: 'h:mm a' }}
+          </small>
+          @if (e.isVoided) { <small class="void-note">Voided: {{ e.voidReason }}</small> }
+        </div>
+        @if (e.paidFromCashDrawer && !e.isVoided) { <span class="till" pTooltip="Taken from the till: reduces expected cash"><i class="pi pi-wallet"></i> till</span> }
+        <b class="amt tabular">{{ e.amount | taka }}</b>
+        @if (canVoid && !e.isVoided) {
+          <button type="button" class="void" (click)="askVoid(e)" pTooltip="Void" aria-label="Void"><i class="pi pi-times"></i></button>
+        }
+      </article>
+    } @empty {
+      <div class="card empty">
+        <i class="pi pi-money-bill"></i>
+        <h3>{{ loaded() ? 'No expenses in this period' : 'Loading…' }}</h3>
+      </div>
+    }
+  </section>
+
+  <aside class="card side">
+    <div class="tot">
+      <span>Total spent</span>
+      <strong><app-count-up [value]="total()" format="taka" /></strong>
+      <small>{{ active().length }} expense{{ active().length === 1 ? '' : 's' }}</small>
+    </div>
+    <div class="tot till-tot">
+      <span><i class="pi pi-wallet"></i> From the till</span>
+      <strong><app-count-up [value]="fromDrawer()" format="taka" /></strong>
+    </div>
+    @if (byCategory().length) {
+      <h4>By category</h4>
+      @for (c of byCategory(); track c.category) {
+        <button type="button" class="bc" (click)="categoryFilter.set(categoryFilter() === c.category ? null : c.category)">
+          <span class="lbl"><i [class]="meta[c.category].icon" [style.color]="meta[c.category].color"></i> {{ c.category }}</span>
+          <b class="tabular">{{ c.amount | taka }}</b>
+          <span class="bar"><span [style.width.%]="c.pct" [style.background]="meta[c.category].color"></span></span>
+        </button>
+      }
+    }
+  </aside>
+</div>
+
+<!-- ===== Void ===== -->
+<p-dialog header="Void expense" [modal]="true" [visible]="voiding() !== null" (visibleChange)="!$event && voiding.set(null)" [style]="{ width: '400px' }">
+  @if (voiding(); as e) {
+    <p><b>{{ e.description }}</b> · {{ e.amount | taka }} · {{ e.expenseDate }}</p>
+    @if (e.paidFromCashDrawer) { <p class="muted">The amount goes back into the expected cash for that day.</p> }
+  }
+  <input pInputText class="w-full" maxlength="300" [(ngModel)]="voidReason" placeholder="Reason (required)" (keydown.enter)="confirmVoid()" />
+  <ng-template #footer>
+    <p-button label="Back" severity="secondary" [text]="true" (onClick)="voiding.set(null)" />
+    <p-button label="Void" severity="danger" [disabled]="voidReason.trim().length < 3" [loading]="busy()" (onClick)="confirmVoid()" />
+  </ng-template>
+</p-dialog>

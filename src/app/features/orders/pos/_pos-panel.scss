@@ -1,0 +1,34 @@
+// Shared look for the three POS panels.
+:host {
+  display: block;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--p-surface-0);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-card-shadow);
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.panel {
+  padding: 1rem 1.1rem;
+}
+
+h2 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 0.75rem;
+}
+
+h3 {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--p-text-muted-color);
+  margin: 0.9rem 0 0.5rem;
+}
+
+.muted {
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+}

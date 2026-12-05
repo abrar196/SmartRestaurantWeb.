@@ -1,0 +1,96 @@
+<p-toast position="top-right" />
+
+<div class="shell" [class.rail]="!expanded()" [class.mobile-open]="mobileOpen()">
+  <!-- ===== Sidebar ===== -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><i class="pi pi-shop"></i></div>
+      <div class="brand-text">
+        <strong>Smart Restaurant</strong>
+        <small>Outlet {{ user()?.outletId }}</small>
+      </div>
+    </div>
+
+    <nav aria-label="Main">
+      @for (g of groups(); track g.label) {
+        <div class="group">
+          <div class="group-label">{{ g.label }}</div>
+          @for (item of g.items; track item.route) {
+            <a [routerLink]="item.route" routerLinkActive="active" class="nav-link"
+              [pTooltip]="expanded() ? '' : item.label" tooltipPosition="right">
+              <i [class]="item.icon"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </div>
+      }
+    </nav>
+
+    <div class="me">
+      <div class="avatar">{{ initials() }}</div>
+      <div class="me-text">
+        <strong>{{ user()?.fullName }}</strong>
+        <small>{{ user()?.roleName }}</small>
+      </div>
+      <a class="icon-btn" routerLink="/account" pTooltip="My account &amp; password" tooltipPosition="top" aria-label="My account"><i class="pi pi-key"></i></a>
+      <button type="button" class="icon-btn" (click)="logout()" pTooltip="Sign out" tooltipPosition="top" aria-label="Sign out">
+        <i class="pi pi-sign-out"></i>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" (click)="mobileOpen.set(false)"></div>
+
+  <!-- ===== Top bar ===== -->
+  <header class="topbar">
+    <p-button icon="pi pi-bars" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Toggle menu" (onClick)="toggleSidebar()" />
+    <h1 class="title">{{ pageTitle() }}</h1>
+    <span class="spacer"></span>
+
+    <div class="clock" pTooltip="Dhaka time · business day starts 04:00" tooltipPosition="bottom">
+      <i class="pi pi-clock"></i>
+      <div>
+        <strong class="tabular">{{ clock.dhakaTime() }}</strong>
+        <small>{{ clock.dhakaDate() }}</small>
+      </div>
+    </div>
+
+    <p-button [icon]="sound.enabled() ? 'pi pi-volume-up' : 'pi pi-volume-off'" [text]="true" [rounded]="true" severity="secondary"
+      [pTooltip]="sound.enabled() ? 'Sound on' : 'Sound off'" tooltipPosition="bottom" ariaLabel="Toggle sound" (onClick)="sound.toggle()" />
+
+    @if (canSeeAlerts) {
+      @if (unread() > 0) {
+        <p-overlaybadge [value]="unread() > 99 ? '99+' : unread()" severity="danger">
+          <p-button icon="pi pi-bell" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Alerts" (onClick)="alertsPanel.toggle($event)" />
+        </p-overlaybadge>
+      } @else {
+        <p-button icon="pi pi-bell" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Alerts" (onClick)="alertsPanel.toggle($event)" />
+      }
+    }
+  </header>
+
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>
+
+<p-popover #alertsPanel styleClass="alerts-popover">
+  <div class="alerts">
+    <header>
+      <strong>Alerts</strong>
+      @if (canManageAlerts && unread() > 0) {
+        <p-button label="Mark all read" [text]="true" size="small" (onClick)="markAllRead()" />
+      }
+    </header>
+    @for (a of alerts(); track a.alertId) {
+      <div [class]="'alert sev-' + a.severity + (a.isRead ? '' : ' unread')">
+        <i [class]="alertIcon(a)"></i>
+        <div>
+          <p>{{ a.message }}</p>
+          <small>{{ a.createdAt | dhaka }}</small>
+        </div>
+      </div>
+    } @empty {
+      <p class="muted empty"><i class="pi pi-check-circle"></i> All clear</p>
+    }
+  </div>
+</p-popover>

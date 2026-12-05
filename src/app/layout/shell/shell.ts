@@ -1,0 +1,128 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { OverlayBadgeModule } from 'primeng/overlaybadge';
+import { PopoverModule } from 'primeng/popover';
+import { ToastModule } from 'primeng/toast';
+import { TooltipModule } from 'primeng/tooltip';
+import { EMPTY, filter, forkJoin, map, of, tap } from 'rxjs';
+import { Alert } from '../../core/api/api.models';
+import { OpsApiService } from '../../core/api/ops-api.service';
+import { Permission } from '../../core/auth/auth.models';
+import { AuthService } from '../../core/auth/auth.service';
+import { ClockService } from '../../core/live/clock.service';
+import { createPoller } from '../../core/live/poller';
+import { SoundService } from '../../core/live/sound.service';
+import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
+import { NAV_GROUPS } from './nav-items';
+
+const SIDEBAR_KEY = 'srm.sidebar';
+
+@Component({
+  selector: 'app-shell',
+  imports: [
+    DhakaPipe,
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    ButtonModule,
+    OverlayBadgeModule,
+    PopoverModule,
+    ToastModule,
+    TooltipModule,
+  ],
+  templateUrl: './shell.html',
+  styleUrl: './shell.scss',
+})
+export class Shell {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly ops = inject(OpsApiService);
+  readonly clock = inject(ClockService);
+  readonly sound = inject(SoundService);
+
+  readonly user = this.auth.user;
+  /** Wide sidebar with labels, or a slim icon rail. */
+  readonly expanded = signal(localStorage.getItem(SIDEBAR_KEY) !== 'rail');
+  /** Phone/tablet: sidebar slides over the page. */
+  readonly mobileOpen = signal(false);
+
+  readonly initials = computed(() =>
+    (this.user()?.fullName ?? '?')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]!.toUpperCase())
+      .join(''),
+  );
+
+  /** Only the menu entries this user may use; groups with nothing left are dropped. */
+  readonly groups = computed(() => {
+    this.user();
+    return NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => this.auth.hasAnyPermission(i.permissions)) })).filter(
+      (g) => g.items.length > 0,
+    );
+  });
+
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      tap(() => this.mobileOpen.set(false)),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  readonly pageTitle = computed(() => {
+    const url = this.url().split('?')[0];
+    return NAV_GROUPS.flatMap((g) => g.items).find((i) => url.startsWith(i.route))?.label ?? '';
+  });
+
+  // ----- Alerts bell -----
+  readonly canSeeAlerts = this.auth.hasPermission(Permission.AlertsView);
+  readonly canManageAlerts = this.auth.hasPermission(Permission.AlertsManage);
+  readonly unread = signal(0);
+  readonly alerts = signal<Alert[]>([]);
+
+  private readonly alertPoller = createPoller(() => {
+    if (!this.canSeeAlerts) return EMPTY;
+    return forkJoin({ count: this.ops.unreadAlertCount(), list: this.ops.listAlerts(false, 8) }).pipe(
+      tap(({ count, list }) => {
+        if (count > this.unread() && this.alertPoller?.lastUpdated() !== null) this.sound.chime('warn');
+        this.unread.set(count);
+        this.alerts.set(list.items);
+      }),
+    );
+  }, 30_000);
+
+  toggleSidebar(): void {
+    if (window.matchMedia('(max-width: 900px)').matches) {
+      this.mobileOpen.update((v) => !v);
+      return;
+    }
+    this.expanded.update((v) => !v);
+    localStorage.setItem(SIDEBAR_KEY, this.expanded() ? 'wide' : 'rail');
+  }
+
+  markAllRead(): void {
+    const ids = this.alerts().filter((a) => !a.isRead).map((a) => a.alertId);
+    (ids.length ? this.ops.markAlertsRead(ids) : of(undefined)).subscribe(() => this.alertPoller.refresh());
+  }
+
+  alertIcon(a: Alert): string {
+    switch (a.alertType) {
+      case 'LowStock': return 'pi pi-box';
+      case 'ExpiryNear': return 'pi pi-calendar-clock';
+      case 'ComplianceExpiry': return 'pi pi-file-check';
+      case 'KitchenDelay': return 'pi pi-stopwatch';
+      case 'OrderCancelled': return 'pi pi-times-circle';
+      case 'PaymentFailed': return 'pi pi-credit-card';
+      default: return 'pi pi-bell';
+    }
+  }
+
+  logout(): void {
+    this.auth.logout();
+  }
+}

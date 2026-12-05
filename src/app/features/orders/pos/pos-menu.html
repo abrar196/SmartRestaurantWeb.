@@ -1,0 +1,40 @@
+<section class="panel">
+  <div class="toolbar">
+    <p-iconfield class="search">
+      <p-inputicon styleClass="pi pi-search" />
+      <input pInputText type="search" placeholder="Search name or code" [ngModel]="search()" (ngModelChange)="search.set($event)"
+        class="w-full" />
+    </p-iconfield>
+  </div>
+
+  <div class="chips" role="tablist">
+    <button type="button" class="chip" [class.active]="categoryId() === null" (click)="categoryId.set(null)">All</button>
+    @for (c of categories(); track c.menuCategoryId) {
+      <button type="button" class="chip" [class.active]="categoryId() === c.menuCategoryId" (click)="categoryId.set(c.menuCategoryId)">
+        {{ c.name }}
+      </button>
+    }
+  </div>
+
+  @if (!canAdd()) {
+    <p class="hint"><i class="pi pi-info-circle"></i> Pick a table or a takeaway on the left to start an order.</p>
+  }
+
+  <div class="item-grid">
+    @for (item of items(); track item.menuItemId) {
+      <button type="button" class="item" [disabled]="!item.isOrderableNow || !canAdd()"
+        [title]="item.unavailableReason ?? item.description ?? ''" (click)="add(item)">
+        <span class="name">{{ item.name }}</span>
+        @if (item.nameBn) {
+          <span class="bn">{{ item.nameBn }}</span>
+        }
+        <span class="price">{{ item.price | taka }}</span>
+        @if (!item.isOrderableNow) {
+          <span class="unavailable">{{ item.unavailableReason ?? 'Not available' }}</span>
+        }
+      </button>
+    } @empty {
+      <p class="muted">No items found.</p>
+    }
+  </div>
+</section>

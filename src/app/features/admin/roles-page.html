@@ -1,0 +1,80 @@
+<div class="page-head">
+  <div>
+    <h1>Roles &amp; permissions</h1>
+    <p>What each role may do. The API checks these on every request.</p>
+  </div>
+  <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (onClick)="load()" />
+</div>
+
+<div class="layout">
+  <nav class="role-list card" aria-label="Roles">
+    @for (r of roles(); track r.roleId) {
+      <button type="button" [class.active]="r.roleId === selectedId()" (click)="select(r)">
+        <i [class]="r.name.toLowerCase() === 'superadmin' ? 'pi pi-lock' : 'pi pi-shield'"></i>
+        <span class="nm"><strong>{{ r.name }}</strong> @if (r.description) { <small>{{ r.description }}</small> }</span>
+        <span class="n">{{ count(r) }}</span>
+      </button>
+    } @empty {
+      <p class="muted pad">{{ loading() ? 'Loading…' : 'No roles.' }}</p>
+    }
+  </nav>
+
+  <section class="matrix">
+    @if (selected(); as r) {
+      <div class="bar card">
+        <div>
+          <h2>{{ r.name }}</h2>
+          <small class="muted">{{ draft().size }} of {{ allPermissions().length }} permissions</small>
+        </div>
+        <input type="search" class="native" placeholder="Find a permission" [ngModel]="filter()" (ngModelChange)="filter.set($event)" aria-label="Find a permission" />
+      </div>
+
+      @if (readOnly()) {
+        <div class="note"><i class="pi pi-lock"></i><span>SuperAdmin always has every permission and cannot be changed.</span></div>
+      } @else if (isMyRole()) {
+        <div class="note warn"><i class="pi pi-exclamation-triangle"></i><span>This is your own role. Removing a permission takes it from you too.</span></div>
+      }
+
+      <div class="groups">
+        @for (g of groups(); track g.label) {
+          <div class="group card">
+            <div class="g-head">
+              <span><i [class]="g.icon"></i> {{ g.label }}</span>
+              @if (!readOnly()) {
+                <button type="button" class="link" (click)="toggleGroup(g)">{{ groupState(g) === 'all' ? 'Clear all' : 'Select all' }}</button>
+              }
+            </div>
+            @for (p of g.items; track p.permissionId) {
+              <label class="perm" [class.on]="has(p.permissionId)" [class.locked]="readOnly() || reserved(p)">
+                <p-checkbox [binary]="true" [ngModel]="readOnly() || has(p.permissionId)" (ngModelChange)="toggle(p, $event)" [disabled]="readOnly() || reserved(p)" />
+                <span class="txt">
+                  <span class="t">{{ label(p.code) }}
+                    @if (sensitive(p)) { <i class="pi pi-exclamation-circle sens" pTooltip="Sensitive: money, staff or settings"></i> }
+                    @if (reserved(p)) { <i class="pi pi-lock sens" pTooltip="Only the SuperAdmin role can have this"></i> }
+                  </span>
+                  <small>{{ p.description || p.code }}</small>
+                </span>
+              </label>
+            }
+          </div>
+        } @empty {
+          <p class="muted">No permission matches "{{ filter() }}".</p>
+        }
+      </div>
+
+      @if (dirty()) {
+        <div class="savebar card">
+          <span>
+            @if (changes().added.length) { <b class="plus">+{{ changes().added.length }} added</b> }
+            @if (changes().removed.length) { <b class="minus">−{{ changes().removed.length }} removed</b> }
+            <small class="muted">{{ changeSummary() }}</small>
+          </span>
+          <span class="acts">
+            <p-button label="Discard" [text]="true" severity="secondary" (onClick)="discard()" />
+            <p-button label="Save changes" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+          </span>
+        </div>
+      }
+    }
+  </section>
+</div>

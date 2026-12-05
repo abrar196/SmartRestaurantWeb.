@@ -1,0 +1,117 @@
+<div class="page-head">
+  <div>
+    <h1>Waste</h1>
+    <p>Record what was thrown away or given free · stock goes down straight away</p>
+  </div>
+  <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+</div>
+
+<div class="layout">
+  <!-- ===== Entry ===== -->
+  @if (canRecord) {
+    <section class="card entry">
+      <h3>Record waste</h3>
+      <label for="w-ing">Ingredient *</label>
+      <p-select inputId="w-ing" [options]="items()" optionLabel="name" optionValue="ingredientId" [(ngModel)]="ingredientId" [filter]="true" filterBy="name,nameBn"
+        placeholder="Search ingredient…" styleClass="w-full" appendTo="body" [loading]="!loaded()">
+        <ng-template let-i #item>
+          <div class="opt">
+            <span>{{ i.name }} @if (i.nameBn) { <small class="bn">{{ i.nameBn }}</small> }</span>
+            @if (i.available !== null) { <small class="avail" [class.zero]="i.available <= 0">{{ qty(i.available, i.unit) }}</small> }
+          </div>
+        </ng-template>
+      </p-select>
+
+      <label for="w-q">Quantity *</label>
+      <div class="qty-row">
+        <p-inputnumber inputId="w-q" [(ngModel)]="quantity" [min]="0" [maxFractionDigits]="decimals()" styleClass="grow" inputStyleClass="w-full big" (keydown.enter)="record()" />
+        <span class="u">{{ selected() ? unit(selected()!.unit) : '' }}</span>
+      </div>
+      @if (selected()?.available != null) { <small class="muted">Available: {{ qty(selected()!.available!, selected()!.unit) }}</small> }
+
+      <label>Reason *</label>
+      <div class="reasons">
+        @for (r of reasons; track r) {
+          <button type="button" class="reason" [class.active]="reason === r" [style.--c]="meta[r].color" (click)="reason = r">
+            <i [class]="meta[r].icon"></i><span>{{ meta[r].label }}</span>
+          </button>
+        }
+      </div>
+
+      <label for="w-n">Notes</label>
+      <input pInputText id="w-n" class="w-full" maxlength="300" [(ngModel)]="notes" placeholder="e.g. fridge stopped overnight" (keydown.enter)="record()" />
+
+      <p-button label="Record waste" icon="pi pi-trash" severity="danger" styleClass="w-full rec" [disabled]="!!formError()" [loading]="busy()" (onClick)="record()" />
+      @if (formError(); as e) { <small class="muted center">{{ e }}</small> }
+    </section>
+  }
+
+  <!-- ===== Overview ===== -->
+  @if (canView) {
+    <section class="overview">
+      <div class="top card">
+        <div class="ranges">
+          <button type="button" [class.active]="range() === 'today'" (click)="range.set('today')">Today</button>
+          <button type="button" [class.active]="range() === 'week'" (click)="range.set('week')">7 days</button>
+          <button type="button" [class.active]="range() === 'month'" (click)="range.set('month')">This month</button>
+        </div>
+        <div class="cost">
+          <span>Waste cost</span>
+          <strong><app-count-up [value]="totalCost()" format="taka" /></strong>
+          <small>{{ records().length }} record{{ records().length === 1 ? '' : 's' }}</small>
+        </div>
+      </div>
+
+      @if (records().length) {
+        <div class="split">
+          <div class="card box">
+            <h4>By reason</h4>
+            @for (r of byReason(); track r.reason) {
+              <div class="br">
+                <span class="lbl"><i [class]="meta[r.reason].icon" [style.color]="meta[r.reason].color"></i> {{ meta[r.reason].label }} <small>×{{ r.count }}</small></span>
+                <b class="tabular">{{ r.cost | taka }}</b>
+                <span class="bar"><span [style.width.%]="r.pct" [style.background]="meta[r.reason].color"></span></span>
+              </div>
+            }
+          </div>
+          <div class="card box">
+            <h4>Most wasted</h4>
+            @for (t of topItems(); track t.name; let i = $index) {
+              <div class="ti">
+                <span class="rank">{{ i + 1 }}</span>
+                <span class="nm">{{ t.name }}<small>{{ qty(t.qty, t.unit) }}</small></span>
+                <b class="tabular">{{ t.cost | taka }}</b>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <div class="card log">
+        <h4>Log</h4>
+        @for (w of records(); track w.wasteRecordId) {
+          <div class="row" [class.flash-in]="w.wasteRecordId === lastId()">
+            <span class="ico" [style.--c]="meta[w.reason].color"><i [class]="meta[w.reason].icon"></i></span>
+            <div class="what">
+              <strong>{{ qty(w.quantity, w.unit) }} {{ w.ingredientName }}</strong>
+              <small>{{ meta[w.reason].label }} · {{ w.employeeName }} · {{ w.createdAt | dhaka: (range() === 'today' ? 'h:mm a' : 'd MMM, h:mm a') }}</small>
+              @if (w.notes) { <small class="note">“{{ w.notes }}”</small> }
+            </div>
+            <b class="tabular">{{ w.costAmount | taka }}</b>
+          </div>
+        } @empty {
+          <div class="empty">
+            <i class="pi pi-check-circle"></i>
+            <h3>{{ loaded() ? 'No waste recorded' : 'Loading…' }}</h3>
+            @if (loaded()) { <p>Nothing thrown away in this period.</p> }
+          </div>
+        }
+      </div>
+    </section>
+  } @else if (canRecord) {
+    <section class="card note-box">
+      <i class="pi pi-info-circle"></i>
+      <p>You can record waste. Seeing the waste log and costs needs the stock.view permission.</p>
+    </section>
+  }
+</div>

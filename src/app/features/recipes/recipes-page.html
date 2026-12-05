@@ -1,0 +1,191 @@
+<div class="page-head">
+  <div>
+    <h1>Recipes</h1>
+    <p>What each dish uses per portion · stock is deducted from the approved recipe when an order is cooked</p>
+  </div>
+  <div class="head-actions">
+    <label class="target" pTooltip="Your food-cost goal. Dishes above it are flagged. Saved on this device.">
+      Target food cost
+      <p-inputnumber [ngModel]="target()" (ngModelChange)="setTarget($event)" [min]="5" [max]="90" suffix="%" inputStyleClass="target-in" />
+    </label>
+    <p-button icon="pi pi-refresh" [rounded]="true" [text]="true" severity="secondary" ariaLabel="Reload" [disabled]="loading()" (onClick)="loadAll()" />
+  </div>
+</div>
+
+@if (loading()) {
+  <div class="loadbar"><span [style.width.%]="progress()"></span></div>
+}
+
+<!-- ===== KPIs ===== -->
+<div class="kpis">
+  <button type="button" class="kpi card" [class.active]="filter() === 'all'" (click)="filter.set('all')">
+    <span>Dishes with a recipe</span><strong>{{ kpi().withRecipe }}<small>/ {{ kpi().total }}</small></strong>
+    <i class="ring" [style.--p]="kpi().total ? (kpi().withRecipe / kpi().total) * 100 : 0"></i>
+  </button>
+  <button type="button" class="kpi card k-none" [class.active]="filter() === 'none'" (click)="filter.set('none')">
+    <span>No recipe (stock not tracked)</span><strong>{{ kpi().none }}</strong>
+  </button>
+  <button type="button" class="kpi card k-pending" [class.active]="filter() === 'pending'" (click)="filter.set('pending')">
+    <span>Waiting for approval</span><strong>{{ kpi().pending }}</strong>
+  </button>
+  <button type="button" class="kpi card k-high" [class.active]="filter() === 'high'" (click)="filter.set('high')">
+    <span>Average food cost · {{ kpi().high }} over target</span><strong>{{ kpi().avg === null ? '—' : kpi().avg + '%' }}</strong>
+  </button>
+</div>
+
+<div class="filters">
+  <p-iconfield class="grow">
+    <p-inputicon styleClass="pi pi-search" />
+    <input pInputText type="search" class="w-full" placeholder="Search dish, বাংলা name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  </p-iconfield>
+</div>
+
+<!-- ===== Dishes ===== -->
+<div class="card table">
+  <div class="tr th"><span>Dish</span><span class="num">Menu price</span><span class="num">Cost / portion</span><span>Food cost</span><span class="num">Margin</span><span>Recipe</span></div>
+  @for (r of visible(); track r.item.menuItemId; let i = $index) {
+    @if (i === 0 || visible()[i - 1].category !== r.category) {
+      <div class="cat">{{ r.category }}</div>
+    }
+    <button type="button" class="tr" (click)="open(r)">
+      <span class="dish">
+        <strong>{{ r.item.name }}</strong>
+        <small>{{ r.item.nameBn ?? r.item.itemCode }}</small>
+      </span>
+      <span class="num tabular">{{ r.item.price | taka }}</span>
+      <span class="num tabular">{{ r.active ? (r.active.computedCost | taka) : '—' }}</span>
+      <span class="fc" [class]="'fc b-' + band(pct(r))">
+        @if (pct(r) !== null) {
+          <span class="bar"><span [style.width.%]="pct(r)! > 100 ? 100 : pct(r)"></span><i [style.left.%]="target()"></i></span>
+          <b class="tabular">{{ pct(r) }}%</b>
+        } @else {
+          <span class="muted small">—</span>
+        }
+      </span>
+      <span class="num tabular margin">{{ r.active ? (r.item.price - r.active.computedCost | taka) : '—' }}</span>
+      <span class="state">
+        @if (r.versions === null) {
+          <i class="pi pi-spin pi-spinner muted"></i>
+        } @else {
+          @if (r.active) { <em class="st-ok">v{{ r.active.versionNumber }} ✓</em> }
+          @if (r.pending) { <em class="st-pending">v{{ r.pending.versionNumber }} waiting</em> }
+          @if (!r.active && !r.pending) { <em class="st-none">No recipe</em> }
+        }
+      </span>
+    </button>
+  } @empty {
+    <div class="empty"><i class="pi pi-list"></i><h3>{{ loading() ? 'Loading…' : 'No dishes match' }}</h3></div>
+  }
+</div>
+
+<!-- ===== Detail / editor ===== -->
+<p-dialog [header]="openRow()?.item?.name ?? ''" [modal]="true" [visible]="openRow() !== null" (visibleChange)="!$event && openRow.set(null)"
+  [style]="{ width: '820px' }" [breakpoints]="{ '880px': '98vw' }">
+  @if (openRow(); as r) {
+    <div class="d-head">
+      <div><span>Menu price</span><b>{{ r.item.price | taka }}</b></div>
+      @if (!editing() && viewVersion(); as v) {
+        <div><span>Cost / portion</span><b>{{ v.computedCost | taka }}</b></div>
+        <div [class]="'b-' + band(r.item.price ? (v.computedCost / r.item.price) * 100 : null)"><span>Food cost</span><b>{{ r.item.price ? ((v.computedCost / r.item.price) * 100).toFixed(1) + '%' : '—' }}</b></div>
+        <div><span>Margin</span><b>{{ r.item.price - v.computedCost | taka }}</b></div>
+      }
+      @if (editing()) {
+        <div><span>Estimated cost</span><b>{{ estTotal() | taka }}</b></div>
+        <div [class]="'b-' + band(estPct())"><span>Food cost</span><b>{{ estPct() === null ? '—' : estPct() + '%' }}</b></div>
+      }
+    </div>
+
+    @if (!editing()) {
+      @if (sortedVersions(r).length) {
+        <div class="versions">
+          @for (v of sortedVersions(r); track v.recipeId) {
+            <button type="button" [class.active]="viewVersion()?.recipeId === v.recipeId" [class]="'vs-' + versionState(r, v)" (click)="viewVersion.set(v)">
+              v{{ v.versionNumber }}
+              <small>{{ versionState(r, v) === 'active' ? 'in use' : versionState(r, v) === 'pending' ? 'waiting' : 'old' }}</small>
+            </button>
+          }
+        </div>
+      }
+
+      @if (viewVersion(); as v) {
+        @if (versionState(r, v) === 'pending') {
+          <div class="banner pending">
+            <i class="pi pi-hourglass"></i>
+            <span>Version {{ v.versionNumber }} is waiting for approval. {{ r.active ? 'Orders still use v' + r.active.versionNumber + '.' : 'No stock is deducted for this dish until it is approved.' }}</span>
+            @if (canApprove) { <p-button label="Approve & use" icon="pi pi-check" size="small" [loading]="busy()" (onClick)="approve(v)" /> }
+          </div>
+        } @else if (versionState(r, v) === 'active') {
+          <div class="banner ok"><i class="pi pi-check-circle"></i><span>In use since {{ v.approvedAt ? (v.approvedAt | dhaka: 'd MMM yyyy') : '—' }}{{ v.approvedByName ? ' · approved by ' + v.approvedByName : '' }}</span></div>
+        }
+
+        <div class="bom">
+          <div class="bl th"><span>Ingredient</span><span class="num">Per portion</span><span class="num">Waste</span><span class="num">Cost</span></div>
+          @for (l of v.lines; track l.bomLineId) {
+            <div class="bl">
+              <span><strong>{{ l.ingredientName }}</strong>{{ l.ingredientNameBn ? ' · ' + l.ingredientNameBn : '' }}@if (l.isOptional) { <em class="opt">optional</em> }</span>
+              <span class="num tabular">{{ qty(l.quantityPerPortion, l.unit) }}</span>
+              <span class="num tabular muted">{{ l.wastePercent ? l.wastePercent + '%' : '—' }}</span>
+              <span class="num tabular">{{ l.lineCost | taka }}</span>
+            </div>
+          }
+          <div class="bl total"><span>Total per portion</span><span></span><span></span><span class="num tabular">{{ v.computedCost | taka }}</span></div>
+        </div>
+        @if (allergens(v).length) {
+          <div class="allergens"><i class="pi pi-exclamation-triangle"></i> Contains: @for (a of allergens(v); track a) { <span>{{ a }}</span> }</div>
+        }
+        <div class="meta">
+          <span><i class="pi pi-th-large"></i> Batch makes {{ v.yieldPortions }} portion{{ v.yieldPortions === 1 ? '' : 's' }}</span>
+        </div>
+        @if (v.instructions) { <div class="instr"><h4>Method</h4><p>{{ v.instructions }}</p></div> }
+      } @else {
+        <div class="empty small-empty">
+          <i class="pi pi-list"></i>
+          <h3>No recipe yet</h3>
+          <p>Without a recipe, stock is not deducted when this dish is sold and its food cost is unknown.</p>
+        </div>
+      }
+    } @else {
+      <!-- Editor -->
+      <div class="banner info"><i class="pi pi-info-circle"></i><span>Saving creates a new version. It is used for orders only after approval. Quantities are for <b>one portion</b>, in the ingredient’s unit.</span></div>
+      <div class="ed">
+        <div class="el th"><span>Ingredient</span><span>Per portion</span><span>Waste %</span><span>Optional</span><span class="num">Est. cost</span><span></span></div>
+        @for (l of lines; track l.key) {
+          <div class="el">
+            <p-select [options]="ingredientOptions(l)" optionLabel="name" optionValue="ingredientId" [(ngModel)]="l.ingredientId" [filter]="true" filterBy="name,nameBn,ingredientCode"
+              placeholder="Ingredient" styleClass="w-full" appendTo="body" />
+            <p-inputnumber [(ngModel)]="l.quantityPerPortion" [min]="0" [maxFractionDigits]="decimals(l)" [suffix]="ing(l) ? ' ' + unit(ing(l)!.unit) : ''" placeholder="0"
+              styleClass="w-full" inputStyleClass="w-full" />
+            <p-inputnumber [(ngModel)]="l.wastePercent" [min]="0" [max]="90" suffix="%" styleClass="w-full" inputStyleClass="w-full" pTooltip="Cleaning / cutting loss, e.g. whole hilsa 25%" />
+            <p-toggleswitch [(ngModel)]="l.isOptional" />
+            <b class="num tabular">{{ estLine(l) | taka }}</b>
+            <button type="button" class="x" (click)="removeLine(l.key)" aria-label="Remove"><i class="pi pi-times"></i></button>
+          </div>
+        }
+        <p-button label="Add ingredient" icon="pi pi-plus" size="small" [text]="true" (onClick)="addLine()" />
+      </div>
+      <div class="ed-meta">
+        <div>
+          <label for="rc-y">Batch yield (portions)</label>
+          <p-inputnumber inputId="rc-y" [(ngModel)]="yieldPortions" [min]="1" [max]="1000" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+        </div>
+        <div class="grow">
+          <label for="rc-i">Method / notes for the kitchen</label>
+          <textarea pTextarea id="rc-i" rows="3" class="w-full" [(ngModel)]="instructions" placeholder="e.g. marinate 2 hrs, dum 40 min"></textarea>
+        </div>
+      </div>
+      <small class="muted">Estimated with catalogue prices. The saved cost uses this outlet’s latest purchase prices.</small>
+    }
+  }
+  <ng-template #footer>
+    @if (editing()) {
+      @if (editError(); as e) { <small class="muted foot-hint">{{ e }}</small> }
+      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="openRow()?.versions?.length ? editing.set(false) : openRow.set(null)" />
+      <p-button label="Save new version" icon="pi pi-check" [disabled]="!!editError()" [loading]="busy()" (onClick)="save()" />
+    } @else {
+      <p-button label="Close" severity="secondary" [text]="true" (onClick)="openRow.set(null)" />
+      @if (canEdit) {
+        <p-button [label]="viewVersion() ? 'New version from v' + viewVersion()!.versionNumber : 'Create recipe'" icon="pi pi-pencil" (onClick)="startEdit(viewVersion())" />
+      }
+    }
+  </ng-template>
+</p-dialog>

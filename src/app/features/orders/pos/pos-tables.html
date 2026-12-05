@@ -1,0 +1,60 @@
+<section class="panel">
+  <h2>Tables</h2>
+
+  @for (section of sections(); track section.sectionId) {
+    <h3>{{ section.name }}</h3>
+    <div class="table-grid">
+      @for (t of section.tables; track t.restaurantTableId + t.status) {
+        <button
+          type="button"
+          class="table"
+          [class]="'table flash-in status-' + t.status"
+          [class.selected]="t.currentSessionId !== null && t.currentSessionId === store.selectedSessionId()"
+          [disabled]="!t.currentSessionId && (t.status !== 'Available' || !canOpen())"
+          [title]="t.status === 'Available' && !canOpen() ? 'You cannot open tables' : ''"
+          (click)="click(t)"
+        >
+          <span class="num">{{ t.tableNumber }}</span>
+          <span class="meta">{{ statusText(t) }}</span>
+          <span class="cap"><i class="pi pi-user"></i> {{ t.capacity }}</span>
+        </button>
+      }
+    </div>
+  } @empty {
+    <p class="muted">No tables set up yet.</p>
+  }
+
+  <h2 class="takeaway-title">
+    Takeaway &amp; delivery
+    @if (canOpen()) {
+      <p-button icon="pi pi-plus" label="New" size="small" [text]="true" [disabled]="store.busy()" (onClick)="newTakeaway()" />
+    }
+  </h2>
+  <div class="takeaway-list">
+    @for (s of store.tablelessSessions(); track s.guestSessionId) {
+      <button type="button" class="takeaway" [class.selected]="s.guestSessionId === store.selectedSessionId()"
+        (click)="store.selectSession(s.guestSessionId)">
+        <span>{{ label(s) }}</span>
+        <small>{{ s.orderCount }} order(s)</small>
+      </button>
+    } @empty {
+      <p class="muted">None open.</p>
+    }
+  </div>
+</section>
+
+<p-dialog header="Open table {{ dialogTable()?.tableNumber }}" [modal]="true" [visible]="dialogTable() !== null"
+  (visibleChange)="!$event && dialogTable.set(null)" [style]="{ width: '320px' }">
+  <label for="guests">Number of guests</label>
+  <p-inputnumber inputId="guests" [(ngModel)]="guestCount" [showButtons]="true" [min]="1" [max]="200"
+    buttonLayout="horizontal" styleClass="w-full" />
+  @if (dialogTable(); as t) {
+    @if (guestCount > t.capacity) {
+      <p class="warn">This table seats {{ t.capacity }}. Add another table from Floor if needed.</p>
+    }
+  }
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialogTable.set(null)" />
+    <p-button label="Seat guests" [loading]="store.busy()" (onClick)="openTable()" />
+  </ng-template>
+</p-dialog>

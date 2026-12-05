@@ -1,0 +1,223 @@
+<div class="page-head">
+  <div>
+    <h1>Floor &amp; tables</h1>
+    <p>{{ seats().used }} of {{ seats().total }} seats in use · {{ allTables().length }} tables</p>
+  </div>
+  <div class="head-actions">
+    @if (can.layout) {
+      <span class="edit-toggle">
+        <p-toggleswitch [ngModel]="editMode()" (ngModelChange)="editMode.set($event)" inputId="edit" />
+        <label for="edit">Edit layout</label>
+      </span>
+    }
+    <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+  </div>
+</div>
+
+<!-- ===== Status filter / counts ===== -->
+<div class="stats">
+  <button type="button" class="stat all" [class.active]="filter() === null" (click)="filter.set(null)">
+    <strong>{{ allTables().length }}</strong><span>All</span>
+  </button>
+  @for (s of statuses; track s) {
+    <button type="button" class="stat" [class]="'stat st-' + s" [class.active]="filter() === s" (click)="filter.set(filter() === s ? null : s)">
+      <i [class]="statusMeta[s].icon"></i>
+      <strong>{{ counts()[s] }}</strong><span>{{ statusMeta[s].label }}</span>
+    </button>
+  }
+</div>
+
+<!-- ===== Sections ===== -->
+@for (section of sections(); track section.sectionId) {
+  <section class="card section rise-in" [class.inactive]="!section.isActive">
+    <header>
+      <h2>{{ section.name }} @if (!section.isActive) { <small>(hidden)</small> }</h2>
+      <span class="muted">{{ section.tables.length }} tables</span>
+      <span class="spacer"></span>
+      @if (editMode()) {
+        <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" pTooltip="Edit section" (onClick)="openSection(section)" />
+        <p-button icon="pi pi-plus" label="Table" size="small" [outlined]="true" (onClick)="openTable(section.sectionId)" />
+      }
+    </header>
+
+    <div class="tables">
+      @for (t of section.tables; track t.restaurantTableId + t.status + (t.currentGuestCount ?? 0)) {
+        <button type="button" class="tbl flash-in" [class]="'tbl flash-in st-' + t.status" [class.dim]="dimmed(t)"
+          [class.selected]="t.restaurantTableId === selectedId()" (click)="editMode() ? openTable(section.sectionId, t) : open(t)">
+          <span class="seats">
+            @for (filled of seatDots(t); track $index) {
+              <i [class.filled]="filled"></i>
+            }
+          </span>
+          <strong class="num">{{ t.tableNumber }}</strong>
+          <span class="state">
+            @if (t.status === 'Occupied' && t.seatedSince) {
+              <i class="pi pi-clock"></i> {{ clock.elapsed(t.seatedSince) }}
+            } @else {
+              {{ statusMeta[t.status].label }}
+            }
+          </span>
+          @if (t.currentSessionId && sessionById().get(t.currentSessionId); as s) {
+            @if (currentWaiter(s); as w) { <span class="waiter"><i class="pi pi-user"></i> {{ w }}</span> }
+          }
+          @if (editMode()) { <i class="pi pi-pencil edit-mark"></i> }
+        </button>
+      } @empty {
+        <p class="muted">No tables in this section yet.</p>
+      }
+    </div>
+  </section>
+} @empty {
+  <div class="card empty">
+    <i class="pi pi-map"></i>
+    <h3>No floor layout yet</h3>
+    <p>Add a section (e.g. "Ground floor", "Rooftop") and then its tables.</p>
+    @if (can.layout) { <p-button label="Add section" icon="pi pi-plus" (onClick)="editMode.set(true); openSection()" /> }
+  </div>
+}
+
+@if (editMode() && sections().length) {
+  <button type="button" class="add-section" (click)="openSection()"><i class="pi pi-plus"></i> Add section</button>
+}
+
+<!-- ===== Table drawer ===== -->
+<p-drawer [visible]="selected() !== null && !editMode()" (visibleChange)="!$event && closeDrawer()" position="right" styleClass="table-drawer"
+  [header]="selected() ? 'Table ' + selected()!.tableNumber : ''">
+  @if (selected(); as t) {
+    <div class="drawer">
+      <div class="hero" [class]="'hero st-' + t.status">
+        <i [class]="statusMeta[t.status].icon"></i>
+        <div>
+          <strong>{{ statusMeta[t.status].label }}</strong>
+          <small>{{ t.sectionName }} · seats {{ t.capacity }}</small>
+        </div>
+      </div>
+
+      @if (selectedSession(); as s) {
+        <div class="block">
+          <h4>Guests</h4>
+          <dl>
+            <div><dt>Guests</dt><dd>{{ s.guestCount }}</dd></div>
+            <div><dt>Seated</dt><dd>{{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.elapsed(s.seatedAt) }}</dd></div>
+            <div><dt>Tables</dt><dd>{{ sessionTables(s) }}</dd></div>
+            <div><dt>Waiter</dt><dd>{{ currentWaiter(s) ?? 'Not assigned' }}</dd></div>
+            <div><dt>Orders</dt><dd>{{ s.orderCount }}</dd></div>
+            @if (s.openBillId) { <div><dt>Bill</dt><dd class="warn">Open</dd></div> }
+            @if (s.specialRequest) { <div><dt>Note</dt><dd>{{ s.specialRequest }}</dd></div> }
+          </dl>
+        </div>
+
+        <div class="actions">
+          @if (can.pos) { <a routerLink="/orders" class="act primary"><i class="pi pi-shopping-cart"></i> Take order</a> }
+          @if (can.sessions) {
+            <button type="button" class="act" (click)="openMove('move')" [disabled]="busy() || !freeTables().length"><i class="pi pi-arrow-right-arrow-left"></i> Move to another table</button>
+            <button type="button" class="act" (click)="openMove('join')" [disabled]="busy() || !freeTables().length"><i class="pi pi-link"></i> Join a table</button>
+            <button type="button" class="act" (click)="assignToMe()" [disabled]="busy()"><i class="pi pi-user-plus"></i> Assign to me</button>
+            @if (can.staff) {
+              <button type="button" class="act" (click)="openWaiterPicker()" [disabled]="busy()"><i class="pi pi-users"></i> Choose waiter</button>
+            }
+            @if (s.orderCount === 0) {
+              <button type="button" class="act danger" (click)="cancelSession()" [disabled]="busy()"><i class="pi pi-times"></i> Cancel (guests left)</button>
+            }
+          }
+        </div>
+      } @else {
+        @if (t.status === 'Available' && can.sessions) {
+          <p-button label="Seat guests" icon="pi pi-users" styleClass="w-full" size="large" (onClick)="openSeat()" />
+        }
+        @if (can.status && t.status !== 'Occupied' && t.status !== 'Reserved') {
+          <div class="block">
+            <h4>Set status</h4>
+            <div class="status-btns">
+              @for (s of manualStatuses; track s) {
+                <button type="button" [class]="'sb st-' + s" [class.active]="t.status === s" [disabled]="busy() || t.status === s"
+                  (click)="setStatus(t, s)">
+                  <i [class]="statusMeta[s].icon"></i> {{ statusMeta[s].label }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+        @if (t.status === 'Reserved') {
+          <p class="muted">Held for a reservation. Seat the guests from Reservations when they arrive.</p>
+        }
+      }
+    </div>
+  }
+</p-drawer>
+
+<!-- ===== Dialogs ===== -->
+<p-dialog [header]="'Seat guests at table ' + (selected()?.tableNumber ?? '')" [modal]="true" [visible]="dialog() === 'seat'"
+  (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '320px' }">
+  <label for="gc">Number of guests</label>
+  <p-inputnumber inputId="gc" [(ngModel)]="guestCount" [showButtons]="true" buttonLayout="horizontal" [min]="1" [max]="200" styleClass="w-full" inputStyleClass="w-full" />
+  @if (selected(); as t) {
+    @if (guestCount > t.capacity) { <p class="warn-text">This table seats {{ t.capacity }}. Join another table after seating.</p> }
+  }
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+    <p-button label="Seat guests" [loading]="busy()" (onClick)="seat()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog [header]="dialog() === 'move' ? 'Move guests to…' : 'Join which table?'" [modal]="true" [visible]="dialog() === 'move' || dialog() === 'join'"
+  (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '420px' }">
+  <p class="muted">Free tables:</p>
+  <div class="pick-grid">
+    @for (t of freeTables(); track t.restaurantTableId) {
+      <button type="button" class="pick" [class.active]="targetTableId === t.restaurantTableId" (click)="targetTableId = t.restaurantTableId">
+        <strong>{{ t.tableNumber }}</strong>
+        <small>{{ t.sectionName }} · {{ t.capacity }}</small>
+      </button>
+    } @empty {
+      <p class="muted">No free tables right now.</p>
+    }
+  </div>
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+    <p-button [label]="dialog() === 'move' ? 'Move' : 'Join'" [disabled]="!targetTableId" [loading]="busy()" (onClick)="confirmMove()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog header="Choose waiter" [modal]="true" [visible]="dialog() === 'waiter'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '380px' }">
+  <p-select [options]="employees()" optionLabel="fullName" optionValue="employeeId" [(ngModel)]="waiterId" [filter]="true" filterBy="fullName,employeeCode"
+    placeholder="Search staff" styleClass="w-full" appendTo="body">
+    <ng-template #item let-e>
+      <div class="emp"><strong>{{ e.fullName }}</strong><small>{{ e.employeeCode }} · {{ e.roleName }}</small></div>
+    </ng-template>
+  </p-select>
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+    <p-button label="Assign" [disabled]="!waiterId" [loading]="busy()" (onClick)="confirmWaiter()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog [header]="sectionForm.id ? 'Edit section' : 'New section'" [modal]="true" [visible]="dialog() === 'section'"
+  (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '360px' }">
+  <label for="sn">Name</label>
+  <input pInputText id="sn" class="w-full" maxlength="100" [(ngModel)]="sectionForm.name" placeholder="e.g. Rooftop" />
+  @if (sectionForm.id) {
+    <div class="switch-row">
+      <p-toggleswitch [(ngModel)]="sectionForm.isActive" inputId="sa" />
+      <label for="sa">Active (shown on POS and floor)</label>
+    </div>
+  }
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+    <p-button label="Save" [disabled]="!sectionForm.name.trim()" [loading]="busy()" (onClick)="saveSection()" />
+  </ng-template>
+</p-dialog>
+
+<p-dialog [header]="tableForm.id ? 'Edit table' : 'New table'" [modal]="true" [visible]="dialog() === 'table'"
+  (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '360px' }">
+  <label for="tn">Table number</label>
+  <input pInputText id="tn" class="w-full" maxlength="20" [(ngModel)]="tableForm.tableNumber" placeholder="e.g. T12" />
+  <label for="cap">Seats</label>
+  <p-inputnumber inputId="cap" [(ngModel)]="tableForm.capacity" [showButtons]="true" buttonLayout="horizontal" [min]="1" [max]="50" styleClass="w-full" inputStyleClass="w-full" />
+  <label for="sec">Section</label>
+  <p-select inputId="sec" [options]="floor()?.sections ?? []" optionLabel="name" optionValue="sectionId" [(ngModel)]="tableForm.sectionId" styleClass="w-full" appendTo="body" />
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
+    <p-button label="Save" [disabled]="!tableForm.tableNumber.trim()" [loading]="busy()" (onClick)="saveTable()" />
+  </ng-template>
+</p-dialog>

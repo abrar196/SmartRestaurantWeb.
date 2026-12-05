@@ -1,0 +1,178 @@
+<section class="panel">
+  @if (session(); as s) {
+    <header class="head">
+      <div>
+        <h2>{{ label() }}</h2>
+        <small class="muted">{{ s.guestCount }} guest(s) · seated {{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.elapsed(s.seatedAt) }} ago</small>
+      </div>
+      @if (s.openBillId) {
+        <p-tag severity="warn" value="Bill open" />
+      }
+    </header>
+
+    <!-- ===== New order ===== -->
+    <div class="new-order">
+      <h3>New items</h3>
+
+      <div class="row">
+        <p-selectbutton [options]="typeOptions()" optionLabel="label" optionValue="value" [allowEmpty]="false"
+          [ngModel]="store.orderType()" (ngModelChange)="store.orderType.set($event)" size="small" />
+        <p-select [options]="sourceOptions" optionLabel="label" optionValue="value" [ngModel]="store.source()"
+          (ngModelChange)="store.source.set($event)" size="small" ariaLabel="Order source" />
+      </div>
+
+      @if (store.orderType() === 'Delivery') {
+        <div class="delivery">
+          <input pInputText placeholder="Customer name *" [ngModel]="store.delivery().contactName"
+            (ngModelChange)="patchDelivery({ contactName: $event })" />
+          <input pInputText placeholder="Phone (01XXXXXXXXX) *" inputmode="tel" [ngModel]="store.delivery().contactPhone"
+            (ngModelChange)="patchDelivery({ contactPhone: $event })" />
+          <textarea pTextarea rows="2" placeholder="Address *" [ngModel]="store.delivery().deliveryAddress"
+            (ngModelChange)="patchDelivery({ deliveryAddress: $event })"></textarea>
+          <div class="row">
+            <input pInputText placeholder="Area" [ngModel]="store.delivery().area"
+              (ngModelChange)="patchDelivery({ area: $event })" />
+            <input pInputText placeholder="Landmark" [ngModel]="store.delivery().landmark"
+              (ngModelChange)="patchDelivery({ landmark: $event })" />
+          </div>
+          <label class="check">
+            <p-checkbox [binary]="true" [ngModel]="store.delivery().isCashOnDelivery"
+              (ngModelChange)="patchDelivery({ isCashOnDelivery: $event })" />
+            Cash on delivery
+          </label>
+        </div>
+      }
+
+      @for (line of store.cart(); track line.uid) {
+        <div class="cart-line">
+          <div class="line-main">
+            <button type="button" class="line-name" (click)="toggle(line.uid)" [attr.aria-expanded]="expanded() === line.uid">
+              {{ line.name }}
+              @if (line.spiceLevel || line.note || line.allergy) {
+                <small class="extras">
+                  {{ spiceLabel(line.spiceLevel) }} {{ line.note }}
+                  @if (line.allergy) { <span class="allergy">⚠ {{ line.allergy }}</span> }
+                </small>
+              }
+            </button>
+            <div class="qty">
+              <p-button icon="pi pi-minus" [text]="true" [rounded]="true" size="small" ariaLabel="Less" (onClick)="setQty(line, line.quantity - 1)" />
+              <span>{{ line.quantity }}</span>
+              <p-button icon="pi pi-plus" [text]="true" [rounded]="true" size="small" ariaLabel="More" (onClick)="setQty(line, line.quantity + 1)" />
+            </div>
+            <span class="amount">{{ line.unitPrice * line.quantity | taka }}</span>
+          </div>
+          @if (expanded() === line.uid) {
+            <div class="line-options">
+              <p-select [options]="spiceOptions" optionLabel="label" optionValue="value" [ngModel]="line.spiceLevel"
+                (ngModelChange)="patch(line, { spiceLevel: $event })" size="small" ariaLabel="Spice level" />
+              <input pInputText placeholder="Note for kitchen" maxlength="200" [ngModel]="line.note"
+                (ngModelChange)="patch(line, { note: $event })" />
+              <input pInputText placeholder="Allergy (e.g. peanuts)" maxlength="100" [ngModel]="line.allergy"
+                (ngModelChange)="patch(line, { allergy: $event })" />
+              <p-button label="Remove" icon="pi pi-trash" severity="danger" [text]="true" size="small"
+                (onClick)="store.removeCartLine(line.uid)" />
+            </div>
+          }
+        </div>
+      } @empty {
+        <p class="muted">Tap menu items to add them.</p>
+      }
+
+      @if (store.cart().length > 0) {
+        <textarea pTextarea rows="1" class="w-full" placeholder="Note for the whole order" maxlength="500"
+          [ngModel]="store.orderNote()" (ngModelChange)="store.orderNote.set($event)"></textarea>
+
+        <div class="total">
+          <span>Estimate ({{ store.cartCount() }} items)</span>
+          <strong>{{ store.cartTotal() | taka }}</strong>
+        </div>
+        <small class="muted">Final prices, extras and VAT are worked out by the server on the bill.</small>
+
+        <div class="send">
+          <p-selectbutton [options]="priorityOptions" optionLabel="label" optionValue="value" [allowEmpty]="false"
+            [ngModel]="store.priority()" (ngModelChange)="store.priority.set($event)" size="small" />
+          <p-button label="Send to kitchen" icon="pi pi-send" [loading]="store.busy()" (onClick)="store.sendOrder()" />
+        </div>
+      }
+    </div>
+
+    <!-- ===== Existing orders ===== -->
+    <h3>Orders</h3>
+    @for (order of store.orders(); track order.restaurantOrderId + order.status) {
+      <article class="order flash-in" [class.closed]="!orderOpen(order)" [class.ready]="order.status === 'Ready'">
+        <header>
+          <strong>{{ order.orderNumber }}</strong>
+          <p-tag [value]="order.status" [severity]="orderSeverity(order.status)" />
+          <span class="spacer"></span>
+          <span>{{ order.subtotal | taka }}</span>
+        </header>
+        @if (order.specialInstruction) {
+          <p class="note">{{ order.specialInstruction }}</p>
+        }
+        @if (order.delivery; as d) {
+          <p class="note"><i class="pi pi-truck"></i> {{ d.contactName }}, {{ d.contactPhone }} · {{ d.status }}</p>
+        }
+
+        <ul>
+          @for (line of order.lines; track line.orderLineId + line.status) {
+            <li [class.voided]="line.status === 'Voided'">
+              <span class="ln">
+                {{ line.quantity }} × {{ line.itemName }}
+                @for (m of line.modifiers; track $index) {
+                  <small [class.allergy]="m.isAllergy">{{ m.isAllergy ? '⚠ ' : '' }}{{ m.modifierText }}</small>
+                }
+              </span>
+              <p-tag [value]="line.status" [severity]="lineSeverity(line.status)" styleClass="small-tag" />
+              @if (orderOpen(order) && editable(line)) {
+                <span class="line-actions">
+                  <p-button icon="pi pi-minus" [text]="true" size="small" ariaLabel="Less" [disabled]="store.busy() || line.quantity <= 1"
+                    (onClick)="store.changeQuantity(order, line, line.quantity - 1)" />
+                  <p-button icon="pi pi-plus" [text]="true" size="small" ariaLabel="More" [disabled]="store.busy()"
+                    (onClick)="store.changeQuantity(order, line, line.quantity + 1)" />
+                  <p-button icon="pi pi-times" [text]="true" size="small" severity="danger" ariaLabel="Remove item" [disabled]="store.busy()"
+                    (onClick)="askVoid(order, line)" />
+                </span>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (orderOpen(order)) {
+          <footer>
+            @if (order.status === 'Draft') {
+              <p-button label="Send" icon="pi pi-send" size="small" [disabled]="store.busy()" (onClick)="store.sendDraft(order)" />
+            }
+            @if (order.status === 'Ready') {
+              <p-button label="Mark served" icon="pi pi-check" size="small" severity="success" [disabled]="store.busy()"
+                (onClick)="store.serveOrder(order)" />
+            }
+            @if (canCancel()) {
+              <p-button label="Cancel order" size="small" severity="danger" [text]="true" [disabled]="store.busy()"
+                (onClick)="askCancel(order)" />
+            }
+          </footer>
+        }
+      </article>
+    } @empty {
+      <p class="muted">No orders yet.</p>
+    }
+  } @else {
+    <div class="empty">
+      <i class="pi pi-shopping-cart"></i>
+      <p>Select a table or a takeaway to see and take orders.</p>
+    </div>
+  }
+</section>
+
+<p-dialog [header]="reasonDialog()?.title ?? ''" [modal]="true" [visible]="reasonDialog() !== null"
+  (visibleChange)="!$event && reasonDialog.set(null)" [style]="{ width: '360px' }">
+  <label for="reason">Reason (required)</label>
+  <textarea pTextarea id="reason" rows="3" class="w-full" maxlength="300" [(ngModel)]="reason"
+    placeholder="e.g. Guest changed mind, wrong item"></textarea>
+  <ng-template #footer>
+    <p-button label="Back" severity="secondary" [text]="true" (onClick)="reasonDialog.set(null)" />
+    <p-button [label]="reasonDialog()?.confirmLabel ?? 'Confirm'" severity="danger" [disabled]="!reason.trim()"
+      (onClick)="confirmReason()" />
+  </ng-template>
+</p-dialog>

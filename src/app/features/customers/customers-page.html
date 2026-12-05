@@ -1,0 +1,159 @@
+<div class="page-head">
+  <div>
+    <h1>Customers</h1>
+    <p>Shared across all outlets · {{ total() }} {{ search().trim() ? 'found' : 'saved' }}</p>
+  </div>
+  <p-button label="New customer" icon="pi pi-user-plus" (onClick)="openCreate()" />
+</div>
+
+<!-- ===== Search ===== -->
+<div class="search card">
+  <p-iconfield class="grow">
+    @if (loading()) { <p-inputicon styleClass="pi pi-spin pi-spinner" /> } @else { <p-inputicon styleClass="pi pi-search" /> }
+    <input pInputText type="search" class="w-full big" placeholder="Search by mobile number or name (e.g. 01712…)" autofocus
+      [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search customers" />
+  </p-iconfield>
+  @if (withAllergy() > 0) {
+    <span class="hint" pTooltip="Customers on this list with allergy notes"><i class="pi pi-exclamation-triangle"></i> {{ withAllergy() }} with allergies</span>
+  }
+</div>
+
+<!-- ===== List ===== -->
+<div class="grid">
+  @for (c of customers(); track c.customerId) {
+    <button type="button" class="cust card rise-in" [class.selected]="selected()?.customerId === c.customerId" (click)="open(c)">
+      <span class="avatar" [style.--h]="avatarHue(c)">{{ initials(c) }}</span>
+      <span class="info">
+        <strong>{{ c.fullName }}</strong>
+        <span class="phone tabular">{{ prettyPhone(c.phone) }}</span>
+        <span class="tags">
+          <span class="visits" [class.zero]="c.visitCount === 0"><i class="pi pi-replay"></i> {{ visitLabel(c.visitCount) }}</span>
+          @if (c.allergyProfile) { <span class="allergy-tag" [pTooltip]="c.allergyProfile"><i class="pi pi-exclamation-triangle"></i> Allergy</span> }
+        </span>
+      </span>
+      <i class="pi pi-angle-right chev"></i>
+    </button>
+  } @empty {
+    <div class="card empty">
+      <i class="pi pi-users"></i>
+      @if (!loaded()) {
+        <h3>Loading…</h3>
+      } @else if (search().trim()) {
+        <h3>No customer matches “{{ search().trim() }}”</h3>
+        <p>Add them now so their details and allergies are remembered next time.</p>
+        <p-button label="Add as new customer" icon="pi pi-user-plus" [outlined]="true" (onClick)="openCreate()" />
+      } @else {
+        <h3>No customers yet</h3>
+        <p-button label="Add the first customer" icon="pi pi-user-plus" [outlined]="true" (onClick)="openCreate()" />
+      }
+    </div>
+  }
+</div>
+
+@if (hasMore()) {
+  <div class="more">
+    <p-button [label]="'Show more (' + (total() - customers().length) + ' left)'" severity="secondary" [outlined]="true" [loading]="loading()" (onClick)="loadMore()" />
+  </div>
+}
+
+<!-- ===== Profile drawer ===== -->
+<p-drawer [visible]="selected() !== null" (visibleChange)="!$event && close()" position="right" styleClass="cust-drawer" [header]="editing() ? 'Edit customer' : 'Customer'">
+  @if (selected(); as c) {
+    @if (!editing()) {
+      <div class="profile">
+        <div class="hero">
+          <span class="avatar xl" [style.--h]="avatarHue(c)">{{ initials(c) }}</span>
+          <div>
+            <h2>{{ c.fullName }}</h2>
+            <a class="phone-link" [href]="'tel:' + c.phone"><i class="pi pi-phone"></i> {{ prettyPhone(c.phone) }}</a>
+            @if (c.email) { <a class="mail" [href]="'mailto:' + c.email"><i class="pi pi-envelope"></i> {{ c.email }}</a> }
+          </div>
+        </div>
+
+        <div class="stat-row">
+          <div><strong>{{ c.visitCount }}</strong><span>visits</span></div>
+          @if (history(); as h) { <div><strong>{{ h.length }}{{ h.length >= 10 ? '+' : '' }}</strong><span>bookings</span></div> }
+        </div>
+
+        @if (c.allergyProfile) {
+          <div class="allergy-box"><i class="pi pi-exclamation-triangle"></i><div><strong>Allergy / dietary note</strong><p>{{ c.allergyProfile }}</p></div></div>
+        } @else {
+          <p class="muted small">No allergy notes. Ask the guest and add them, they show up on reservations.</p>
+        }
+
+        <div class="actions">
+          @if (canSeeBookings) { <p-button label="Book a table" icon="pi pi-calendar-plus" (onClick)="bookTable(c)" /> }
+          <p-button label="Edit" icon="pi pi-pencil" severity="secondary" [outlined]="true" (onClick)="startEdit()" />
+        </div>
+
+        @if (canSeeBookings) {
+          <h4>Recent bookings</h4>
+          @if (historyError()) {
+            <p class="muted small">Could not load bookings.</p>
+          } @else if (history() === null) {
+            <p class="muted small"><i class="pi pi-spin pi-spinner"></i> Loading…</p>
+          } @else {
+            <ul class="bookings">
+              @for (r of history()!; track r.reservationId) {
+                <li [class]="'s-' + r.status">
+                  <span class="dot"></span>
+                  <div>
+                    <strong>{{ bookingWhen(r) }}</strong>
+                    <small>{{ r.partySize }} guests{{ r.tables.length ? ' · ' + r.tables[0].tableNumber + (r.tables.length > 1 ? ' +' + (r.tables.length - 1) : '') : '' }}</small>
+                  </div>
+                  <span class="st">{{ r.status === 'NoShow' ? 'No-show' : r.status }}</span>
+                </li>
+              } @empty {
+                <li class="none">No bookings with this number yet.</li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    } @else {
+      <div class="form">
+        <ng-container *ngTemplateOutlet="fields" />
+        <div class="actions end">
+          <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="editing.set(false)" />
+          <p-button label="Save" icon="pi pi-check" [disabled]="!formValid()" [loading]="busy()" (onClick)="saveEdit()" />
+        </div>
+      </div>
+    }
+  }
+</p-drawer>
+
+<!-- ===== New customer ===== -->
+<p-dialog header="New customer" [modal]="true" [visible]="createOpen()" (visibleChange)="!$event && createOpen.set(false)" [style]="{ width: '460px' }" [breakpoints]="{ '600px': '95vw' }">
+  <div class="form">
+    <ng-container *ngTemplateOutlet="fields" />
+    @if (duplicatePhone()) {
+      <div class="dup">
+        <span>This number is already saved.</span>
+        <p-button label="Open that customer" size="small" [text]="true" (onClick)="findDuplicate()" />
+      </div>
+    }
+  </div>
+  <ng-template #footer>
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="createOpen.set(false)" />
+    <p-button label="Save customer" icon="pi pi-check" [disabled]="!formValid()" [loading]="busy()" (onClick)="saveCreate()" />
+  </ng-template>
+</p-dialog>
+
+<ng-template #fields>
+  <label for="cf-name">Full name *</label>
+  <input pInputText id="cf-name" class="w-full" maxlength="100" [(ngModel)]="form.fullName" placeholder="e.g. Nusrat Jahan" />
+
+  <label for="cf-phone">Mobile *</label>
+  <input pInputText id="cf-phone" class="w-full tabular" inputmode="tel" maxlength="16" [(ngModel)]="form.phone" placeholder="017XXXXXXXX"
+    (ngModelChange)="duplicatePhone.set(null)" [class.ng-invalid]="form.phone && !phoneValid()" [class.ng-dirty]="form.phone && !phoneValid()" />
+  @if (form.phone && !phoneValid()) { <small class="err">Bangladesh mobile, e.g. 017XXXXXXXX or +88017XXXXXXXX</small> }
+
+  <label for="cf-email">Email</label>
+  <input pInputText id="cf-email" type="email" class="w-full" maxlength="100" [(ngModel)]="form.email" placeholder="optional"
+    [class.ng-invalid]="!emailValid()" [class.ng-dirty]="!emailValid()" />
+  @if (!emailValid()) { <small class="err">Check the email address</small> }
+
+  <label for="cf-allergy">Allergies / dietary notes</label>
+  <textarea pTextarea id="cf-allergy" rows="2" class="w-full" maxlength="300" [(ngModel)]="form.allergyProfile" placeholder="e.g. no peanuts, no beef, less spicy"></textarea>
+  <small class="muted">{{ form.allergyProfile.length }}/300 · shown to staff on reservations</small>
+</ng-template>

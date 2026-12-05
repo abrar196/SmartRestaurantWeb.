@@ -1,0 +1,127 @@
+<div class="page-head">
+  <div>
+    <h1>Stock</h1>
+    <p>This outlet’s ingredient levels · reserved = held for orders not cooked yet</p>
+  </div>
+  <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+</div>
+
+@if (!canView) {
+  <div class="card empty"><i class="pi pi-lock"></i><h3>Viewing stock needs the stock.view permission</h3></div>
+} @else {
+  <!-- ===== Health tiles ===== -->
+  <div class="tiles">
+    <button type="button" class="tile card" [class.active]="healthFilter() === null" (click)="healthFilter.set(null)">
+      <i class="pi pi-box"></i><div><strong><app-count-up [value]="counts().all" /></strong><span>ingredients</span></div>
+    </button>
+    <button type="button" class="tile card t-out" [class.active]="healthFilter() === 'out'" [class.pulse]="counts().out > 0" (click)="healthFilter.set(healthFilter() === 'out' ? null : 'out')">
+      <i class="pi pi-ban"></i><div><strong><app-count-up [value]="counts().out" /></strong><span>out of stock</span></div>
+    </button>
+    <button type="button" class="tile card t-low" [class.active]="healthFilter() === 'low'" (click)="healthFilter.set(healthFilter() === 'low' ? null : 'low')">
+      <i class="pi pi-exclamation-triangle"></i><div><strong><app-count-up [value]="counts().low" /></strong><span>low, reorder soon</span></div>
+    </button>
+    <button type="button" class="tile card t-ok" [class.active]="healthFilter() === 'ok'" (click)="healthFilter.set(healthFilter() === 'ok' ? null : 'ok')">
+      <i class="pi pi-check-circle"></i><div><strong><app-count-up [value]="counts().ok" /></strong><span>healthy</span></div>
+    </button>
+  </div>
+
+  <!-- ===== Filters ===== -->
+  <div class="filters">
+    <p-iconfield class="grow">
+      <p-inputicon styleClass="pi pi-search" />
+      <input pInputText type="search" class="w-full" placeholder="Search ingredient (English or বাংলা)" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </p-iconfield>
+    <div class="chips">
+      <button type="button" [class.active]="category() === null" (click)="category.set(null)">All</button>
+      @for (c of categories(); track c) {
+        <button type="button" [class.active]="category() === c" (click)="category.set(category() === c ? null : c)">{{ c }}</button>
+      }
+    </div>
+  </div>
+
+  <!-- ===== Levels ===== -->
+  <div class="card table">
+    <div class="tr th">
+      <span>Ingredient</span><span>Level</span><span class="num">On hand</span><span class="num">Reserved</span><span class="num">Available</span><span class="num">Reorder at</span><span></span>
+    </div>
+    @for (l of visible(); track l.ingredientId) {
+      <div class="tr" [class]="'tr h-' + health(l)" [class.flash-in]="changed().has(l.ingredientId)">
+        <span class="name">
+          <strong>{{ l.ingredientName }}</strong>
+          <small>{{ l.ingredientNameBn ?? '' }}{{ l.ingredientNameBn && l.category ? ' · ' : '' }}{{ l.category ?? '' }}</small>
+        </span>
+        <span class="level">
+          <span class="bar"><span [style.width.%]="fill(l.quantityOnHand, l.reorderLevel)"></span>
+            @if (l.reorderLevel > 0) { <i class="mark" pTooltip="Reorder level"></i> }
+          </span>
+          <em>{{ health(l) === 'out' ? 'Out' : health(l) === 'low' ? 'Low' : 'OK' }}</em>
+        </span>
+        <span class="num tabular"><b>{{ qty(l.quantityOnHand, l.unit) }}</b></span>
+        <span class="num tabular muted">{{ l.quantityReserved ? qty(l.quantityReserved, l.unit) : '—' }}</span>
+        <span class="num tabular avail">{{ qty(l.quantityAvailable, l.unit) }}</span>
+        <span class="num tabular muted">{{ l.reorderLevel ? qty(l.reorderLevel, l.unit) : '—' }}</span>
+        <span class="acts">
+          @if (canAdjust) { <button type="button" (click)="openAdjust(l)" pTooltip="Enter a stock count"><i class="pi pi-calculator"></i></button> }
+          <button type="button" (click)="openHistory(l)" pTooltip="Movements"><i class="pi pi-history"></i></button>
+        </span>
+      </div>
+    } @empty {
+      <div class="empty"><i class="pi pi-box"></i><h3>{{ loaded() ? 'Nothing matches' : 'Loading stock…' }}</h3></div>
+    }
+  </div>
+}
+
+<!-- ===== Count dialog ===== -->
+<p-dialog [header]="'Stock count · ' + (adjusting()?.ingredientName ?? '')" [modal]="true" [visible]="adjusting() !== null" (visibleChange)="!$event && adjusting.set(null)" [style]="{ width: '440px' }">
+  @if (adjusting(); as l) {
+    <div class="sys">
+      <div><span>System says</span><b>{{ qty(l.quantityOnHand, l.unit) }}</b></div>
+      @if (l.quantityReserved) { <div><span>Reserved</span><b>{{ qty(l.quantityReserved, l.unit) }}</b></div> }
+    </div>
+    <label for="cq">Counted on the shelf ({{ unit(l.unit) }}) *</label>
+    <p-inputnumber inputId="cq" [(ngModel)]="counted" [min]="0" [minFractionDigits]="0" [maxFractionDigits]="decimals(l)" [suffix]="' ' + unit(l.unit)" styleClass="w-full" inputStyleClass="w-full big" />
+    @if (diff(); as d) {
+      <p class="diff" [class.up]="d > 0" [class.down]="d < 0">{{ d > 0 ? '+' : '' }}{{ qty(d, l.unit) }} {{ d > 0 ? 'more than recorded' : 'less than recorded' }}</p>
+    } @else if (diff() === 0) {
+      <p class="diff same">Matches the system</p>
+    }
+    <label for="cr">Reason *</label>
+    <div class="quick">
+      @for (r of quickReasons; track r) { <button type="button" [class.active]="reason === r" (click)="reason = r">{{ r }}</button> }
+    </div>
+    <input pInputText id="cr" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Or type a reason" />
+  }
+  <ng-template #footer>
+    @if (adjustError(); as e) { <small class="muted foot-hint">{{ e }}</small> }
+    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="adjusting.set(null)" />
+    <p-button label="Save count" icon="pi pi-check" [disabled]="!!adjustError()" [loading]="busy()" (onClick)="saveAdjust()" />
+  </ng-template>
+</p-dialog>
+
+<!-- ===== History drawer ===== -->
+<p-drawer [visible]="historyFor() !== null" (visibleChange)="!$event && historyFor.set(null)" position="right" styleClass="hist-drawer" [header]="historyFor()?.ingredientName ?? ''">
+  @if (historyFor(); as l) {
+    <div class="hist-now">
+      <span>On hand now</span><b>{{ qty(l.quantityOnHand, l.unit) }}</b>
+    </div>
+    @if (history() === null) {
+      <p class="muted"><i class="pi pi-spin pi-spinner"></i> Loading…</p>
+    } @else {
+      <ul class="moves">
+        @for (t of history()!; track t.stockTransactionId) {
+          <li [class.in]="t.quantity > 0" [class.out]="t.quantity < 0">
+            <span class="ico"><i [class]="txMeta[t.transactionType].icon"></i></span>
+            <div>
+              <strong>{{ txMeta[t.transactionType].label }}</strong>
+              <small>{{ t.createdAt | dhaka: 'd MMM, h:mm a' }}{{ t.employeeName ? ' · ' + t.employeeName : '' }}</small>
+              @if (t.notes) { <small class="note">{{ t.notes }}</small> }
+            </div>
+            <b class="tabular">{{ t.quantity > 0 ? '+' : '' }}{{ qty(t.quantity, l.unit) }}</b>
+          </li>
+        } @empty {
+          <li class="none">No movements yet.</li>
+        }
+      </ul>
+    }
+  }
+</p-drawer>

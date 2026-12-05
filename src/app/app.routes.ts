@@ -1,3 +1,162 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard, permissionGuard } from './core/auth/auth.guards';
+import { Permission } from './core/auth/auth.models';
+import { NAV_GROUPS } from './layout/shell/nav-items';
 
-export const routes: Routes = [];
+/** Menu routes that already have a real page; the rest get a placeholder. */
+const BUILT = ['/dashboard', '/orders', '/kitchen', '/bills', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/employees', '/roles', '/audit', '/settings'];
+
+// Every menu entry not built yet gets a placeholder page, protected by the same permissions as its menu item.
+// Replace each with a lazy-loaded feature route as the module is built.
+const placeholderRoutes: Routes = NAV_GROUPS.flatMap((g) => g.items)
+  .filter((i) => !BUILT.includes(i.route))
+  .map((i) => ({
+    path: i.route.slice(1),
+    canMatch: [permissionGuard],
+    data: { permissions: i.permissions, title: i.label },
+    loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
+  }));
+
+export const routes: Routes = [
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'mfa-setup',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/mfa-setup/mfa-setup').then((m) => m.MfaSetup),
+  },
+  {
+    path: '',
+    loadComponent: () => import('./layout/shell/shell').then((m) => m.Shell),
+    canActivate: [authGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
+      {
+        path: 'orders',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.OrderCreate] },
+        loadComponent: () => import('./features/orders/pos/pos').then((m) => m.Pos),
+      },
+      {
+        path: 'kitchen',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.KitchenWork, Permission.KitchenManage] },
+        loadComponent: () => import('./features/kitchen/kitchen-display').then((m) => m.KitchenDisplay),
+      },
+      {
+        path: 'bills',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.BillCreate, Permission.PaymentTake, Permission.BillDiscount, Permission.BillVoid, Permission.PaymentRefund] },
+        loadComponent: () => import('./features/billing/billing').then((m) => m.Billing),
+      },
+      {
+        path: 'floor',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.FloorManage, Permission.TableChangeStatus, Permission.SessionManage] },
+        loadComponent: () => import('./features/floor/floor-page').then((m) => m.FloorPage),
+      },
+      {
+        path: 'reservations',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.ReservationManage] },
+        loadComponent: () => import('./features/reservations/reservations-page').then((m) => m.ReservationsPage),
+      },
+      {
+        path: 'menu',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.MenuManage] },
+        loadComponent: () => import('./features/menu/menu-page').then((m) => m.MenuPage),
+      },
+      {
+        path: 'customers',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.CustomerManage] },
+        loadComponent: () => import('./features/customers/customers-page').then((m) => m.CustomersPage),
+      },
+      {
+        path: 'cash-close',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.CashClose, Permission.CashCloseView] },
+        loadComponent: () => import('./features/finance/cash-close-page').then((m) => m.CashClosePage),
+      },
+      {
+        path: 'expenses',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.ExpenseManage] },
+        loadComponent: () => import('./features/finance/expenses-page').then((m) => m.ExpensesPage),
+      },
+      {
+        path: 'stock',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.StockView, Permission.StockAdjust] },
+        loadComponent: () => import('./features/inventory/stock-page').then((m) => m.StockPage),
+      },
+      {
+        path: 'ingredients',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.IngredientManage] },
+        loadComponent: () => import('./features/inventory/ingredients-page').then((m) => m.IngredientsPage),
+      },
+      {
+        path: 'waste',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.WasteRecord] },
+        loadComponent: () => import('./features/inventory/waste-page').then((m) => m.WastePage),
+      },
+      {
+        path: 'purchasing',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.PurchasingManage] },
+        loadComponent: () => import('./features/purchasing/purchasing-page').then((m) => m.PurchasingPage),
+      },
+      {
+        path: 'recipes',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.RecipeManage, Permission.RecipeApprove] },
+        loadComponent: () => import('./features/recipes/recipes-page').then((m) => m.RecipesPage),
+      },
+      {
+        path: 'reports',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.ReportView] },
+        loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
+      },
+      {
+        path: 'employees',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.EmployeeManage] },
+        loadComponent: () => import('./features/admin/employees-page').then((m) => m.EmployeesPage),
+      },
+      {
+        path: 'roles',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.RoleManage] },
+        loadComponent: () => import('./features/admin/roles-page').then((m) => m.RolesPage),
+      },
+      {
+        path: 'audit',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.AuditView] },
+        loadComponent: () => import('./features/admin/audit-page').then((m) => m.AuditPage),
+      },
+      {
+        path: 'settings',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.SettingsManage, Permission.OutletManage] },
+        loadComponent: () => import('./features/admin/settings-page').then((m) => m.SettingsPage),
+      },
+      { path: 'account', loadComponent: () => import('./features/admin/account-page').then((m) => m.AccountPage) },
+      ...placeholderRoutes,
+      {
+        path: 'forbidden',
+        data: { title: 'No access', message: 'Your role does not have permission to open this page.' },
+        loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
+      },
+    ],
+  },
+  { path: '**', redirectTo: '' },
+];

@@ -1,0 +1,46 @@
+<main class="auth-page">
+  <p-card styleClass="auth-card">
+    <ng-template #title>Set up two-step verification</ng-template>
+    <ng-template #subtitle>Your role must use an authenticator app</ng-template>
+
+    @if (error()) {
+      <p-message severity="error" styleClass="mb-3">{{ error() }}</p-message>
+    }
+
+    @if (recoveryCodes(); as codes) {
+      <p-message severity="warn" styleClass="mb-3">
+        Save these recovery codes now. They are shown only once, and each works once if you lose your phone.
+      </p-message>
+      <ol class="codes">
+        @for (c of codes; track c) {
+          <li><code>{{ c }}</code></li>
+        }
+      </ol>
+      <div class="auth-form">
+        <p-button label="Copy codes" icon="pi pi-copy" severity="secondary" (onClick)="copyCodes()" styleClass="w-full" />
+        <p-button label="I saved them, sign in" (onClick)="finish()" styleClass="w-full" />
+      </div>
+    } @else if (setup(); as s) {
+      <ol class="steps">
+        <li>Open Google Authenticator, Microsoft Authenticator or a similar app.</li>
+        <li>Scan this QR code, or type the key.</li>
+      </ol>
+      <div class="qr">
+        <qrcode [qrdata]="s.otpAuthUri" [width]="200" errorCorrectionLevel="M" />
+      </div>
+      <p class="key">Key: <code>{{ s.sharedKey }}</code></p>
+
+      <form [formGroup]="form" (ngSubmit)="enable()" class="auth-form">
+        <label>3. Enter the 6-digit code the app shows</label>
+        <p-inputotp formControlName="code" [length]="6" [integerOnly]="true" />
+        <p-button type="submit" label="Turn on" [loading]="loading()" [disabled]="form.invalid" styleClass="w-full" />
+      </form>
+    } @else if (loading()) {
+      <p>Preparing…</p>
+    }
+
+    <div class="links">
+      <button type="button" class="link" (click)="finish()">Back to sign in</button>
+    </div>
+  </p-card>
+</main>

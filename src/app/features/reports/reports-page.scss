@@ -1,0 +1,250 @@
+:host {
+  --bar: #257de0;
+}
+
+.head-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.native {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--p-surface-300);
+  border-radius: 8px;
+  font: inherit;
+  color: var(--p-text-color);
+}
+
+/* ---------- Range & tabs ---------- */
+.range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.9rem;
+
+  &.disabled {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--p-surface-100);
+
+  button {
+    padding: 0.4rem 0.75rem;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font: inherit;
+    font-size: 0.84rem;
+    cursor: pointer;
+
+    &.active {
+      background: var(--p-surface-0);
+      font-weight: 700;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+  }
+}
+
+.custom {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--p-surface-200);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.65rem 0.95rem;
+    border: 0;
+    border-bottom: 2.5px solid transparent;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    color: var(--p-text-muted-color);
+    cursor: pointer;
+
+    &.active {
+      color: var(--p-primary-700);
+      border-bottom-color: var(--p-primary-color);
+    }
+  }
+}
+
+.err-box {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  color: #991b1b;
+  background: #fef2f2;
+}
+
+.dim {
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+
+/* ---------- KPIs ---------- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+
+  &.three { grid-template-columns: repeat(3, 1fr); }
+  &.six { grid-template-columns: repeat(6, 1fr); }
+
+  @media (max-width: 1100px) {
+    &.six { grid-template-columns: repeat(3, 1fr); }
+  }
+
+  @media (max-width: 800px) {
+    &, &.three, &.six { grid-template-columns: repeat(2, 1fr); }
+  }
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.9rem 1rem;
+
+  span {
+    font-size: 0.78rem;
+    color: var(--p-text-muted-color);
+  }
+
+  strong {
+    font-size: 1.4rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    font-size: 0.74rem;
+  }
+
+  &.hl {
+    background: linear-gradient(135deg, #064e3b, #047857);
+    color: #fff;
+
+    span,
+    small {
+      color: rgba(255, 255, 255, 0.78);
+    }
+  }
+}
+
+// Delta: arrow icon + sign + words carry the meaning; colour only reinforces.
+.delta {
+  font-weight: 600;
+  color: var(--p-text-muted-color);
+
+  i {
+    font-size: 0.65rem;
+  }
+
+  &.up { color: #047857; }
+  &.down { color: #b91c1c; }
+}
+
+/* ---------- Blocks ---------- */
+.block {
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+
+  h3 {
+    margin: 0 0 0.7rem;
+    font-size: 0.98rem;
+
+    &.mt {
+      margin-top: 1.3rem;
+    }
+  }
+}
+
+.block-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 0.7rem;
+
+  h3 {
+    margin: 0;
+  }
+
+  .acts {
+    display: flex;
+    gap: 0.8rem;
+  }
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--p-primary-700);
+  cursor: pointer;
+
+  i {
+    font-size: 0.75rem;
+  }
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: 950px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 1rem;
+  color: var(--p-text-muted-color);
+
+  i {
+    font-size: 2rem;
+    color: var(--p-primary-300);
+  }
+
+  h3 {
+    color: var(--p-text-color);
+  }
+}
+
+.pad {
+  padding: 0.8rem 0.3rem;
+  margin: 0;
+}
