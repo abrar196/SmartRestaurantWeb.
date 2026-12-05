@@ -12,19 +12,19 @@
     <section class="card entry">
       <h3>Record waste</h3>
       <label for="w-ing">Ingredient *</label>
-      <p-select inputId="w-ing" [options]="items()" optionLabel="name" optionValue="ingredientId" [(ngModel)]="ingredientId" [filter]="true" filterBy="name,nameBn"
-        placeholder="Search ingredient…" styleClass="w-full" appendTo="body" [loading]="!loaded()">
+      <app-select inputId="w-ing" [options]="items()" optionLabel="name" optionValue="ingredientId" [(ngModel)]="ingredientId" [filter]="true" filterBy="name,nameBn"
+        placeholder="Search ingredient…" class="w-full" [loading]="!loaded()">
         <ng-template let-i #item>
           <div class="opt">
             <span>{{ i.name }} @if (i.nameBn) { <small class="bn">{{ i.nameBn }}</small> }</span>
             @if (i.available !== null) { <small class="avail" [class.zero]="i.available <= 0">{{ qty(i.available, i.unit) }}</small> }
           </div>
         </ng-template>
-      </p-select>
+      </app-select>
 
       <label for="w-q">Quantity *</label>
       <div class="qty-row">
-        <p-inputnumber inputId="w-q" [(ngModel)]="quantity" [min]="0" [maxFractionDigits]="decimals()" styleClass="grow" inputStyleClass="w-full big" (keydown.enter)="record()" />
+        <app-number inputId="w-q" [(ngModel)]="quantity" [min]="0" [maxFractionDigits]="decimals()" class="grow big" (keydown.enter)="record()" />
         <span class="u">{{ selected() ? unit(selected()!.unit) : '' }}</span>
       </div>
       @if (selected()?.available != null) { <small class="muted">Available: {{ qty(selected()!.available!, selected()!.unit) }}</small> }
@@ -39,9 +39,9 @@
       </div>
 
       <label for="w-n">Notes</label>
-      <input pInputText id="w-n" class="w-full" maxlength="300" [(ngModel)]="notes" placeholder="e.g. fridge stopped overnight" (keydown.enter)="record()" />
+      <input appInput id="w-n" class="w-full" maxlength="300" [(ngModel)]="notes" placeholder="e.g. fridge stopped overnight" (keydown.enter)="record()" />
 
-      <p-button label="Record waste" icon="pi pi-trash" severity="danger" styleClass="w-full rec" [disabled]="!!formError()" [loading]="busy()" (onClick)="record()" />
+      <app-button label="Record waste" icon="mi mi-delete" severity="danger" styleClass="w-full rec" [disabled]="!!formError()" [loading]="busy()" (clicked)="record()" />
       @if (formError(); as e) { <small class="muted center">{{ e }}</small> }
     </section>
   }
@@ -101,7 +101,7 @@
           </div>
         } @empty {
           <div class="empty">
-            <i class="pi pi-check-circle"></i>
+            <i class="mi mi-check_circle"></i>
             <h3>{{ loaded() ? 'No waste recorded' : 'Loading…' }}</h3>
             @if (loaded()) { <p>Nothing thrown away in this period.</p> }
           </div>
@@ -110,7 +110,7 @@
     </section>
   } @else if (canRecord) {
     <section class="card note-box">
-      <i class="pi pi-info-circle"></i>
+      <i class="mi mi-info"></i>
       <p>You can record waste. Seeing the waste log and costs needs the stock.view permission.</p>
     </section>
   }

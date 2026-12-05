@@ -3,7 +3,7 @@
   display: block;
   min-height: 0;
   overflow-y: auto;
-  background: var(--p-surface-0);
+  background: var(--app-surface-0);
   border-radius: var(--app-radius);
   box-shadow: var(--app-card-shadow);
   border: 1px solid rgba(15, 23, 42, 0.05);
@@ -24,11 +24,11 @@ h3 {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.07em;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
   margin: 0.9rem 0 0.5rem;
 }
 
 .muted {
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
   font-size: 0.875rem;
 }

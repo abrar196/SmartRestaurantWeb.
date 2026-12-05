@@ -1,17 +1,15 @@
 import { Component, OnInit, computed, inject } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { MessageModule } from 'primeng/message';
-import { SkeletonModule } from 'primeng/skeleton';
 import { LiveIndicator } from '../../../shared/components/live-indicator';
 import { PosMenu } from './pos-menu';
 import { PosStore } from './pos.store';
 import { PosTables } from './pos-tables';
 import { PosTicket } from './pos-ticket';
+import { AppButton, AppMessage, AppSkeleton } from '../../../shared/ui';
 
 /** Orders / POS page: tables | menu | ticket. Live: refreshes every 10 seconds while the tab is visible. */
 @Component({
   selector: 'app-pos',
-  imports: [ButtonModule, MessageModule, SkeletonModule, LiveIndicator, PosTables, PosMenu, PosTicket],
+  imports: [AppButton, AppMessage, AppSkeleton, LiveIndicator, PosTables, PosMenu, PosTicket],
   providers: [PosStore],
   template: `
     <div class="page-head">
@@ -23,15 +21,15 @@ import { PosTicket } from './pos-ticket';
     </div>
 
     @if (store.loadError(); as err) {
-      <p-message severity="error">
+      <app-message severity="error">
         {{ err }}
-        <p-button label="Retry" [text]="true" size="small" (onClick)="store.load()" />
-      </p-message>
+        <app-button label="Retry" [text]="true" size="small" (clicked)="store.load()" />
+      </app-message>
     } @else if (store.loading()) {
       <div class="pos">
-        <p-skeleton height="100%" borderRadius="14px" />
-        <p-skeleton height="100%" borderRadius="14px" />
-        <p-skeleton height="100%" borderRadius="14px" />
+        <app-skeleton height="100%" borderRadius="14px" />
+        <app-skeleton height="100%" borderRadius="14px" />
+        <app-skeleton height="100%" borderRadius="14px" />
       </div>
     } @else {
       <div class="pos">

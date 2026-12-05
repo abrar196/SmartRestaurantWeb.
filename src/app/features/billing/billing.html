@@ -9,8 +9,9 @@
 <div class="layout">
   <!-- ===== Left: tables / today's bills ===== -->
   <aside class="card list no-print">
-    <p-selectbutton [options]="tabOptions" optionLabel="label" optionValue="value" [allowEmpty]="false"
-      [ngModel]="tab()" (ngModelChange)="tab.set($event)" styleClass="tabs" />
+    <mat-button-toggle-group class="tabs" hideSingleSelectionIndicator aria-label="Bills to show" [ngModel]="tab()" (ngModelChange)="tab.set($event)">
+      @for (o of tabOptions; track o.value) { <mat-button-toggle [value]="o.value">{{ o.label }}</mat-button-toggle> }
+    </mat-button-toggle-group>
 
     @if (tab() === 'tables') {
       @for (s of sessionList(); track s.guestSessionId) {
@@ -29,7 +30,7 @@
         <p class="muted pad">{{ store.loaded() ? 'No open tables.' : 'Loading…' }}</p>
       }
     } @else {
-      <input pInputText type="search" class="w-full search" placeholder="Invoice no. or table" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <input appInput type="search" class="w-full search" placeholder="Invoice no. or table" [ngModel]="search()" (ngModelChange)="search.set($event)" />
       @for (b of billList(); track b.billId + b.status) {
         <button type="button" class="row" [class.active]="b.billId === store.bill()?.billId" (click)="store.openBill(b.billId)">
           <div class="row-main">
@@ -38,7 +39,7 @@
           </div>
           <div class="row-side">
             <strong class="tabular">{{ b.totalAmount | taka }}</strong>
-            <p-tag [value]="statusLabel(b.status)" [severity]="statusSeverity(b.status)" styleClass="tiny" />
+            <app-tag [value]="statusLabel(b.status)" [severity]="statusSeverity(b.status)" class="tiny" />
           </div>
         </button>
       } @empty {
@@ -135,32 +136,32 @@
       </article>
 
       <div class="inv-actions no-print">
-        <p-button label="Print" icon="pi pi-print" severity="secondary" [outlined]="true" (onClick)="print()" />
+        <app-button label="Print" icon="mi mi-print" severity="secondary" [outlined]="true" (clicked)="print()" />
         @if (can.discount && (b.status === 'Open' || b.status === 'PartiallyPaid') && b.paidAmount === 0) {
           @if (b.discountAmount > 0) {
-            <p-button label="Remove discount" icon="pi pi-times" severity="secondary" [text]="true" [disabled]="store.busy()" (onClick)="store.removeDiscount()" />
+            <app-button label="Remove discount" icon="mi mi-close" severity="secondary" [text]="true" [disabled]="store.busy()" (clicked)="store.removeDiscount()" />
           } @else {
-            <p-button label="Discount" icon="pi pi-percentage" severity="secondary" [outlined]="true" (onClick)="openDialog('discount')" />
-            <p-button label="Bank offer" icon="pi pi-credit-card" severity="secondary" [outlined]="true" (onClick)="openDialog('offer')" />
+            <app-button label="Discount" icon="mi mi-percent" severity="secondary" [outlined]="true" (clicked)="openDialog('discount')" />
+            <app-button label="Bank offer" icon="mi mi-credit_card" severity="secondary" [outlined]="true" (clicked)="openDialog('offer')" />
           }
         }
         <span class="spacer"></span>
         @if (can.void && b.status !== 'Void' && b.status !== 'Paid') {
-          <p-button label="Void" icon="pi pi-ban" severity="danger" [text]="true" (onClick)="openDialog('void')" />
+          <app-button label="Void" icon="mi mi-block" severity="danger" [text]="true" (clicked)="openDialog('void')" />
         }
       </div>
     } @else if (store.selectedSession(); as s) {
       <div class="empty">
-        <i class="pi pi-receipt"></i>
+        <i class="mi mi-receipt_long"></i>
         <h3>{{ label(s) }}</h3>
         <p>{{ store.sessionBills().length ? 'All bills for this table are listed above.' : 'No bill yet for this table.' }}</p>
         @if (can.create) {
-          <p-button label="Create bill" icon="pi pi-plus" [loading]="store.busy()" (onClick)="store.createBill()" />
+          <app-button label="Create bill" icon="mi mi-add" [loading]="store.busy()" (clicked)="store.createBill()" />
         }
       </div>
     } @else {
       <div class="empty">
-        <i class="pi pi-receipt"></i>
+        <i class="mi mi-receipt_long"></i>
         <h3>Select a table or a bill</h3>
         <p>Bills include every item that was sent to the kitchen and is not billed yet.</p>
       </div>
@@ -188,8 +189,8 @@
         </div>
 
         <label for="amt">Amount</label>
-        <p-inputnumber inputId="amt" mode="currency" currency="BDT" locale="en-IN" [min]="0" [max]="b.balanceDue"
-          [ngModel]="store.form().amount" (ngModelChange)="store.patchForm({ amount: $event })" styleClass="w-full" inputStyleClass="w-full big" />
+        <app-number inputId="amt" mode="currency" [min]="0" [max]="b.balanceDue"
+          [ngModel]="store.form().amount" (ngModelChange)="store.patchForm({ amount: $event })" class="w-full big" />
         @if ((store.form().amount ?? 0) < b.balanceDue) {
           <small class="muted">Split payment: {{ b.balanceDue - (store.form().amount ?? 0) | taka }} will remain.</small>
         }
@@ -202,30 +203,30 @@
                 <button type="button" [class.active]="store.form().tendered === q" (click)="store.patchForm({ tendered: q })">{{ q | taka }}</button>
               }
             </div>
-            <p-inputnumber mode="currency" currency="BDT" locale="en-IN" [min]="0" placeholder="Other amount"
-              [ngModel]="store.form().tendered" (ngModelChange)="store.patchForm({ tendered: $event })" styleClass="w-full" inputStyleClass="w-full" />
+            <app-number mode="currency" [min]="0" placeholder="Other amount"
+              [ngModel]="store.form().tendered" (ngModelChange)="store.patchForm({ tendered: $event })" class="w-full" />
             @if (store.change() > 0) {
               <div class="change flash-in">Give change <strong>{{ store.change() | taka }}</strong></div>
             }
           }
           @case (isWallet()) {
             <label for="trx">{{ methodLabel(store.form().method) }} transaction ID *</label>
-            <input pInputText id="trx" class="w-full mono" placeholder="e.g. 8N7A6B5C4D" maxlength="100"
+            <input appInput id="trx" class="w-full mono" placeholder="e.g. 8N7A6B5C4D" maxlength="100"
               [ngModel]="store.form().referenceNumber" (ngModelChange)="store.patchForm({ referenceNumber: $event })" />
           }
           @case (store.form().method === 'Card') {
             <label for="bank">Card bank *</label>
-            <input pInputText id="bank" class="w-full" placeholder="e.g. City Bank" maxlength="100"
+            <input appInput id="bank" class="w-full" placeholder="e.g. City Bank" maxlength="100"
               [ngModel]="store.form().bankName" (ngModelChange)="store.patchForm({ bankName: $event })" />
             <div class="two">
               <div>
                 <label for="last4">Last 4 digits</label>
-                <input pInputText id="last4" class="w-full mono" inputmode="numeric" maxlength="4" placeholder="1234"
+                <input appInput id="last4" class="w-full mono" inputmode="numeric" maxlength="4" placeholder="1234"
                   [ngModel]="store.form().cardLast4" (ngModelChange)="store.patchForm({ cardLast4: $event })" />
               </div>
               <div>
                 <label for="appr">Approval code</label>
-                <input pInputText id="appr" class="w-full mono" maxlength="100"
+                <input appInput id="appr" class="w-full mono" maxlength="100"
                   [ngModel]="store.form().referenceNumber" (ngModelChange)="store.patchForm({ referenceNumber: $event })" />
               </div>
             </div>
@@ -233,23 +234,23 @@
           }
         }
 
-        <p-button [label]="'Take ' + (store.form().amount ?? 0 | taka)" icon="pi pi-check" styleClass="w-full pay-btn" size="large"
-          [loading]="store.busy()" [disabled]="!store.form().amount" (onClick)="store.takePayment()" />
+        <app-button [label]="'Take ' + (store.form().amount ?? 0 | taka)" icon="mi mi-check" styleClass="w-full pay-btn" size="large"
+          [loading]="store.busy()" [disabled]="!store.form().amount" (clicked)="store.takePayment()" />
       } @else if (b.status === 'Paid') {
         <div class="paid-msg">
-          <i class="pi pi-check-circle"></i>
+          <i class="mi mi-check_circle"></i>
           <p>Bill settled{{ b.paidAt ? ' at ' : '' }}{{ b.paidAt | dhaka: 'h:mm a' }}.</p>
         </div>
       }
 
       @if (can.close && store.selectedSession() && b.status === 'Paid') {
-        <p-button label="Close table" icon="pi pi-sign-out" severity="secondary" styleClass="w-full" [outlined]="true"
-          [loading]="store.busy()" (onClick)="store.closeSession()"
-          pTooltip="Ends the guest session. All orders must be served and every bill paid." />
+        <app-button label="Close table" icon="mi mi-logout" severity="secondary" styleClass="w-full" [outlined]="true"
+          [loading]="store.busy()" (clicked)="store.closeSession()"
+          matTooltip="Ends the guest session. All orders must be served and every bill paid." />
       }
     } @else {
       <div class="empty small">
-        <i class="pi pi-wallet"></i>
+        <i class="mi mi-account_balance_wallet"></i>
         <p>Payment options appear when a bill is open.</p>
       </div>
     }
@@ -257,21 +258,22 @@
 </div>
 
 <!-- ===== Dialogs ===== -->
-<p-dialog header="Discount" [modal]="true" [visible]="dialog() === 'discount'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '380px' }">
-  <p-selectbutton [options]="discountOptions" optionLabel="label" optionValue="value"
-    [(ngModel)]="discountMode" [allowEmpty]="false" styleClass="mb-3" />
-  <p-inputnumber [(ngModel)]="discountValue" [min]="0.01" [max]="discountMode === 'percent' ? 100 : 99999999"
+<app-dialog header="Discount" [visible]="dialog() === 'discount'" (visibleChange)="!$event && dialog.set(null)" width="380px">
+  <mat-button-toggle-group class="mb-3" hideSingleSelectionIndicator aria-label="Discount type" [(ngModel)]="discountMode">
+    @for (o of discountOptions; track o.value) { <mat-button-toggle [value]="o.value">{{ o.label }}</mat-button-toggle> }
+  </mat-button-toggle-group>
+  <app-number [(ngModel)]="discountValue" [min]="0.01" [max]="discountMode === 'percent' ? 100 : 99999999"
     [suffix]="discountMode === 'percent' ? ' %' : ''" [prefix]="discountMode === 'amount' ? '৳ ' : ''" [maxFractionDigits]="2"
-    styleClass="w-full mb-3" inputStyleClass="w-full" placeholder="Value" />
-  <textarea pTextarea rows="2" class="w-full" maxlength="200" [(ngModel)]="reason" placeholder="Reason (required), e.g. regular guest"></textarea>
+    class="w-full mb-3" placeholder="Value" />
+  <textarea appInput rows="2" class="w-full" maxlength="200" [(ngModel)]="reason" placeholder="Reason (required), e.g. regular guest"></textarea>
   <small class="muted">Above the outlet's limit needs a manager.</small>
   <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
-    <p-button label="Apply" [disabled]="!discountValue || !reason.trim()" (onClick)="confirmDiscount()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="dialog.set(null)" />
+    <app-button label="Apply" [disabled]="!discountValue || !reason.trim()" (clicked)="confirmDiscount()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
-<p-dialog header="Bank card offers today" [modal]="true" [visible]="dialog() === 'offer'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '420px' }">
+<app-dialog header="Bank card offers today" [visible]="dialog() === 'offer'" (visibleChange)="!$event && dialog.set(null)" width="420px">
   @for (o of offers(); track o.bankOfferId) {
     <button type="button" class="offer" (click)="confirmOffer(o)">
       <div>
@@ -283,25 +285,25 @@
   } @empty {
     <p class="muted">No bank offers apply today.</p>
   }
-</p-dialog>
+</app-dialog>
 
-<p-dialog header="Void bill" [modal]="true" [visible]="dialog() === 'void'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '380px' }">
+<app-dialog header="Void bill" [visible]="dialog() === 'void'" (visibleChange)="!$event && dialog.set(null)" width="380px">
   <p>The items go back to "unbilled" so a new bill can be made. This is recorded in the audit log.</p>
-  <textarea pTextarea rows="3" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Reason (required)"></textarea>
+  <textarea appInput rows="3" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Reason (required)"></textarea>
   <ng-template #footer>
-    <p-button label="Back" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
-    <p-button label="Void bill" severity="danger" [disabled]="!reason.trim()" (onClick)="confirmVoid()" />
+    <app-button label="Back" severity="secondary" [text]="true" (clicked)="dialog.set(null)" />
+    <app-button label="Void bill" severity="danger" [disabled]="!reason.trim()" (clicked)="confirmVoid()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
-<p-dialog header="Refund payment" [modal]="true" [visible]="dialog() === 'refund'" (visibleChange)="!$event && dialog.set(null)" [style]="{ width: '380px' }">
+<app-dialog header="Refund payment" [visible]="dialog() === 'refund'" (visibleChange)="!$event && dialog.set(null)" width="380px">
   @if (refundPayment; as p) {
     <p>{{ methodLabel(p.method) }} payment of {{ p.amount | taka }}</p>
-    <p-inputnumber [(ngModel)]="refundAmount" mode="currency" currency="BDT" locale="en-IN" [min]="0.01" [max]="p.amount" styleClass="w-full mb-3" inputStyleClass="w-full" />
+    <app-number [(ngModel)]="refundAmount" mode="currency" [min]="0.01" [max]="p.amount" class="w-full mb-3" />
   }
-  <textarea pTextarea rows="2" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Reason (required)"></textarea>
+  <textarea appInput rows="2" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Reason (required)"></textarea>
   <ng-template #footer>
-    <p-button label="Back" severity="secondary" [text]="true" (onClick)="dialog.set(null)" />
-    <p-button label="Refund" severity="danger" [disabled]="!refundAmount || !reason.trim()" (onClick)="confirmRefund()" />
+    <app-button label="Back" severity="secondary" [text]="true" (clicked)="dialog.set(null)" />
+    <app-button label="Refund" severity="danger" [disabled]="!refundAmount || !reason.trim()" (clicked)="confirmRefund()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

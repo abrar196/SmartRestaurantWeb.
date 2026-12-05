@@ -1,16 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { DrawerModule } from 'primeng/drawer';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, finalize, forkJoin, switchMap, tap } from 'rxjs';
 import { Ingredient, IngredientUnit, PaymentMethod, PurchaseOrder, PurchaseOrderStatus, Supplier, SupplierLedger } from '../../core/api/api.models';
 import { InventoryApiService } from '../../core/api/inventory-api.service';
@@ -25,6 +14,9 @@ import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { formatQty, unitDecimals, unitShort } from '../inventory/units';
 import { SUPPLIER_PAY_METHODS, lineTotal, needsTrxId, paymentDueDate, purchaseUnits, receivedPercent } from './purchasing-rules';
+import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 
 type OrderFilter = 'open' | 'unpaid' | 'received' | 'cancelled' | 'all';
 
@@ -44,17 +36,14 @@ interface DraftLine {
 /** Purchasing: purchase orders (draft → ordered → received → paid), kacha bazar cash buys, suppliers and their ledger. */
 @Component({
   selector: 'app-purchasing-page',
-  imports: [
-    FormsModule, ButtonModule, DialogModule, DrawerModule, IconFieldModule, InputIconModule, InputNumberModule, InputTextModule, SelectModule,
-    ToggleSwitchModule, TooltipModule, CountUp, LiveIndicator, DhakaPipe, TakaPipe,
-  ],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
   templateUrl: './purchasing-page.html',
   styleUrls: ['./purchasing-page.scss', './purchasing-drawers.scss', './purchasing-dialogs.scss'],
 })
 export class PurchasingPage {
   private readonly api = inject(PurchasingApiService);
   private readonly inventory = inject(InventoryApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   readonly clock = inject(ClockService);
 
   readonly statusLabel = STATUS_LABEL;

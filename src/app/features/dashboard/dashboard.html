@@ -10,15 +10,15 @@
 <section class="kpis">
   @if (can.sales) {
     <div class="kpi card rise-in">
-      <div class="chip green"><i class="pi pi-wallet"></i></div>
+      <div class="chip green"><i class="mi mi-account_balance_wallet"></i></div>
       <div>
         <span class="label">Today's sales</span>
-        <strong>@if (loaded()) { <app-count-up [value]="sales()?.grandTotal ?? 0" format="taka" /> } @else { <p-skeleton width="7rem" height="1.6rem" /> }</strong>
+        <strong>@if (loaded()) { <app-count-up [value]="sales()?.grandTotal ?? 0" format="taka" /> } @else { <app-skeleton width="7rem" height="1.6rem" /> }</strong>
         <small>VAT {{ sales()?.vatTotal ?? 0 | taka }}</small>
       </div>
     </div>
     <div class="kpi card rise-in" style="animation-delay: 40ms">
-      <div class="chip blue"><i class="pi pi-receipt"></i></div>
+      <div class="chip blue"><i class="mi mi-receipt_long"></i></div>
       <div>
         <span class="label">Bills paid</span>
         <strong><app-count-up [value]="sales()?.billCount ?? 0" /></strong>
@@ -27,7 +27,7 @@
     </div>
   }
   <div class="kpi card rise-in" style="animation-delay: 80ms">
-    <div class="chip amber"><i class="pi pi-th-large"></i></div>
+    <div class="chip amber"><i class="mi mi-grid_view"></i></div>
     <div>
       <span class="label">Tables occupied</span>
       <strong><app-count-up [value]="occupied()" /><span class="of"> / {{ usableTables() }}</span></strong>
@@ -37,7 +37,7 @@
   </div>
   @if (can.sessions) {
     <div class="kpi card rise-in" style="animation-delay: 120ms">
-      <div class="chip violet"><i class="pi pi-users"></i></div>
+      <div class="chip violet"><i class="mi mi-group"></i></div>
       <div>
         <span class="label">Guests in house</span>
         <strong><app-count-up [value]="guestsSeated()" /></strong>
@@ -47,7 +47,7 @@
   }
   @if (can.kitchen) {
     <div class="kpi card rise-in" [class.alarm]="lateCount() > 0" style="animation-delay: 160ms">
-      <div class="chip" [class.red]="lateCount() > 0" [class.teal]="lateCount() === 0"><i class="pi pi-stopwatch"></i></div>
+      <div class="chip" [class.red]="lateCount() > 0" [class.teal]="lateCount() === 0"><i class="mi mi-timer"></i></div>
       <div>
         <span class="label">Kitchen queue</span>
         <strong><app-count-up [value]="tickets().length" /></strong>
@@ -63,7 +63,7 @@
   <!-- ===== Live floor ===== -->
   <section class="card panel floor">
     <header>
-      <h2><i class="pi pi-map"></i> Live floor</h2>
+      <h2><i class="mi mi-map"></i> Live floor</h2>
       <div class="legend">
         <span><i class="sw Available"></i>Free</span>
         <span><i class="sw Occupied"></i>Occupied</span>
@@ -77,13 +77,13 @@
         <div class="tables">
           @for (t of section.tables; track t.restaurantTableId + t.status) {
             <div class="tbl flash-in" [class]="'tbl flash-in ' + t.status"
-              [pTooltip]="t.status === 'Occupied' && t.seatedSince ? t.currentGuestCount + ' guests · seated ' + clock.elapsed(t.seatedSince) : t.status"
-              tooltipPosition="top">
+              [matTooltip]="t.status === 'Occupied' && t.seatedSince ? t.currentGuestCount + ' guests · seated ' + clock.elapsed(t.seatedSince) : t.status"
+              matTooltipPosition="above">
               <strong>{{ t.tableNumber }}</strong>
               @if (t.status === 'Occupied' && t.seatedSince) {
                 <small class="tabular">{{ clock.minutesSince(t.seatedSince) }}m</small>
               } @else {
-                <small><i class="pi pi-user"></i>{{ t.capacity }}</small>
+                <small><i class="mi mi-person"></i>{{ t.capacity }}</small>
               }
             </div>
           }
@@ -91,13 +91,13 @@
       }
     } @empty {
       @if (!loaded()) {
-        <p-skeleton height="8rem" />
+        <app-skeleton height="8rem" />
       } @else {
         <p class="muted">No tables set up yet.</p>
       }
     }
     @if (can.pos) {
-      <a routerLink="/orders" class="go">Open POS <i class="pi pi-arrow-right"></i></a>
+      <a routerLink="/orders" class="go">Open POS <i class="mi mi-arrow_forward"></i></a>
     }
   </section>
 
@@ -105,7 +105,7 @@
   @if (can.kitchen) {
     <section class="card panel kitchen">
       <header>
-        <h2><i class="pi pi-bolt"></i> Kitchen</h2>
+        <h2><i class="mi mi-bolt"></i> Kitchen</h2>
         <div class="pills">
           <span class="pill blue">{{ newCount() }} new</span>
           <span class="pill amber">{{ cookingCount() }} cooking</span>
@@ -124,20 +124,20 @@
           <div class="bar"><span [style.width.%]="progress(t)"></span></div>
         </div>
       } @empty {
-        <div class="calm"><i class="pi pi-check-circle"></i><p>Kitchen is clear</p></div>
+        <div class="calm"><i class="mi mi-check_circle"></i><p>Kitchen is clear</p></div>
       }
-      <a routerLink="/kitchen" class="go">Open kitchen display <i class="pi pi-arrow-right"></i></a>
+      <a routerLink="/kitchen" class="go">Open kitchen display <i class="mi mi-arrow_forward"></i></a>
     </section>
   }
 
   <!-- ===== Payment mix ===== -->
   @if (can.sales) {
     <section class="card panel">
-      <header><h2><i class="pi pi-credit-card"></i> Payments today</h2></header>
+      <header><h2><i class="mi mi-credit_card"></i> Payments today</h2></header>
       @if (payments().length) {
         <div class="stack">
           @for (p of payments(); track p.method) {
-            <span [style.width.%]="p.pct" [style.background]="p.color" [pTooltip]="p.label + ': ' + (p.amount | taka)"></span>
+            <span [style.width.%]="p.pct" [style.background]="p.color" [matTooltip]="p.label + ': ' + (p.amount | taka)"></span>
           }
         </div>
         <ul class="rows">
@@ -158,13 +158,13 @@
           </div>
         }
       } @else {
-        <div class="calm"><i class="pi pi-wallet"></i><p>No payments yet today</p></div>
+        <div class="calm"><i class="mi mi-account_balance_wallet"></i><p>No payments yet today</p></div>
       }
     </section>
 
     <!-- ===== Top items ===== -->
     <section class="card panel">
-      <header><h2><i class="pi pi-star"></i> Best sellers today</h2></header>
+      <header><h2><i class="mi mi-star"></i> Best sellers today</h2></header>
       @for (i of topItems(); track i.menuItemId; let idx = $index) {
         <div class="top">
           <span class="rank">{{ idx + 1 }}</span>
@@ -177,7 +177,7 @@
           </div>
         </div>
       } @empty {
-        <div class="calm"><i class="pi pi-chart-bar"></i><p>Sales will appear here</p></div>
+        <div class="calm"><i class="mi mi-bar_chart"></i><p>Sales will appear here</p></div>
       }
     </section>
   }
@@ -185,7 +185,7 @@
   <!-- ===== Alerts ===== -->
   @if (can.alerts) {
     <section class="card panel">
-      <header><h2><i class="pi pi-bell"></i> Recent alerts</h2></header>
+      <header><h2><i class="mi mi-notifications"></i> Recent alerts</h2></header>
       @for (a of alerts(); track a.alertId) {
         <div class="alert" [class]="'alert sev-' + a.severity">
           <span class="sev"></span>
@@ -195,7 +195,7 @@
           </div>
         </div>
       } @empty {
-        <div class="calm"><i class="pi pi-shield"></i><p>No alerts. All clear.</p></div>
+        <div class="calm"><i class="mi mi-shield"></i><p>No alerts. All clear.</p></div>
       }
     </section>
   }

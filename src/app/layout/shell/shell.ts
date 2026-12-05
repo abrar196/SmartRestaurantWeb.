@@ -1,11 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { OverlayBadgeModule } from 'primeng/overlaybadge';
-import { PopoverModule } from 'primeng/popover';
-import { ToastModule } from 'primeng/toast';
-import { TooltipModule } from 'primeng/tooltip';
 import { EMPTY, filter, forkJoin, map, of, tap } from 'rxjs';
 import { Alert } from '../../core/api/api.models';
 import { OpsApiService } from '../../core/api/ops-api.service';
@@ -16,22 +11,16 @@ import { createPoller } from '../../core/live/poller';
 import { SoundService } from '../../core/live/sound.service';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { NAV_GROUPS } from './nav-items';
+import { AppButton } from '../../shared/ui';
+import { MatBadge } from '@angular/material/badge';
+import { MatMenu, MatMenuTrigger } from '@angular/material/menu';
+import { MatTooltip } from '@angular/material/tooltip';
 
 const SIDEBAR_KEY = 'srm.sidebar';
 
 @Component({
   selector: 'app-shell',
-  imports: [
-    DhakaPipe,
-    RouterOutlet,
-    RouterLink,
-    RouterLinkActive,
-    ButtonModule,
-    OverlayBadgeModule,
-    PopoverModule,
-    ToastModule,
-    TooltipModule,
-  ],
+  imports: [DhakaPipe, RouterOutlet, RouterLink, RouterLinkActive, AppButton, MatTooltip, MatBadge, MatMenu, MatMenuTrigger],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
@@ -112,13 +101,13 @@ export class Shell {
 
   alertIcon(a: Alert): string {
     switch (a.alertType) {
-      case 'LowStock': return 'pi pi-box';
-      case 'ExpiryNear': return 'pi pi-calendar-clock';
-      case 'ComplianceExpiry': return 'pi pi-file-check';
-      case 'KitchenDelay': return 'pi pi-stopwatch';
-      case 'OrderCancelled': return 'pi pi-times-circle';
-      case 'PaymentFailed': return 'pi pi-credit-card';
-      default: return 'pi pi-bell';
+      case 'LowStock': return 'mi mi-inventory_2';
+      case 'ExpiryNear': return 'mi mi-event_upcoming';
+      case 'ComplianceExpiry': return 'mi mi-task';
+      case 'KitchenDelay': return 'mi mi-timer';
+      case 'OrderCancelled': return 'mi mi-cancel';
+      case 'PaymentFailed': return 'mi mi-credit_card';
+      default: return 'mi mi-notifications';
     }
   }
 

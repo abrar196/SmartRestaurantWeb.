@@ -1,16 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, finalize, tap } from 'rxjs';
 import { Reservation, ReservationSource, ReservationStatus, RestaurantTable } from '../../core/api/api.models';
 import { ReservationsApiService } from '../../core/api/reservations-api.service';
@@ -22,6 +12,8 @@ import { createPoller } from '../../core/live/poller';
 import { BD_MOBILE, addDays, dhakaWallClock, formatDhaka, splitWallClock, wallClockLabel } from '../../core/time/business-time';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
+import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
 interface BookingForm {
   id: number;
@@ -39,37 +31,24 @@ interface BookingForm {
 }
 
 const SOURCE_ICON: Record<ReservationSource, string> = {
-  Phone: 'pi pi-phone',
-  Online: 'pi pi-globe',
-  WalkIn: 'pi pi-user',
-  Facebook: 'pi pi-facebook',
-  WhatsApp: 'pi pi-whatsapp',
+  Phone: 'mi mi-call',
+  Online: 'mi mi-language',
+  WalkIn: 'mi mi-person',
+  Facebook: 'mi mi-public',
+  WhatsApp: 'mi mi-chat',
 };
 
 /** Reservations for one business day: timeline, booking, confirm, seat, cancel / no-show. */
 @Component({
   selector: 'app-reservations-page',
-  imports: [
-    FormsModule,
-    ButtonModule,
-    DialogModule,
-    IconFieldModule,
-    InputIconModule,
-    InputNumberModule,
-    InputTextModule,
-    SelectModule,
-    TextareaModule,
-    TooltipModule,
-    LiveIndicator,
-    TakaPipe,
-  ],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatTooltip, LiveIndicator, TakaPipe],
   templateUrl: './reservations-page.html',
   styleUrl: './reservations-page.scss',
 })
 export class ReservationsPage {
   private readonly api = inject(ReservationsApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   readonly clock = inject(ClockService);

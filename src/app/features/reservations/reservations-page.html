@@ -5,18 +5,18 @@
   </div>
   <div class="head-actions">
     <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
-    <p-button label="New booking" icon="pi pi-plus" (onClick)="openNew()" />
+    <app-button label="New booking" icon="mi mi-add" (clicked)="openNew()" />
   </div>
 </div>
 
 <!-- ===== Day bar & summary ===== -->
 <div class="toolbar card">
   <div class="day-nav">
-    <p-button icon="pi pi-chevron-left" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Previous day" (onClick)="shiftDay(-1)" />
+    <app-button icon="mi mi-chevron_left" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Previous day" (clicked)="shiftDay(-1)" />
     <input type="date" class="date" [ngModel]="day()" (ngModelChange)="$event && day.set($event)" aria-label="Day" />
-    <p-button icon="pi pi-chevron-right" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Next day" (onClick)="shiftDay(1)" />
+    <app-button icon="mi mi-chevron_right" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Next day" (clicked)="shiftDay(1)" />
     @if (!isToday()) {
-      <p-button label="Today" size="small" [outlined]="true" (onClick)="day.set(clock.businessDate())" />
+      <app-button label="Today" size="small" [outlined]="true" (clicked)="day.set(clock.businessDate())" />
     }
   </div>
 
@@ -31,11 +31,11 @@
   </div>
 
   <div class="filters">
-    <p-iconfield>
-      <p-inputicon styleClass="pi pi-search" />
-      <input pInputText type="search" placeholder="Name or phone" [ngModel]="search()" (ngModelChange)="search.set($event)" />
-    </p-iconfield>
-    <p-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" />
+    <span class="app-iconfield">
+      <i class="mi mi-search"></i>
+      <input appInput type="search" placeholder="Name or phone" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+    </span>
+    <app-select [options]="statusOptions" optionLabel="label" optionValue="value" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)" />
   </div>
 </div>
 
@@ -58,17 +58,17 @@
             <div class="who">
               <div class="name">
                 <strong>{{ r.contactName }}</strong>
-                <i [class]="sourceIcon[r.source]" [pTooltip]="r.source"></i>
+                <i [class]="sourceIcon[r.source]" [matTooltip]="r.source"></i>
               </div>
-              <a class="phone" [href]="'tel:' + r.contactPhone"><i class="pi pi-phone"></i> {{ r.contactPhone }}</a>
+              <a class="phone" [href]="'tel:' + r.contactPhone"><i class="mi mi-call"></i> {{ r.contactPhone }}</a>
               <div class="facts">
-                <span><i class="pi pi-users"></i> {{ r.partySize }}</span>
+                <span><i class="mi mi-group"></i> {{ r.partySize }}</span>
                 @if (r.tables.length) {
-                  <span><i class="pi pi-th-large"></i> {{ tableList(r) }}</span>
+                  <span><i class="mi mi-grid_view"></i> {{ tableList(r) }}</span>
                 } @else if (r.status === 'Pending' || r.status === 'Confirmed') {
-                  <span class="muted"><i class="pi pi-th-large"></i> no table yet</span>
+                  <span class="muted"><i class="mi mi-grid_view"></i> no table yet</span>
                 }
-                @if (r.advanceDeposit > 0) { <span class="dep"><i class="pi pi-wallet"></i> {{ r.advanceDeposit | taka }} paid</span> }
+                @if (r.advanceDeposit > 0) { <span class="dep"><i class="mi mi-account_balance_wallet"></i> {{ r.advanceDeposit | taka }} paid</span> }
               </div>
               @if (r.specialRequest) { <p class="note">“{{ r.specialRequest }}”</p> }
               @if (r.customerAllergyProfile) { <p class="allergy">⚠ Allergy: {{ r.customerAllergyProfile }}</p> }
@@ -79,26 +79,26 @@
               <div class="btns">
                 @switch (r.status) {
                   @case ('Pending') {
-                    <p-button label="Confirm" size="small" [outlined]="true" [disabled]="busy()" (onClick)="confirm(r)" />
-                    @if (canSeat) { <p-button label="Seat now" icon="pi pi-sign-in" size="small" [disabled]="busy()" (onClick)="seat(r)" /> }
+                    <app-button label="Confirm" size="small" [outlined]="true" [disabled]="busy()" (clicked)="confirm(r)" />
+                    @if (canSeat) { <app-button label="Seat now" icon="mi mi-login" size="small" [disabled]="busy()" (clicked)="seat(r)" /> }
                   }
                   @case ('Confirmed') {
-                    @if (canSeat) { <p-button label="Seat now" icon="pi pi-sign-in" size="small" [disabled]="busy()" (onClick)="seat(r)" /> }
+                    @if (canSeat) { <app-button label="Seat now" icon="mi mi-login" size="small" [disabled]="busy()" (clicked)="seat(r)" /> }
                   }
                   @case ('Seated') {
-                    <p-button label="Open POS" icon="pi pi-shopping-cart" size="small" [outlined]="true" (onClick)="goPos()" />
-                    <p-button label="Done" size="small" [text]="true" severity="secondary" [disabled]="busy()" pTooltip="Mark the booking completed" (onClick)="complete(r)" />
+                    <app-button label="Open POS" icon="mi mi-shopping_cart" size="small" [outlined]="true" (clicked)="goPos()" />
+                    <app-button label="Done" size="small" [text]="true" severity="secondary" [disabled]="busy()" matTooltip="Mark the booking completed" (clicked)="complete(r)" />
                   }
                 }
               </div>
               @if (r.status === 'Pending' || r.status === 'Confirmed') {
                 <div class="more">
-                  <button type="button" (click)="openEdit(r)" pTooltip="Edit"><i class="pi pi-pencil"></i></button>
-                  <button type="button" (click)="openTables(r)" pTooltip="Assign tables"><i class="pi pi-th-large"></i></button>
+                  <button type="button" (click)="openEdit(r)" matTooltip="Edit"><i class="mi mi-edit"></i></button>
+                  <button type="button" (click)="openTables(r)" matTooltip="Assign tables"><i class="mi mi-grid_view"></i></button>
                   @if (r.status === 'Confirmed') {
-                    <button type="button" (click)="askReason(r, 'NoShow')" pTooltip="No-show"><i class="pi pi-user-minus"></i></button>
+                    <button type="button" (click)="askReason(r, 'NoShow')" matTooltip="No-show"><i class="mi mi-person_remove"></i></button>
                   }
-                  <button type="button" class="danger" (click)="askReason(r, 'Cancelled')" pTooltip="Cancel"><i class="pi pi-times"></i></button>
+                  <button type="button" class="danger" (click)="askReason(r, 'Cancelled')" matTooltip="Cancel"><i class="mi mi-close"></i></button>
                 </div>
               }
             </div>
@@ -108,31 +108,31 @@
     </section>
   } @empty {
     <div class="card empty">
-      <i class="pi pi-calendar"></i>
+      <i class="mi mi-calendar_month"></i>
       <h3>{{ loaded() ? 'No bookings' : 'Loading…' }}</h3>
       @if (loaded()) {
         <p>Nothing matches for this day.</p>
-        <p-button label="New booking" icon="pi pi-plus" [outlined]="true" (onClick)="openNew()" />
+        <app-button label="New booking" icon="mi mi-add" [outlined]="true" (clicked)="openNew()" />
       }
     </div>
   }
 </div>
 
 <!-- ===== Booking form ===== -->
-<p-dialog [header]="form.id ? 'Edit booking' : 'New booking'" [modal]="true" [visible]="formOpen()" (visibleChange)="!$event && formOpen.set(false)"
-  [style]="{ width: '520px' }" [breakpoints]="{ '600px': '95vw' }">
+<app-dialog [header]="form.id ? 'Edit booking' : 'New booking'" [visible]="formOpen()" (visibleChange)="!$event && formOpen.set(false)"
+  width="520px">
   <div class="form">
     @if (form.customerId && !form.id) {
-      <div class="linked"><i class="pi pi-id-card"></i> Linked to saved customer · allergy notes will show on the booking</div>
+      <div class="linked"><i class="mi mi-badge"></i> Linked to saved customer · allergy notes will show on the booking</div>
     }
     <div class="row2">
       <div>
         <label for="nm">Guest name *</label>
-        <input pInputText id="nm" class="w-full" maxlength="100" [(ngModel)]="form.contactName" placeholder="e.g. Rahim Uddin" />
+        <input appInput id="nm" class="w-full" maxlength="100" [(ngModel)]="form.contactName" placeholder="e.g. Rahim Uddin" />
       </div>
       <div>
         <label for="ph">Mobile *</label>
-        <input pInputText id="ph" class="w-full" inputmode="tel" maxlength="16" [(ngModel)]="form.contactPhone" placeholder="017XXXXXXXX"
+        <input appInput id="ph" class="w-full" inputmode="tel" maxlength="16" [(ngModel)]="form.contactPhone" placeholder="017XXXXXXXX"
           [class.ng-invalid]="form.contactPhone && !phoneValid()" [class.ng-dirty]="form.contactPhone && !phoneValid()" />
         @if (form.contactPhone && !phoneValid()) { <small class="err">Bangladesh mobile, e.g. 017XXXXXXXX</small> }
       </div>
@@ -149,7 +149,7 @@
       </div>
       <div>
         <label for="ps">Guests *</label>
-        <p-inputnumber inputId="ps" [(ngModel)]="form.partySize" [min]="1" [max]="100" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full"
+        <app-number inputId="ps" [(ngModel)]="form.partySize" [min]="1" [max]="100" [showButtons]="true" class="w-full"
           (ngModelChange)="loadFreeTables()" />
       </div>
     </div>
@@ -158,11 +158,11 @@
       <div class="row2">
         <div>
           <label for="src">Booked via</label>
-          <p-select inputId="src" [options]="sourceOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.source" styleClass="w-full" appendTo="body" />
+          <app-select inputId="src" [options]="sourceOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.source" class="w-full" />
         </div>
         <div>
           <label for="adv">Advance (bKash/Nagad)</label>
-          <p-inputnumber inputId="adv" [(ngModel)]="form.advanceDeposit" mode="currency" currency="BDT" locale="en-IN" [min]="0" styleClass="w-full" inputStyleClass="w-full" />
+          <app-number inputId="adv" [(ngModel)]="form.advanceDeposit" mode="currency" [min]="0" class="w-full" />
         </div>
       </div>
 
@@ -186,17 +186,17 @@
     }
 
     <label for="sr">Special request</label>
-    <textarea pTextarea id="sr" rows="2" class="w-full" maxlength="500" [(ngModel)]="form.specialRequest" placeholder="Birthday cake, high chair, window seat…"></textarea>
+    <textarea appInput id="sr" rows="2" class="w-full" maxlength="500" [(ngModel)]="form.specialRequest" placeholder="Birthday cake, high chair, window seat…"></textarea>
   </div>
   <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="formOpen.set(false)" />
-    <p-button [label]="form.id ? 'Save' : 'Book'" icon="pi pi-check" [disabled]="!formValid()" [loading]="busy()" (onClick)="save()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="formOpen.set(false)" />
+    <app-button [label]="form.id ? 'Save' : 'Book'" icon="mi mi-check" [disabled]="!formValid()" [loading]="busy()" (clicked)="save()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
 <!-- ===== Assign tables / seat ===== -->
-<p-dialog [header]="tablesFor()?.thenSeat ? 'Choose tables to seat ' + tablesFor()!.r.contactName : 'Assign tables'" [modal]="true"
-  [visible]="tablesFor() !== null" (visibleChange)="!$event && tablesFor.set(null)" [style]="{ width: '440px' }">
+<app-dialog [header]="tablesFor()?.thenSeat ? 'Choose tables to seat ' + tablesFor()!.r.contactName : 'Assign tables'"
+  [visible]="tablesFor() !== null" (visibleChange)="!$event && tablesFor.set(null)" width="440px">
   <div class="tables-pick">
     @if (tablesLoading()) {
       <span class="muted">Checking…</span>
@@ -211,21 +211,21 @@
     }
   </div>
   <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="tablesFor.set(null)" />
-    <p-button [label]="tablesFor()?.thenSeat ? 'Seat guests' : 'Assign'" [disabled]="!pickIds.length" [loading]="busy()" (onClick)="confirmTables()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="tablesFor.set(null)" />
+    <app-button [label]="tablesFor()?.thenSeat ? 'Seat guests' : 'Assign'" [disabled]="!pickIds.length" [loading]="busy()" (clicked)="confirmTables()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
 <!-- ===== Cancel / no-show ===== -->
-<p-dialog [header]="reasonFor()?.status === 'NoShow' ? 'Mark as no-show' : 'Cancel booking'" [modal]="true" [visible]="reasonFor() !== null"
-  (visibleChange)="!$event && reasonFor.set(null)" [style]="{ width: '380px' }">
+<app-dialog [header]="reasonFor()?.status === 'NoShow' ? 'Mark as no-show' : 'Cancel booking'" [visible]="reasonFor() !== null"
+  (visibleChange)="!$event && reasonFor.set(null)" width="380px">
   @if (reasonFor(); as x) {
     <p>{{ x.r.contactName }} · {{ timeLabel(x.r.reserveTime) }} · {{ x.r.partySize }} guests</p>
     @if (x.r.advanceDeposit > 0) { <p class="warn-text">Advance of {{ x.r.advanceDeposit | taka }} was paid. Settle it as per outlet policy.</p> }
   }
-  <textarea pTextarea rows="3" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Reason (required)"></textarea>
+  <textarea appInput rows="3" class="w-full" maxlength="300" [(ngModel)]="reason" placeholder="Reason (required)"></textarea>
   <ng-template #footer>
-    <p-button label="Back" severity="secondary" [text]="true" (onClick)="reasonFor.set(null)" />
-    <p-button label="Confirm" severity="danger" [disabled]="!reason.trim()" [loading]="busy()" (onClick)="confirmReason()" />
+    <app-button label="Back" severity="secondary" [text]="true" (clicked)="reasonFor.set(null)" />
+    <app-button label="Confirm" severity="danger" [disabled]="!reason.trim()" [loading]="busy()" (clicked)="confirmReason()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

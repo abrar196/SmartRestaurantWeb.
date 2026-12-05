@@ -1,15 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { DrawerModule } from 'primeng/drawer';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, finalize, forkJoin, map, of, tap } from 'rxjs';
 import { Floor, FloorSection, GuestSession, RestaurantTable, TableStatus } from '../../core/api/api.models';
 import { EmployeeLite, FloorApiService } from '../../core/api/floor-api.service';
@@ -21,34 +12,24 @@ import { ClockService } from '../../core/live/clock.service';
 import { createPoller } from '../../core/live/poller';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
+import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 
 type Dialog = 'section' | 'table' | 'seat' | 'move' | 'join' | 'waiter' | null;
 
 const STATUS_META: Record<TableStatus, { label: string; icon: string }> = {
-  Available: { label: 'Free', icon: 'pi pi-check-circle' },
-  Occupied: { label: 'Occupied', icon: 'pi pi-users' },
-  Reserved: { label: 'Reserved', icon: 'pi pi-bookmark' },
-  Cleaning: { label: 'Cleaning', icon: 'pi pi-sparkles' },
-  OutOfService: { label: 'Out of service', icon: 'pi pi-ban' },
+  Available: { label: 'Free', icon: 'mi mi-check_circle' },
+  Occupied: { label: 'Occupied', icon: 'mi mi-group' },
+  Reserved: { label: 'Reserved', icon: 'mi mi-bookmark' },
+  Cleaning: { label: 'Cleaning', icon: 'mi mi-auto_awesome' },
+  OutOfService: { label: 'Out of service', icon: 'mi mi-block' },
 };
 
 /** Floor & tables: live table map, table status, moving/joining guests, waiters and layout editing. */
 @Component({
   selector: 'app-floor-page',
-  imports: [
-    FormsModule,
-    RouterLink,
-    ButtonModule,
-    DialogModule,
-    DrawerModule,
-    InputNumberModule,
-    InputTextModule,
-    SelectModule,
-    ToggleSwitchModule,
-    TooltipModule,
-    LiveIndicator,
-    DhakaPipe,
-  ],
+  imports: [FormsModule, RouterLink, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, LiveIndicator, DhakaPipe],
   templateUrl: './floor-page.html',
   styleUrl: './floor-page.scss',
 })
@@ -56,7 +37,7 @@ export class FloorPage {
   private readonly pos = inject(PosApiService);
   private readonly floorApi = inject(FloorApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   readonly clock = inject(ClockService);
 
   readonly can = {

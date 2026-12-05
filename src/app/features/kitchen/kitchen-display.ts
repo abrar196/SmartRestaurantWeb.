@@ -1,10 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { TextareaModule } from 'primeng/textarea';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, tap } from 'rxjs';
 import { KitchenStation, KitchenTicket, KitchenTicketItem, KitchenTicketStatus, TicketPriority } from '../../core/api/api.models';
 import { OpsApiService } from '../../core/api/ops-api.service';
@@ -13,6 +8,8 @@ import { ClockService } from '../../core/live/clock.service';
 import { createPoller } from '../../core/live/poller';
 import { SoundService } from '../../core/live/sound.service';
 import { LiveIndicator } from '../../shared/components/live-indicator';
+import { AppButton, AppDialog, AppInput, ToastService } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
 interface Column {
   key: KitchenTicketStatus;
@@ -25,20 +22,20 @@ const SPICE: Record<string, string> = { NoSpice: 'No spice', Mild: '🌶 Mild', 
 /** Kitchen display: open tickets by stage, refreshed every 5 seconds. */
 @Component({
   selector: 'app-kitchen-display',
-  imports: [FormsModule, ButtonModule, DialogModule, TextareaModule, TooltipModule, LiveIndicator],
+  imports: [FormsModule, AppButton, AppDialog, AppInput, MatTooltip, LiveIndicator],
   templateUrl: './kitchen-display.html',
   styleUrl: './kitchen-display.scss',
 })
 export class KitchenDisplay {
   private readonly ops = inject(OpsApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly sound = inject(SoundService);
   readonly clock = inject(ClockService);
 
   readonly columns: Column[] = [
-    { key: 'Received', title: 'New', icon: 'pi pi-inbox' },
-    { key: 'Accepted', title: 'Accepted', icon: 'pi pi-check-square' },
-    { key: 'Preparing', title: 'Cooking', icon: 'pi pi-sparkles' },
+    { key: 'Received', title: 'New', icon: 'mi mi-inbox' },
+    { key: 'Accepted', title: 'Accepted', icon: 'mi mi-check_box' },
+    { key: 'Preparing', title: 'Cooking', icon: 'mi mi-auto_awesome' },
   ];
 
   readonly stations = signal<KitchenStation[]>([]);
@@ -171,8 +168,8 @@ export class KitchenDisplay {
   }
 
   whereIcon(t: KitchenTicket): string {
-    if (t.tableNumbers) return 'pi pi-th-large';
-    return t.orderType === 'Delivery' ? 'pi pi-truck' : 'pi pi-shopping-bag';
+    if (t.tableNumbers) return 'mi mi-grid_view';
+    return t.orderType === 'Delivery' ? 'mi mi-local_shipping' : 'mi mi-shopping_bag';
   }
 
   progress(t: KitchenTicket): number {

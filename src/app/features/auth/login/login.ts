@@ -1,18 +1,14 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { InputOtpModule } from 'primeng/inputotp';
-import { InputTextModule } from 'primeng/inputtext';
-import { MessageModule } from 'primeng/message';
-import { PasswordModule } from 'primeng/password';
+import { MatCard, MatCardSubtitle, MatCardTitle } from '@angular/material/card';
 import { AuthService } from '../../../core/auth/auth.service';
 import { toApiError } from '../../../core/http/api-error';
+import { AppButton, AppInput, AppMessage, AppPassword } from '../../../shared/ui';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, ButtonModule, CardModule, InputTextModule, PasswordModule, InputOtpModule, MessageModule],
+  imports: [ReactiveFormsModule, AppButton, MatCard, MatCardTitle, MatCardSubtitle, AppInput, AppPassword, AppMessage],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

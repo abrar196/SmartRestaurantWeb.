@@ -40,9 +40,9 @@ $st: (
 }
 
 .stat {
-  --bg: var(--p-surface-0);
-  --fg: var(--p-text-color);
-  --bd: var(--p-surface-200);
+  --bg: var(--app-surface-0);
+  --fg: var(--app-text-color);
+  --bd: var(--app-surface-200);
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -96,7 +96,7 @@ $st: (
 
     small {
       font-weight: 400;
-      color: var(--p-text-muted-color);
+      color: var(--app-text-muted-color);
     }
   }
 
@@ -137,7 +137,7 @@ $st: (
   }
 
   &.selected {
-    box-shadow: 0 0 0 3px var(--p-primary-color);
+    box-shadow: 0 0 0 3px var(--app-primary-color);
   }
 
   &.dim {
@@ -201,17 +201,17 @@ $st: (
 .add-section {
   width: 100%;
   padding: 1rem;
-  border: 2px dashed var(--p-surface-300);
+  border: 2px dashed var(--app-surface-300);
   border-radius: var(--app-radius);
   background: transparent;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 
   &:hover {
-    border-color: var(--p-primary-color);
-    color: var(--p-primary-color);
+    border-color: var(--app-primary-color);
+    color: var(--app-primary-color);
   }
 }
 
@@ -221,15 +221,15 @@ $st: (
   align-items: center;
   padding: 3rem 1rem;
   text-align: center;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   i {
     font-size: 2.5rem;
-    color: var(--p-primary-300);
+    color: var(--app-primary-300);
   }
 
   h3 {
-    color: var(--p-text-color);
+    color: var(--app-text-color);
     margin: 0.6rem 0 0.2rem;
   }
 }
@@ -274,7 +274,7 @@ $st: (
   font-size: 0.72rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 }
 
 dl {
@@ -285,11 +285,11 @@ dl {
     justify-content: space-between;
     gap: 1rem;
     padding: 0.4rem 0;
-    border-bottom: 1px dashed var(--p-surface-200);
+    border-bottom: 1px dashed var(--app-surface-200);
   }
 
   dt {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   dd {
@@ -315,9 +315,9 @@ dl {
   gap: 0.65rem;
   padding: 0.75rem 0.9rem;
   border-radius: 12px;
-  border: 1px solid var(--p-surface-200);
-  background: var(--p-surface-0);
-  color: var(--p-text-color);
+  border: 1px solid var(--app-surface-200);
+  background: var(--app-surface-0);
+  color: var(--app-text-color);
   font: inherit;
   font-weight: 500;
   text-decoration: none;
@@ -327,12 +327,12 @@ dl {
 
   i {
     width: 1.1rem;
-    color: var(--p-primary-color);
+    color: var(--app-primary-color);
   }
 
   &:hover:not(:disabled) {
-    border-color: var(--p-primary-200);
-    background: var(--p-primary-50);
+    border-color: var(--app-primary-200);
+    background: var(--app-primary-50);
   }
 
   &:disabled {
@@ -343,7 +343,7 @@ dl {
   &.primary {
     color: #fff;
     border-color: transparent;
-    background: var(--p-primary-color);
+    background: var(--app-primary-color);
     font-weight: 600;
 
     i {
@@ -351,7 +351,7 @@ dl {
     }
 
     &:hover {
-      background: var(--p-primary-hover-color);
+      background: var(--app-primary-hover-color);
     }
   }
 
@@ -442,8 +442,8 @@ label {
   }
 
   &.active {
-    border-color: var(--p-primary-color);
-    box-shadow: 0 0 0 3px var(--p-primary-200);
+    border-color: var(--app-primary-color);
+    box-shadow: 0 0 0 3px var(--app-primary-200);
   }
 }
 
@@ -452,6 +452,6 @@ label {
   flex-direction: column;
 
   small {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 }

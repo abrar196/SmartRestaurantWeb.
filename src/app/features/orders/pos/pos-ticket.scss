@@ -17,7 +17,7 @@
   gap: 0.5rem;
   padding-bottom: 0.75rem;
   margin-bottom: 0.5rem;
-  border-bottom: 1px dashed var(--p-surface-300);
+  border-bottom: 1px dashed var(--app-surface-300);
 }
 
 .row {
@@ -45,7 +45,7 @@
 }
 
 .cart-line {
-  border-bottom: 1px solid var(--p-surface-100);
+  border-bottom: 1px solid var(--app-surface-100);
   padding: 0.25rem 0;
 }
 
@@ -69,12 +69,12 @@
   font: inherit;
 
   .extras {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 }
 
 .allergy {
-  color: var(--p-red-600);
+  color: var(--app-red-600);
   font-weight: 600;
 }
 
@@ -116,11 +116,11 @@
 }
 
 .order {
-  border: 1px solid var(--p-surface-200);
+  border: 1px solid var(--app-surface-200);
   border-radius: 12px;
   padding: 0.75rem;
   margin-bottom: 0.6rem;
-  background: var(--p-surface-0);
+  background: var(--app-surface-0);
 
   &.ready {
     border-color: #86efac;
@@ -150,7 +150,7 @@
   .note {
     margin: 0.25rem 0;
     font-size: 0.85rem;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   ul {
@@ -168,7 +168,7 @@
 
     &.voided .ln {
       text-decoration: line-through;
-      color: var(--p-text-muted-color);
+      color: var(--app-text-muted-color);
     }
   }
 
@@ -178,7 +178,7 @@
     flex-direction: column;
 
     small {
-      color: var(--p-text-muted-color);
+      color: var(--app-text-muted-color);
     }
   }
 
@@ -198,7 +198,7 @@
   align-items: center;
   justify-content: center;
   min-height: 300px;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
   text-align: center;
 
   i {

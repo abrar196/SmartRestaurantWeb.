@@ -1,17 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { RestaurantTable } from '../../../core/api/api.models';
 import { Permission } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { PosStore, sessionLabel } from './pos.store';
+import { AppButton, AppDialog, AppNumber } from '../../../shared/ui';
 
 /** Left panel: tables by section, plus takeaway/delivery sessions. */
 @Component({
   selector: 'app-pos-tables',
-  imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber],
   templateUrl: './pos-tables.html',
   styleUrl: './pos-tables.scss',
 })

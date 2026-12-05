@@ -16,7 +16,7 @@
         >
           <span class="num">{{ t.tableNumber }}</span>
           <span class="meta">{{ statusText(t) }}</span>
-          <span class="cap"><i class="pi pi-user"></i> {{ t.capacity }}</span>
+          <span class="cap"><i class="mi mi-person"></i> {{ t.capacity }}</span>
         </button>
       }
     </div>
@@ -27,7 +27,7 @@
   <h2 class="takeaway-title">
     Takeaway &amp; delivery
     @if (canOpen()) {
-      <p-button icon="pi pi-plus" label="New" size="small" [text]="true" [disabled]="store.busy()" (onClick)="newTakeaway()" />
+      <app-button icon="mi mi-add" label="New" size="small" [text]="true" [disabled]="store.busy()" (clicked)="newTakeaway()" />
     }
   </h2>
   <div class="takeaway-list">
@@ -43,18 +43,18 @@
   </div>
 </section>
 
-<p-dialog header="Open table {{ dialogTable()?.tableNumber }}" [modal]="true" [visible]="dialogTable() !== null"
-  (visibleChange)="!$event && dialogTable.set(null)" [style]="{ width: '320px' }">
+<app-dialog header="Open table {{ dialogTable()?.tableNumber }}" [visible]="dialogTable() !== null"
+  (visibleChange)="!$event && dialogTable.set(null)" width="320px">
   <label for="guests">Number of guests</label>
-  <p-inputnumber inputId="guests" [(ngModel)]="guestCount" [showButtons]="true" [min]="1" [max]="200"
-    buttonLayout="horizontal" styleClass="w-full" />
+  <app-number inputId="guests" [(ngModel)]="guestCount" [showButtons]="true" [min]="1" [max]="200"
+    buttonLayout="horizontal" class="w-full" />
   @if (dialogTable(); as t) {
     @if (guestCount > t.capacity) {
       <p class="warn">This table seats {{ t.capacity }}. Add another table from Floor if needed.</p>
     }
   }
   <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="dialogTable.set(null)" />
-    <p-button label="Seat guests" [loading]="store.busy()" (onClick)="openTable()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="dialogTable.set(null)" />
+    <app-button label="Seat guests" [loading]="store.busy()" (clicked)="openTable()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

@@ -1,8 +1,4 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { CheckboxModule } from 'primeng/checkbox';
-import { TooltipModule } from 'primeng/tooltip';
 import { FormsModule } from '@angular/forms';
 import { finalize, forkJoin } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
@@ -10,17 +6,20 @@ import { PermissionInfo, Role } from '../../core/api/api.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { PermissionGroup, RESERVED_PERMISSIONS, SENSITIVE_PERMISSIONS, groupPermissions, isSuperAdmin, permissionLabel } from './admin-rules';
+import { AppButton, ToastService } from '../../shared/ui';
+import { MatCheckbox } from '@angular/material/checkbox';
+import { MatTooltip } from '@angular/material/tooltip';
 
 /** Role permissions: pick a role, tick what it may do, save. SuperAdmin is fixed. */
 @Component({
   selector: 'app-roles-page',
-  imports: [FormsModule, ButtonModule, CheckboxModule, TooltipModule],
+  imports: [FormsModule, AppButton, MatCheckbox, MatTooltip],
   templateUrl: './roles-page.html',
   styleUrls: ['./admin-shared.scss', './roles-page.scss'],
 })
 export class RolesPage {
   private readonly api = inject(AdminApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
 
   readonly roles = signal<Role[]>([]);

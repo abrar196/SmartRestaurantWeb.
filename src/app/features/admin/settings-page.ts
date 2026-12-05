@@ -1,12 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { catchError, finalize, of } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { Holiday, Outlet, Setting } from '../../core/api/api.models';
@@ -17,6 +10,9 @@ import { ClockService } from '../../core/live/clock.service';
 import { addDays } from '../../core/time/business-time';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { SETTINGS, SettingMeta, businessDayStartUtc, fromTimeInput, openHours, timeLabel, toTimeInput, validateSetting } from './admin-rules';
+import { AppButton, AppDialog, AppInput, AppNumber, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 
 type Tab = 'outlet' | 'holidays' | 'rules';
 
@@ -34,13 +30,13 @@ interface PendingChange {
 /** Outlet details & hours, holidays, and the bill/order rules (VAT, service charge, time limits). */
 @Component({
   selector: 'app-settings-page',
-  imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, ToggleSwitchModule, TooltipModule, DhakaPipe],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, MatSlideToggle, MatTooltip, DhakaPipe],
   templateUrl: './settings-page.html',
   styleUrls: ['./admin-shared.scss', './settings-page.scss'],
 })
 export class SettingsPage {
   private readonly api = inject(AdminApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   readonly clock = inject(ClockService);
 

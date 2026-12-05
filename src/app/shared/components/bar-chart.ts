@@ -59,22 +59,22 @@ export function niceMax(v: number): number {
     :host { display: block; --bar: #257de0; --bar-hot: #1b64be; }
     .chart { position: relative; margin-left: 64px; }
     .grid, .bars { position: absolute; inset: 0; }
-    .gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--p-surface-200); }
-    .gl:first-child { border-top-color: var(--p-surface-300); }
-    .gl span { position: absolute; right: calc(100% + 8px); top: -0.6em; font-size: 0.7rem; color: var(--p-text-muted-color); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .gl { position: absolute; left: 0; right: 0; border-top: 1px solid var(--app-surface-200); }
+    .gl:first-child { border-top-color: var(--app-surface-300); }
+    .gl span { position: absolute; right: calc(100% + 8px); top: -0.6em; font-size: 0.7rem; color: var(--app-text-muted-color); white-space: nowrap; font-variant-numeric: tabular-nums; }
     .bars { display: flex; align-items: stretch; }
     .col { flex: 1; min-width: 0; display: flex; align-items: flex-end; padding: 0; border: 0; background: transparent; cursor: default; }
-    .col:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 1px; }
+    .col:focus-visible { outline: 2px solid var(--app-primary-color); outline-offset: 1px; }
     .col.hot { background: color-mix(in srgb, var(--bar) 8%, transparent); }
     .bar { display: block; width: 100%; min-height: 0; border-radius: 4px 4px 0 0; background: var(--bar); transition: height 0.5s ease, background 0.15s; }
     .col.hot .bar { background: var(--bar-hot); }
     .tip { position: absolute; top: 0; transform: translateX(8px); z-index: 2; display: flex; flex-direction: column; padding: 0.45rem 0.6rem; border-radius: 8px;
-      background: var(--p-surface-900); color: #fff; font-size: 0.78rem; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
+      background: var(--app-surface-900); color: #fff; font-size: 0.78rem; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
     .tip.flip { transform: translateX(calc(-100% - 8px)); }
     .tip span { font-size: 0.95rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .tip small { opacity: 0.8; }
     .x { display: flex; margin: 0.35rem 0 0 64px; }
-    .x span { flex: 1; min-width: 0; font-size: 0.68rem; color: var(--p-text-muted-color); text-align: center; white-space: nowrap; overflow: visible; }
+    .x span { flex: 1; min-width: 0; font-size: 0.68rem; color: var(--app-text-muted-color); text-align: center; white-space: nowrap; overflow: visible; }
   `,
 })
 export class BarChart {

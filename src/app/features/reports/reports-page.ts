@@ -1,8 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   CashierReport, ExpenseCategory, FoodCostReport, OrderType, PaymentMethod, PaymentMethodReport, ProfitLoss, SalesReport, StockValuation, VatReport,
@@ -14,6 +11,8 @@ import { BarChart, BarDatum } from '../../shared/components/bar-chart';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { RangePreset, downloadCsv, eachDay, percentChange, presetRange, previousRange, rangeDays, toCsv } from './report-utils';
+import { AppButton, ToastService } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
 type Tab = 'sales' | 'pl' | 'vat' | 'payments' | 'stock';
 
@@ -29,13 +28,13 @@ interface SalesData {
 /** Reports: sales, profit & loss, VAT, payments & cashiers, stock value. Every table exports to CSV. */
 @Component({
   selector: 'app-reports-page',
-  imports: [FormsModule, ButtonModule, TooltipModule, BarChart, DhakaPipe, TakaPipe],
+  imports: [FormsModule, AppButton, MatTooltip, BarChart, DhakaPipe, TakaPipe],
   templateUrl: './reports-page.html',
   styleUrls: ['./reports-page.scss', './reports-tabs.scss'],
 })
 export class ReportsPage {
   private readonly api = inject(ReportsApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   readonly clock = inject(ClockService);
 
   readonly presets: { id: Exclude<RangePreset, 'custom'>; label: string }[] = [

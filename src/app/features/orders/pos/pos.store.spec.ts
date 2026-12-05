@@ -1,10 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { CreateOrderRequest, GuestSession, MenuItem, Order } from '../../../core/api/api.models';
 import { PosApiService } from '../../../core/api/pos-api.service';
 import { PosStore } from './pos.store';
+import { ToastService } from '../../../shared/ui';
 
 const item = (id: number, price = 100, orderable = true): MenuItem => ({
   menuItemId: id,
@@ -67,7 +67,7 @@ describe('PosStore', () => {
     };
     toast = { add: vi.fn() };
     TestBed.configureTestingModule({
-      providers: [PosStore, { provide: PosApiService, useValue: api }, { provide: MessageService, useValue: toast }],
+      providers: [PosStore, { provide: PosApiService, useValue: api }, { provide: ToastService, useValue: toast }],
     });
     store = TestBed.inject(PosStore);
     store.load();

@@ -4,11 +4,11 @@
     <p>What each dish uses per portion · stock is deducted from the approved recipe when an order is cooked</p>
   </div>
   <div class="head-actions">
-    <label class="target" pTooltip="Your food-cost goal. Dishes above it are flagged. Saved on this device.">
+    <label class="target" matTooltip="Your food-cost goal. Dishes above it are flagged. Saved on this device.">
       Target food cost
-      <p-inputnumber [ngModel]="target()" (ngModelChange)="setTarget($event)" [min]="5" [max]="90" suffix="%" inputStyleClass="target-in" />
+      <app-number [ngModel]="target()" (ngModelChange)="setTarget($event)" [min]="5" [max]="90" suffix="%" class="target-in" />
     </label>
-    <p-button icon="pi pi-refresh" [rounded]="true" [text]="true" severity="secondary" ariaLabel="Reload" [disabled]="loading()" (onClick)="loadAll()" />
+    <app-button icon="mi mi-refresh" [rounded]="true" [text]="true" severity="secondary" ariaLabel="Reload" [disabled]="loading()" (clicked)="loadAll()" />
   </div>
 </div>
 
@@ -34,10 +34,10 @@
 </div>
 
 <div class="filters">
-  <p-iconfield class="grow">
-    <p-inputicon styleClass="pi pi-search" />
-    <input pInputText type="search" class="w-full" placeholder="Search dish, বাংলা name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" />
-  </p-iconfield>
+  <span class="app-iconfield grow">
+    <i class="mi mi-search"></i>
+    <input appInput type="search" class="w-full" placeholder="Search dish, বাংলা name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  </span>
 </div>
 
 <!-- ===== Dishes ===== -->
@@ -65,7 +65,7 @@
       <span class="num tabular margin">{{ r.active ? (r.item.price - r.active.computedCost | taka) : '—' }}</span>
       <span class="state">
         @if (r.versions === null) {
-          <i class="pi pi-spin pi-spinner muted"></i>
+          <i class="mi mi-spin mi-progress_activity muted"></i>
         } @else {
           @if (r.active) { <em class="st-ok">v{{ r.active.versionNumber }} ✓</em> }
           @if (r.pending) { <em class="st-pending">v{{ r.pending.versionNumber }} waiting</em> }
@@ -74,13 +74,13 @@
       </span>
     </button>
   } @empty {
-    <div class="empty"><i class="pi pi-list"></i><h3>{{ loading() ? 'Loading…' : 'No dishes match' }}</h3></div>
+    <div class="empty"><i class="mi mi-list"></i><h3>{{ loading() ? 'Loading…' : 'No dishes match' }}</h3></div>
   }
 </div>
 
 <!-- ===== Detail / editor ===== -->
-<p-dialog [header]="openRow()?.item?.name ?? ''" [modal]="true" [visible]="openRow() !== null" (visibleChange)="!$event && openRow.set(null)"
-  [style]="{ width: '820px' }" [breakpoints]="{ '880px': '98vw' }">
+<app-dialog [header]="openRow()?.item?.name ?? ''" [visible]="openRow() !== null" (visibleChange)="!$event && openRow.set(null)"
+  width="820px">
   @if (openRow(); as r) {
     <div class="d-head">
       <div><span>Menu price</span><b>{{ r.item.price | taka }}</b></div>
@@ -110,12 +110,12 @@
       @if (viewVersion(); as v) {
         @if (versionState(r, v) === 'pending') {
           <div class="banner pending">
-            <i class="pi pi-hourglass"></i>
+            <i class="mi mi-hourglass_empty"></i>
             <span>Version {{ v.versionNumber }} is waiting for approval. {{ r.active ? 'Orders still use v' + r.active.versionNumber + '.' : 'No stock is deducted for this dish until it is approved.' }}</span>
-            @if (canApprove) { <p-button label="Approve & use" icon="pi pi-check" size="small" [loading]="busy()" (onClick)="approve(v)" /> }
+            @if (canApprove) { <app-button label="Approve & use" icon="mi mi-check" size="small" [loading]="busy()" (clicked)="approve(v)" /> }
           </div>
         } @else if (versionState(r, v) === 'active') {
-          <div class="banner ok"><i class="pi pi-check-circle"></i><span>In use since {{ v.approvedAt ? (v.approvedAt | dhaka: 'd MMM yyyy') : '—' }}{{ v.approvedByName ? ' · approved by ' + v.approvedByName : '' }}</span></div>
+          <div class="banner ok"><i class="mi mi-check_circle"></i><span>In use since {{ v.approvedAt ? (v.approvedAt | dhaka: 'd MMM yyyy') : '—' }}{{ v.approvedByName ? ' · approved by ' + v.approvedByName : '' }}</span></div>
         }
 
         <div class="bom">
@@ -131,46 +131,46 @@
           <div class="bl total"><span>Total per portion</span><span></span><span></span><span class="num tabular">{{ v.computedCost | taka }}</span></div>
         </div>
         @if (allergens(v).length) {
-          <div class="allergens"><i class="pi pi-exclamation-triangle"></i> Contains: @for (a of allergens(v); track a) { <span>{{ a }}</span> }</div>
+          <div class="allergens"><i class="mi mi-warning"></i> Contains: @for (a of allergens(v); track a) { <span>{{ a }}</span> }</div>
         }
         <div class="meta">
-          <span><i class="pi pi-th-large"></i> Batch makes {{ v.yieldPortions }} portion{{ v.yieldPortions === 1 ? '' : 's' }}</span>
+          <span><i class="mi mi-grid_view"></i> Batch makes {{ v.yieldPortions }} portion{{ v.yieldPortions === 1 ? '' : 's' }}</span>
         </div>
         @if (v.instructions) { <div class="instr"><h4>Method</h4><p>{{ v.instructions }}</p></div> }
       } @else {
         <div class="empty small-empty">
-          <i class="pi pi-list"></i>
+          <i class="mi mi-list"></i>
           <h3>No recipe yet</h3>
           <p>Without a recipe, stock is not deducted when this dish is sold and its food cost is unknown.</p>
         </div>
       }
     } @else {
       <!-- Editor -->
-      <div class="banner info"><i class="pi pi-info-circle"></i><span>Saving creates a new version. It is used for orders only after approval. Quantities are for <b>one portion</b>, in the ingredient’s unit.</span></div>
+      <div class="banner info"><i class="mi mi-info"></i><span>Saving creates a new version. It is used for orders only after approval. Quantities are for <b>one portion</b>, in the ingredient’s unit.</span></div>
       <div class="ed">
         <div class="el th"><span>Ingredient</span><span>Per portion</span><span>Waste %</span><span>Optional</span><span class="num">Est. cost</span><span></span></div>
         @for (l of lines; track l.key) {
           <div class="el">
-            <p-select [options]="ingredientOptions(l)" optionLabel="name" optionValue="ingredientId" [(ngModel)]="l.ingredientId" [filter]="true" filterBy="name,nameBn,ingredientCode"
-              placeholder="Ingredient" styleClass="w-full" appendTo="body" />
-            <p-inputnumber [(ngModel)]="l.quantityPerPortion" [min]="0" [maxFractionDigits]="decimals(l)" [suffix]="ing(l) ? ' ' + unit(ing(l)!.unit) : ''" placeholder="0"
-              styleClass="w-full" inputStyleClass="w-full" />
-            <p-inputnumber [(ngModel)]="l.wastePercent" [min]="0" [max]="90" suffix="%" styleClass="w-full" inputStyleClass="w-full" pTooltip="Cleaning / cutting loss, e.g. whole hilsa 25%" />
-            <p-toggleswitch [(ngModel)]="l.isOptional" />
+            <app-select [options]="ingredientOptions(l)" optionLabel="name" optionValue="ingredientId" [(ngModel)]="l.ingredientId" [filter]="true" filterBy="name,nameBn,ingredientCode"
+              placeholder="Ingredient" class="w-full" />
+            <app-number [(ngModel)]="l.quantityPerPortion" [min]="0" [maxFractionDigits]="decimals(l)" [suffix]="ing(l) ? ' ' + unit(ing(l)!.unit) : ''" placeholder="0"
+              class="w-full" />
+            <app-number [(ngModel)]="l.wastePercent" [min]="0" [max]="90" suffix="%" class="w-full" matTooltip="Cleaning / cutting loss, e.g. whole hilsa 25%" />
+            <mat-slide-toggle [(ngModel)]="l.isOptional" />
             <b class="num tabular">{{ estLine(l) | taka }}</b>
-            <button type="button" class="x" (click)="removeLine(l.key)" aria-label="Remove"><i class="pi pi-times"></i></button>
+            <button type="button" class="x" (click)="removeLine(l.key)" aria-label="Remove"><i class="mi mi-close"></i></button>
           </div>
         }
-        <p-button label="Add ingredient" icon="pi pi-plus" size="small" [text]="true" (onClick)="addLine()" />
+        <app-button label="Add ingredient" icon="mi mi-add" size="small" [text]="true" (clicked)="addLine()" />
       </div>
       <div class="ed-meta">
         <div>
           <label for="rc-y">Batch yield (portions)</label>
-          <p-inputnumber inputId="rc-y" [(ngModel)]="yieldPortions" [min]="1" [max]="1000" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+          <app-number inputId="rc-y" [(ngModel)]="yieldPortions" [min]="1" [max]="1000" [showButtons]="true" class="w-full" />
         </div>
         <div class="grow">
           <label for="rc-i">Method / notes for the kitchen</label>
-          <textarea pTextarea id="rc-i" rows="3" class="w-full" [(ngModel)]="instructions" placeholder="e.g. marinate 2 hrs, dum 40 min"></textarea>
+          <textarea appInput id="rc-i" rows="3" class="w-full" [(ngModel)]="instructions" placeholder="e.g. marinate 2 hrs, dum 40 min"></textarea>
         </div>
       </div>
       <small class="muted">Estimated with catalogue prices. The saved cost uses this outlet’s latest purchase prices.</small>
@@ -179,13 +179,13 @@
   <ng-template #footer>
     @if (editing()) {
       @if (editError(); as e) { <small class="muted foot-hint">{{ e }}</small> }
-      <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="openRow()?.versions?.length ? editing.set(false) : openRow.set(null)" />
-      <p-button label="Save new version" icon="pi pi-check" [disabled]="!!editError()" [loading]="busy()" (onClick)="save()" />
+      <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="openRow()?.versions?.length ? editing.set(false) : openRow.set(null)" />
+      <app-button label="Save new version" icon="mi mi-check" [disabled]="!!editError()" [loading]="busy()" (clicked)="save()" />
     } @else {
-      <p-button label="Close" severity="secondary" [text]="true" (onClick)="openRow.set(null)" />
+      <app-button label="Close" severity="secondary" [text]="true" (clicked)="openRow.set(null)" />
       @if (canEdit) {
-        <p-button [label]="viewVersion() ? 'New version from v' + viewVersion()!.versionNumber : 'Create recipe'" icon="pi pi-pencil" (onClick)="startEdit(viewVersion())" />
+        <app-button [label]="viewVersion() ? 'New version from v' + viewVersion()!.versionNumber : 'Create recipe'" icon="mi mi-edit" (clicked)="startEdit(viewVersion())" />
       }
     }
   </ng-template>
-</p-dialog>
+</app-dialog>

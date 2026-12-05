@@ -5,8 +5,8 @@
   </div>
   <div class="head-actions">
     <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
-    <p-button label="Kacha bazar buy" icon="pi pi-shopping-bag" severity="secondary" [outlined]="true" pTooltip="Bought and paid in cash at the market" (onClick)="newOrder(true)" />
-    <p-button label="New purchase order" icon="pi pi-plus" (onClick)="newOrder()" />
+    <app-button label="Kacha bazar buy" icon="mi mi-shopping_bag" severity="secondary" [outlined]="true" matTooltip="Bought and paid in cash at the market" (clicked)="newOrder(true)" />
+    <app-button label="New purchase order" icon="mi mi-add" (clicked)="newOrder()" />
   </div>
 </div>
 
@@ -25,8 +25,8 @@
 </div>
 
 <div class="tabs">
-  <button type="button" [class.active]="tab() === 'orders'" (click)="tab.set('orders')"><i class="pi pi-file"></i> Purchase orders</button>
-  <button type="button" [class.active]="tab() === 'suppliers'" (click)="tab.set('suppliers')"><i class="pi pi-truck"></i> Suppliers <em>{{ activeSuppliers().length }}</em></button>
+  <button type="button" [class.active]="tab() === 'orders'" (click)="tab.set('orders')"><i class="mi mi-description"></i> Purchase orders</button>
+  <button type="button" [class.active]="tab() === 'suppliers'" (click)="tab.set('suppliers')"><i class="mi mi-local_shipping"></i> Suppliers <em>{{ activeSuppliers().length }}</em></button>
 </div>
 
 @if (tab() === 'orders') {
@@ -37,8 +37,8 @@
         <button type="button" [class.active]="filter() === f[0]" (click)="filter.set($any(f[0]))">{{ f[1] }}</button>
       }
     </div>
-    <p-select [options]="activeSuppliers()" optionLabel="name" optionValue="supplierId" [ngModel]="supplierFilter()" (ngModelChange)="supplierFilter.set($event)"
-      placeholder="All suppliers" [showClear]="true" [filter]="true" styleClass="sup-filter" />
+    <app-select [options]="activeSuppliers()" optionLabel="name" optionValue="supplierId" [ngModel]="supplierFilter()" (ngModelChange)="supplierFilter.set($event)"
+      placeholder="All suppliers" [showClear]="true" [filter]="true" class="sup-filter" />
     <small class="muted">Last 90 days, plus anything still unpaid</small>
   </div>
 
@@ -48,7 +48,7 @@
         <div class="po-top">
           <div>
             <strong class="num">{{ p.poNumber }}</strong>
-            @if (p.isCashMarketPurchase) { <span class="tag market"><i class="pi pi-shopping-bag"></i> Market</span> }
+            @if (p.isCashMarketPurchase) { <span class="tag market"><i class="mi mi-shopping_bag"></i> Market</span> }
             <span class="sup">{{ p.supplierName }}</span>
           </div>
           <span class="status">{{ statusLabel[p.status] }}</span>
@@ -61,10 +61,10 @@
         </div>
 
         <div class="po-mid">
-          <span><i class="pi pi-list"></i> {{ p.lines.length }} item{{ p.lines.length === 1 ? '' : 's' }}</span>
-          @if (p.status === 'PartiallyReceived') { <span class="part"><i class="pi pi-inbox"></i> {{ pct(p) }}% arrived</span> }
-          @if (deliveryDate(p); as d) { <span [class.late]="isLateDelivery(p)"><i class="pi pi-calendar"></i> {{ isLateDelivery(p) ? 'Late · ' : 'Due ' }}{{ d }}</span> }
-          <span class="muted"><i class="pi pi-clock"></i> {{ p.orderDate | dhaka: 'd MMM' }}</span>
+          <span><i class="mi mi-list"></i> {{ p.lines.length }} item{{ p.lines.length === 1 ? '' : 's' }}</span>
+          @if (p.status === 'PartiallyReceived') { <span class="part"><i class="mi mi-inbox"></i> {{ pct(p) }}% arrived</span> }
+          @if (deliveryDate(p); as d) { <span [class.late]="isLateDelivery(p)"><i class="mi mi-calendar_month"></i> {{ isLateDelivery(p) ? 'Late · ' : 'Due ' }}{{ d }}</span> }
+          <span class="muted"><i class="mi mi-schedule"></i> {{ p.orderDate | dhaka: 'd MMM' }}</span>
         </div>
 
         <div class="po-money">
@@ -77,20 +77,20 @@
       </button>
     } @empty {
       <div class="card empty">
-        <i class="pi pi-file"></i>
+        <i class="mi mi-description"></i>
         <h3>{{ loaded() ? 'No purchase orders here' : 'Loading…' }}</h3>
-        @if (loaded()) { <p-button label="New purchase order" icon="pi pi-plus" [outlined]="true" (onClick)="newOrder()" /> }
+        @if (loaded()) { <app-button label="New purchase order" icon="mi mi-add" [outlined]="true" (clicked)="newOrder()" /> }
       </div>
     }
   </div>
 } @else {
   <!-- ===== Suppliers ===== -->
   <div class="filters">
-    <p-iconfield class="grow">
-      <p-inputicon styleClass="pi pi-search" />
-      <input pInputText type="search" class="w-full" placeholder="Search name, contact or phone" [ngModel]="supplierSearch()" (ngModelChange)="supplierSearch.set($event)" />
-    </p-iconfield>
-    <p-button label="New supplier" icon="pi pi-plus" [outlined]="true" (onClick)="newSupplier()" />
+    <span class="app-iconfield grow">
+      <i class="mi mi-search"></i>
+      <input appInput type="search" class="w-full" placeholder="Search name, contact or phone" [ngModel]="supplierSearch()" (ngModelChange)="supplierSearch.set($event)" />
+    </span>
+    <app-button label="New supplier" icon="mi mi-add" [outlined]="true" (clicked)="newSupplier()" />
   </div>
   <div class="sups">
     @for (s of visibleSuppliers(); track s.supplierId) {
@@ -103,8 +103,8 @@
           </div>
         </div>
         <div class="sc-tags">
-          <span><i class="pi pi-clock"></i> {{ s.leadTimeDays }}d delivery</span>
-          <span><i class="pi pi-credit-card"></i> {{ s.creditDays ? s.creditDays + ' days credit' : 'Pay on delivery' }}</span>
+          <span><i class="mi mi-schedule"></i> {{ s.leadTimeDays }}d delivery</span>
+          <span><i class="mi mi-credit_card"></i> {{ s.creditDays ? s.creditDays + ' days credit' : 'Pay on delivery' }}</span>
           @if (s.halalCertificateNo) { <span class="halal">Halal ✓</span> }
           @if (s.bin) { <span>BIN {{ s.bin }}</span> }
         </div>
@@ -113,13 +113,13 @@
         </div>
       </button>
     } @empty {
-      <div class="card empty"><i class="pi pi-truck"></i><h3>{{ loaded() ? 'No suppliers' : 'Loading…' }}</h3></div>
+      <div class="card empty"><i class="mi mi-local_shipping"></i><h3>{{ loaded() ? 'No suppliers' : 'Loading…' }}</h3></div>
     }
   </div>
 }
 
 <!-- ===== Order drawer ===== -->
-<p-drawer [visible]="selected() !== null" (visibleChange)="!$event && selected.set(null)" position="right" styleClass="po-drawer" [header]="selected()?.poNumber ?? ''">
+<app-dialog [visible]="selected() !== null" (visibleChange)="!$event && selected.set(null)" position="right" styleClass="po-drawer" [header]="selected()?.poNumber ?? ''">
   @if (selected(); as p) {
     <div class="dr">
       <div class="dr-hero" [class]="'dr-hero s-' + p.status">
@@ -159,40 +159,40 @@
       <div class="dr-actions">
         @switch (p.status) {
           @case ('Draft') {
-            <p-button label="Mark as ordered" icon="pi pi-send" styleClass="w-full" [loading]="busy()" (onClick)="markOrdered(p)" />
-            <p-button label="Cancel order" severity="danger" [text]="true" styleClass="w-full" [disabled]="busy()" (onClick)="cancelOrder(p)" />
+            <app-button label="Mark as ordered" icon="mi mi-send" styleClass="w-full" [loading]="busy()" (clicked)="markOrdered(p)" />
+            <app-button label="Cancel order" severity="danger" [text]="true" styleClass="w-full" [disabled]="busy()" (clicked)="cancelOrder(p)" />
           }
           @case ('Ordered') {
-            <p-button label="Receive goods" icon="pi pi-inbox" styleClass="w-full" (onClick)="openReceive(p)" />
-            @if (p.amountDue > 0) { <p-button label="Pay supplier" icon="pi pi-wallet" severity="secondary" [outlined]="true" styleClass="w-full" (onClick)="openPay(p)" /> }
-            @if (p.paidAmount === 0) { <p-button label="Cancel order" severity="danger" [text]="true" styleClass="w-full" [disabled]="busy()" (onClick)="cancelOrder(p)" /> }
+            <app-button label="Receive goods" icon="mi mi-inbox" styleClass="w-full" (clicked)="openReceive(p)" />
+            @if (p.amountDue > 0) { <app-button label="Pay supplier" icon="mi mi-account_balance_wallet" severity="secondary" [outlined]="true" styleClass="w-full" (clicked)="openPay(p)" /> }
+            @if (p.paidAmount === 0) { <app-button label="Cancel order" severity="danger" [text]="true" styleClass="w-full" [disabled]="busy()" (clicked)="cancelOrder(p)" /> }
           }
           @case ('PartiallyReceived') {
-            <p-button label="Receive more" icon="pi pi-inbox" styleClass="w-full" (onClick)="openReceive(p)" />
-            @if (p.amountDue > 0) { <p-button label="Pay supplier" icon="pi pi-wallet" severity="secondary" [outlined]="true" styleClass="w-full" (onClick)="openPay(p)" /> }
-            <p-button label="Close: rest won’t come" icon="pi pi-check-square" severity="secondary" [text]="true" styleClass="w-full" [disabled]="busy()" (onClick)="closePartial(p)" />
+            <app-button label="Receive more" icon="mi mi-inbox" styleClass="w-full" (clicked)="openReceive(p)" />
+            @if (p.amountDue > 0) { <app-button label="Pay supplier" icon="mi mi-account_balance_wallet" severity="secondary" [outlined]="true" styleClass="w-full" (clicked)="openPay(p)" /> }
+            <app-button label="Close: rest won’t come" icon="mi mi-check_box" severity="secondary" [text]="true" styleClass="w-full" [disabled]="busy()" (clicked)="closePartial(p)" />
           }
           @case ('Received') {
-            @if (p.amountDue > 0) { <p-button label="Pay supplier" icon="pi pi-wallet" styleClass="w-full" (onClick)="openPay(p)" /> }
-            @else { <p class="paid"><i class="pi pi-check-circle"></i> Received and fully paid</p> }
+            @if (p.amountDue > 0) { <app-button label="Pay supplier" icon="mi mi-account_balance_wallet" styleClass="w-full" (clicked)="openPay(p)" /> }
+            @else { <p class="paid"><i class="mi mi-check_circle"></i> Received and fully paid</p> }
           }
         }
       </div>
     </div>
   }
-</p-drawer>
+</app-dialog>
 
 <!-- ===== New order ===== -->
-<p-dialog [header]="form.cashMarket ? 'Kacha bazar purchase' : 'New purchase order'" [modal]="true" [visible]="newOpen()" (visibleChange)="!$event && newOpen.set(false)"
-  [style]="{ width: '860px' }" [breakpoints]="{ '900px': '98vw' }">
+<app-dialog [header]="form.cashMarket ? 'Kacha bazar purchase' : 'New purchase order'" [visible]="newOpen()" (visibleChange)="!$event && newOpen.set(false)"
+  width="860px">
   <div class="mode">
-    <button type="button" [class.active]="!form.cashMarket" (click)="form.cashMarket = false"><i class="pi pi-file"></i> Order from supplier<small>Draft → order → receive → pay</small></button>
-    <button type="button" [class.active]="form.cashMarket" (click)="form.cashMarket = true"><i class="pi pi-shopping-bag"></i> Bought at market (cash)<small>Stock added and paid now</small></button>
+    <button type="button" [class.active]="!form.cashMarket" (click)="form.cashMarket = false"><i class="mi mi-description"></i> Order from supplier<small>Draft → order → receive → pay</small></button>
+    <button type="button" [class.active]="form.cashMarket" (click)="form.cashMarket = true"><i class="mi mi-shopping_bag"></i> Bought at market (cash)<small>Stock added and paid now</small></button>
   </div>
 
   @if (form.cashMarket) {
     <div class="warn-box">
-      <i class="pi pi-exclamation-triangle"></i>
+      <i class="mi mi-warning"></i>
       <span>This is recorded as paid in cash, but it is <b>not</b> taken off today’s cash close. If the money came from the till, the close will show it as short. Explain it in the close notes.</span>
     </div>
   }
@@ -200,8 +200,8 @@
   <div class="row3">
     <div>
       <label for="po-sup">Supplier {{ form.cashMarket ? '(blank = Kacha Bazar)' : '*' }}</label>
-      <p-select inputId="po-sup" [options]="activeSuppliers()" optionLabel="name" optionValue="supplierId" [(ngModel)]="form.supplierId" [filter]="true" [showClear]="form.cashMarket"
-        placeholder="Choose supplier" styleClass="w-full" appendTo="body" />
+      <app-select inputId="po-sup" [options]="activeSuppliers()" optionLabel="name" optionValue="supplierId" [(ngModel)]="form.supplierId" [filter]="true" [showClear]="form.cashMarket"
+        placeholder="Choose supplier" class="w-full" />
     </div>
     @if (!form.cashMarket) {
       <div>
@@ -211,7 +211,7 @@
     }
     <div>
       <label for="po-inv">Supplier invoice / memo no.</label>
-      <input pInputText id="po-inv" class="w-full" maxlength="50" [(ngModel)]="form.invoice" placeholder="optional" />
+      <input appInput id="po-inv" class="w-full" maxlength="50" [(ngModel)]="form.invoice" placeholder="optional" />
     </div>
   </div>
 
@@ -220,42 +220,42 @@
     <div class="it th"><span>Ingredient</span><span>Qty</span><span>Unit</span><span>Price / unit</span><span class="r">Total</span><span></span></div>
     @for (l of form.lines; track l.key) {
       <div class="it">
-        <p-select [options]="ingredientOptions(l)" optionLabel="name" optionValue="ingredientId" [(ngModel)]="l.ingredientId" (ngModelChange)="onIngredient(l)"
-          [filter]="true" filterBy="name,nameBn,ingredientCode" placeholder="Ingredient" styleClass="w-full" appendTo="body" />
+        <app-select [options]="ingredientOptions(l)" optionLabel="name" optionValue="ingredientId" [(ngModel)]="l.ingredientId" (ngModelChange)="onIngredient(l)"
+          [filter]="true" filterBy="name,nameBn,ingredientCode" placeholder="Ingredient" class="w-full" />
         <div>
-          <p-inputnumber [(ngModel)]="l.quantity" [min]="0" [maxFractionDigits]="lineDecimals(l)" placeholder="0" styleClass="w-full" inputStyleClass="w-full" />
+          <app-number [(ngModel)]="l.quantity" [min]="0" [maxFractionDigits]="lineDecimals(l)" placeholder="0" class="w-full" />
           @if (conversionHint(l); as h) { <small class="hint">{{ h }}</small> }
         </div>
-        <p-select [options]="unitOptions(l)" optionLabel="label" optionValue="value" [(ngModel)]="l.unit" (ngModelChange)="onUnit(l)" [disabled]="!l.ingredientId"
-          styleClass="w-full" appendTo="body" />
-        <p-inputnumber [(ngModel)]="l.unitCost" mode="currency" currency="BDT" locale="en-IN" [min]="0" placeholder="৳0" styleClass="w-full" inputStyleClass="w-full" />
+        <app-select [options]="unitOptions(l)" optionLabel="label" optionValue="value" [(ngModel)]="l.unit" (ngModelChange)="onUnit(l)" [disabled]="!l.ingredientId"
+          class="w-full" />
+        <app-number [(ngModel)]="l.unitCost" mode="currency" [min]="0" placeholder="৳0" class="w-full" />
         <b class="r tabular">{{ lineTotal(l) | taka }}</b>
-        <button type="button" class="x" (click)="removeLine(l.key)" aria-label="Remove line"><i class="pi pi-times"></i></button>
+        <button type="button" class="x" (click)="removeLine(l.key)" aria-label="Remove line"><i class="mi mi-close"></i></button>
       </div>
     }
     <div class="it-foot">
-      <p-button label="Add item" icon="pi pi-plus" size="small" [text]="true" (onClick)="addLine()" />
+      <app-button label="Add item" icon="mi mi-add" size="small" [text]="true" (clicked)="addLine()" />
       <div class="grand"><span>Total</span><b>{{ orderTotal() | taka }}</b></div>
     </div>
   </div>
 
   <label for="po-notes">Notes</label>
-  <input pInputText id="po-notes" class="w-full" maxlength="500" [(ngModel)]="form.notes" placeholder="e.g. deliver before 10 AM" />
+  <input appInput id="po-notes" class="w-full" maxlength="500" [(ngModel)]="form.notes" placeholder="e.g. deliver before 10 AM" />
 
   <ng-template #footer>
     @if (orderError(); as e) { <small class="muted foot-hint">{{ e }}</small> }
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="newOpen.set(false)" />
-    <p-button [label]="form.cashMarket ? 'Save & add to stock' : 'Create draft'" icon="pi pi-check" [disabled]="!!orderError()" [loading]="busy()" (onClick)="saveOrder()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="newOpen.set(false)" />
+    <app-button [label]="form.cashMarket ? 'Save & add to stock' : 'Create draft'" icon="mi mi-check" [disabled]="!!orderError()" [loading]="busy()" (clicked)="saveOrder()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
 <!-- ===== Receive ===== -->
-<p-dialog [header]="'Receive goods · ' + (receiving()?.poNumber ?? '')" [modal]="true" [visible]="receiving() !== null" (visibleChange)="!$event && receiving.set(null)"
-  [style]="{ width: '680px' }" [breakpoints]="{ '720px': '98vw' }">
+<app-dialog [header]="'Receive goods · ' + (receiving()?.poNumber ?? '')" [visible]="receiving() !== null" (visibleChange)="!$event && receiving.set(null)"
+  width="680px">
   <p class="muted small">Enter only what arrived in <b>this</b> delivery. Change the price only if the invoice differs.</p>
   <div class="rc-tools">
-    <p-button label="All arrived" size="small" [text]="true" (onClick)="receiveAllNone(true)" />
-    <p-button label="Clear" size="small" [text]="true" severity="secondary" (onClick)="receiveAllNone(false)" />
+    <app-button label="All arrived" size="small" [text]="true" (clicked)="receiveAllNone(true)" />
+    <app-button label="Clear" size="small" [text]="true" severity="secondary" (clicked)="receiveAllNone(false)" />
   </div>
   <div class="rc">
     <div class="rc-row th"><span>Item</span><span>Still to come</span><span>Arrived now</span><span>Invoice price</span></div>
@@ -263,32 +263,32 @@
       <div class="rc-row">
         <span><strong>{{ r.line.ingredientName }}</strong><small>ordered {{ qty(r.line.quantity, r.line.unit) }}</small></span>
         <span class="tabular">{{ qty(r.line.quantity - r.line.receivedQuantity, r.line.unit) }}</span>
-        <p-inputnumber [(ngModel)]="r.now" [min]="0" [maxFractionDigits]="3" [suffix]="' ' + unit(r.line.unit)" styleClass="w-full" inputStyleClass="w-full" />
-        <p-inputnumber [(ngModel)]="r.cost" mode="currency" currency="BDT" locale="en-IN" [min]="0" [placeholder]="'৳' + r.line.unitCost" styleClass="w-full" inputStyleClass="w-full" />
+        <app-number [(ngModel)]="r.now" [min]="0" [maxFractionDigits]="3" [suffix]="' ' + unit(r.line.unit)" class="w-full" />
+        <app-number [(ngModel)]="r.cost" mode="currency" [min]="0" [placeholder]="'৳' + r.line.unitCost" class="w-full" />
       </div>
     }
   </div>
   <div class="row2">
     <div>
       <label for="rc-inv">Supplier invoice no.</label>
-      <input pInputText id="rc-inv" class="w-full" maxlength="50" [(ngModel)]="receiveInvoice" />
+      <input appInput id="rc-inv" class="w-full" maxlength="50" [(ngModel)]="receiveInvoice" />
     </div>
     <div class="rc-total"><span>Value of this delivery</span><b>{{ receiveValue() | taka }}</b></div>
   </div>
   <ng-template #footer>
     @if (receiveError(); as e) { <small class="muted foot-hint">{{ e }}</small> }
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="receiving.set(null)" />
-    <p-button label="Receive into stock" icon="pi pi-inbox" [disabled]="!!receiveError()" [loading]="busy()" (onClick)="saveReceive()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="receiving.set(null)" />
+    <app-button label="Receive into stock" icon="mi mi-inbox" [disabled]="!!receiveError()" [loading]="busy()" (clicked)="saveReceive()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
 <!-- ===== Pay ===== -->
-<p-dialog [header]="'Pay ' + (paying()?.supplierName ?? '')" [modal]="true" [visible]="paying() !== null" (visibleChange)="!$event && paying.set(null)" [style]="{ width: '420px' }">
+<app-dialog [header]="'Pay ' + (paying()?.supplierName ?? '')" [visible]="paying() !== null" (visibleChange)="!$event && paying.set(null)" width="420px">
   @if (paying(); as p) {
     <div class="pay-due"><span>{{ p.poNumber }} · still due</span><b>{{ p.amountDue | taka }}</b></div>
   }
   <label for="pay-amt">Amount *</label>
-  <p-inputnumber inputId="pay-amt" [(ngModel)]="pay.amount" mode="currency" currency="BDT" locale="en-IN" [min]="0.01" styleClass="w-full" inputStyleClass="w-full big" />
+  <app-number inputId="pay-amt" [(ngModel)]="pay.amount" mode="currency" [min]="0.01" class="w-full big" />
   <label>Method *</label>
   <div class="methods">
     @for (m of payMethods; track m.value) {
@@ -297,35 +297,35 @@
   </div>
   @if (needsTrx(pay.method)) {
     <label for="pay-ref">Transaction ID (TrxID) *</label>
-    <input pInputText id="pay-ref" class="w-full mono" maxlength="50" [(ngModel)]="pay.ref" placeholder="e.g. 9JK2X7PQ1M" />
+    <input appInput id="pay-ref" class="w-full mono" maxlength="50" [(ngModel)]="pay.ref" placeholder="e.g. 9JK2X7PQ1M" />
   } @else {
     <label for="pay-ref2">Reference</label>
-    <input pInputText id="pay-ref2" class="w-full" maxlength="50" [(ngModel)]="pay.ref" placeholder="optional (cheque no., slip)" />
+    <input appInput id="pay-ref2" class="w-full" maxlength="50" [(ngModel)]="pay.ref" placeholder="optional (cheque no., slip)" />
   }
   <label for="pay-notes">Notes</label>
-  <input pInputText id="pay-notes" class="w-full" maxlength="300" [(ngModel)]="pay.notes" />
+  <input appInput id="pay-notes" class="w-full" maxlength="300" [(ngModel)]="pay.notes" />
   @if (pay.method === 'Cash') { <small class="muted">Cash paid to suppliers is not deducted in the cash close.</small> }
   <ng-template #footer>
     @if (payError(); as e) { <small class="muted foot-hint">{{ e }}</small> }
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="paying.set(null)" />
-    <p-button label="Record payment" icon="pi pi-check" [disabled]="!!payError()" [loading]="busy()" (onClick)="savePay()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="paying.set(null)" />
+    <app-button label="Record payment" icon="mi mi-check" [disabled]="!!payError()" [loading]="busy()" (clicked)="savePay()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
 <!-- ===== Supplier drawer (ledger) ===== -->
-<p-drawer [visible]="ledgerFor() !== null" (visibleChange)="!$event && ledgerFor.set(null)" position="right" styleClass="ledger-drawer" [header]="ledgerFor()?.name ?? ''">
+<app-dialog [visible]="ledgerFor() !== null" (visibleChange)="!$event && ledgerFor.set(null)" position="right" styleClass="ledger-drawer" [header]="ledgerFor()?.name ?? ''">
   @if (ledgerFor(); as s) {
     <div class="dr">
       <div class="sup-info">
-        @if (s.phone) { <a [href]="'tel:' + s.phone"><i class="pi pi-phone"></i> {{ s.phone }}</a> }
-        @if (s.contactPerson) { <span><i class="pi pi-user"></i> {{ s.contactPerson }}</span> }
-        @if (s.address) { <span><i class="pi pi-map-marker"></i> {{ s.address }}</span> }
-        <span><i class="pi pi-credit-card"></i> {{ s.creditDays ? s.creditDays + ' days credit' : 'Pay on delivery' }} · {{ s.leadTimeDays }} day delivery</span>
+        @if (s.phone) { <a [href]="'tel:' + s.phone"><i class="mi mi-call"></i> {{ s.phone }}</a> }
+        @if (s.contactPerson) { <span><i class="mi mi-person"></i> {{ s.contactPerson }}</span> }
+        @if (s.address) { <span><i class="mi mi-location_on"></i> {{ s.address }}</span> }
+        <span><i class="mi mi-credit_card"></i> {{ s.creditDays ? s.creditDays + ' days credit' : 'Pay on delivery' }} · {{ s.leadTimeDays }} day delivery</span>
       </div>
       <div class="sup-acts">
-        <p-button label="New order" icon="pi pi-plus" size="small" (onClick)="ledgerFor.set(null); newOrder(false, s.supplierId)" />
-        <p-button label="Orders" icon="pi pi-list" size="small" severity="secondary" [outlined]="true" (onClick)="showSupplierOrders(s)" />
-        <p-button label="Edit" icon="pi pi-pencil" size="small" severity="secondary" [text]="true" (onClick)="editSupplier(s)" />
+        <app-button label="New order" icon="mi mi-add" size="small" (clicked)="ledgerFor.set(null); newOrder(false, s.supplierId)" />
+        <app-button label="Orders" icon="mi mi-list" size="small" severity="secondary" [outlined]="true" (clicked)="showSupplierOrders(s)" />
+        <app-button label="Edit" icon="mi mi-edit" size="small" severity="secondary" [text]="true" (clicked)="editSupplier(s)" />
       </div>
 
       <h4>Ledger</h4>
@@ -344,7 +344,7 @@
         <ul class="lg">
           @for (e of l.entries; track $index) {
             <li [class.pay]="e.credit > 0">
-              <span class="ico"><i [class]="e.credit > 0 ? 'pi pi-arrow-up-right' : 'pi pi-inbox'"></i></span>
+              <span class="ico"><i [class]="e.credit > 0 ? 'mi mi-north_east' : 'mi mi-inbox'"></i></span>
               <div>
                 <strong>{{ e.credit > 0 ? 'Payment' : 'Purchase' }} · {{ e.poNumber }}</strong>
                 <small>{{ e.dateUtc | dhaka: 'd MMM yyyy' }}{{ e.method ? ' · ' + methodLabel(e.method) : '' }}{{ e.referenceNumber ? ' · ' + e.referenceNumber : '' }}</small>
@@ -359,59 +359,59 @@
           }
         </ul>
       } @else {
-        <p class="muted"><i class="pi pi-spin pi-spinner"></i> Loading…</p>
+        <p class="muted"><i class="mi mi-spin mi-progress_activity"></i> Loading…</p>
       }
     </div>
   }
-</p-drawer>
+</app-dialog>
 
 <!-- ===== Supplier editor ===== -->
-<p-dialog [header]="isEditingSupplier() ? 'Edit supplier' : 'New supplier'" [modal]="true" [visible]="supplierOpen()" (visibleChange)="!$event && supplierOpen.set(false)"
-  [style]="{ width: '540px' }" [breakpoints]="{ '600px': '96vw' }">
+<app-dialog [header]="isEditingSupplier() ? 'Edit supplier' : 'New supplier'" [visible]="supplierOpen()" (visibleChange)="!$event && supplierOpen.set(false)"
+  width="540px">
   <label for="s-name">Name *</label>
-  <input pInputText id="s-name" class="w-full" maxlength="150" [(ngModel)]="supplierForm.name" placeholder="e.g. Karwan Bazar Fish Traders" />
+  <input appInput id="s-name" class="w-full" maxlength="150" [(ngModel)]="supplierForm.name" placeholder="e.g. Karwan Bazar Fish Traders" />
   <div class="row2">
     <div>
       <label for="s-cp">Contact person</label>
-      <input pInputText id="s-cp" class="w-full" maxlength="100" [(ngModel)]="supplierForm.contactPerson" />
+      <input appInput id="s-cp" class="w-full" maxlength="100" [(ngModel)]="supplierForm.contactPerson" />
     </div>
     <div>
       <label for="s-ph">Mobile</label>
-      <input pInputText id="s-ph" class="w-full" inputmode="tel" maxlength="16" [(ngModel)]="supplierForm.phone" placeholder="017XXXXXXXX" [class.ng-invalid]="!supplierPhoneValid()" [class.ng-dirty]="!supplierPhoneValid()" />
+      <input appInput id="s-ph" class="w-full" inputmode="tel" maxlength="16" [(ngModel)]="supplierForm.phone" placeholder="017XXXXXXXX" [class.ng-invalid]="!supplierPhoneValid()" [class.ng-dirty]="!supplierPhoneValid()" />
       @if (!supplierPhoneValid()) { <small class="err">Bangladesh mobile, e.g. 017XXXXXXXX</small> }
     </div>
   </div>
   <label for="s-ad">Address</label>
-  <input pInputText id="s-ad" class="w-full" maxlength="300" [(ngModel)]="supplierForm.address" />
+  <input appInput id="s-ad" class="w-full" maxlength="300" [(ngModel)]="supplierForm.address" />
   <div class="row2">
     <div>
       <label for="s-lt">Delivery time (days)</label>
-      <p-inputnumber inputId="s-lt" [(ngModel)]="supplierForm.leadTimeDays" [min]="0" [max]="60" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+      <app-number inputId="s-lt" [(ngModel)]="supplierForm.leadTimeDays" [min]="0" [max]="60" [showButtons]="true" class="w-full" />
     </div>
     <div>
       <label for="s-cd">Credit (days to pay)</label>
-      <p-inputnumber inputId="s-cd" [(ngModel)]="supplierForm.creditDays" [min]="0" [max]="180" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+      <app-number inputId="s-cd" [(ngModel)]="supplierForm.creditDays" [min]="0" [max]="180" [showButtons]="true" class="w-full" />
       <small class="muted">0 = pay on delivery</small>
     </div>
   </div>
   <div class="row2">
     <div>
       <label for="s-bin">BIN (VAT registration)</label>
-      <input pInputText id="s-bin" class="w-full mono" maxlength="20" [(ngModel)]="supplierForm.bin" />
+      <input appInput id="s-bin" class="w-full mono" maxlength="20" [(ngModel)]="supplierForm.bin" />
     </div>
     <div>
       <label for="s-hl">Halal certificate no.</label>
-      <input pInputText id="s-hl" class="w-full" maxlength="100" [(ngModel)]="supplierForm.halalCertificateNo" placeholder="for meat & poultry" />
+      <input appInput id="s-hl" class="w-full" maxlength="100" [(ngModel)]="supplierForm.halalCertificateNo" placeholder="for meat & poultry" />
     </div>
   </div>
   @if (isEditingSupplier()) {
     <div class="switch-row">
-      <p-toggleswitch [(ngModel)]="supplierForm.isActive" inputId="s-act" />
-      <label for="s-act">Active</label>
+      <mat-slide-toggle [(ngModel)]="supplierForm.isActive" id="s-act" />
+      <label for="s-act-button">Active</label>
     </div>
   }
   <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="supplierOpen.set(false)" />
-    <p-button label="Save" icon="pi pi-check" [disabled]="!supplierForm.name.trim() || !supplierPhoneValid()" [loading]="busy()" (onClick)="saveSupplier()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="supplierOpen.set(false)" />
+    <app-button label="Save" icon="mi mi-check" [disabled]="!supplierForm.name.trim() || !supplierPhoneValid()" [loading]="busy()" (clicked)="saveSupplier()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

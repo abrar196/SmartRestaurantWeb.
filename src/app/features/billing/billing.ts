@@ -1,13 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { TagModule } from 'primeng/tag';
-import { TextareaModule } from 'primeng/textarea';
-import { TooltipModule } from 'primeng/tooltip';
+import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { BankOffer, BillStatus, GuestSession, Payment, PaymentMethod } from '../../core/api/api.models';
 import { BillingApiService } from '../../core/api/billing-api.service';
 import { Permission } from '../../core/auth/auth.models';
@@ -17,6 +10,8 @@ import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { BillingStore, WALLETS } from './billing.store';
+import { AppButton, AppDialog, AppInput, AppNumber, AppTag } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
 type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
@@ -30,20 +25,7 @@ interface MethodTile {
 /** Bills & payments: pick a table → create bill → discount/offer → take one or more payments → close the table. */
 @Component({
   selector: 'app-billing',
-  imports: [
-    FormsModule,
-    ButtonModule,
-    DialogModule,
-    InputNumberModule,
-    InputTextModule,
-    SelectButtonModule,
-    TagModule,
-    TextareaModule,
-    TooltipModule,
-    LiveIndicator,
-    DhakaPipe,
-    TakaPipe,
-  ],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, MatButtonToggleGroup, MatButtonToggle, AppTag, MatTooltip, LiveIndicator, DhakaPipe, TakaPipe],
   providers: [BillingStore],
   templateUrl: './billing.html',
   styleUrl: './billing.scss',
@@ -71,12 +53,12 @@ export class Billing {
   readonly search = signal('');
 
   readonly methods: MethodTile[] = [
-    { method: 'Cash', label: 'Cash', color: '#059669', icon: 'pi pi-money-bill' },
-    { method: 'Bkash', label: 'bKash', color: '#e2136e', icon: 'pi pi-mobile' },
-    { method: 'Nagad', label: 'Nagad', color: '#f7941d', icon: 'pi pi-mobile' },
-    { method: 'Card', label: 'Card', color: '#2563eb', icon: 'pi pi-credit-card' },
-    { method: 'Rocket', label: 'Rocket', color: '#8c3494', icon: 'pi pi-mobile' },
-    { method: 'Upay', label: 'Upay', color: '#0ea5e9', icon: 'pi pi-mobile' },
+    { method: 'Cash', label: 'Cash', color: '#059669', icon: 'mi mi-payments' },
+    { method: 'Bkash', label: 'bKash', color: '#e2136e', icon: 'mi mi-smartphone' },
+    { method: 'Nagad', label: 'Nagad', color: '#f7941d', icon: 'mi mi-smartphone' },
+    { method: 'Card', label: 'Card', color: '#2563eb', icon: 'mi mi-credit_card' },
+    { method: 'Rocket', label: 'Rocket', color: '#8c3494', icon: 'mi mi-smartphone' },
+    { method: 'Upay', label: 'Upay', color: '#0ea5e9', icon: 'mi mi-smartphone' },
   ];
 
   readonly sessionList = computed(() => [...this.store.sessions()].sort((a, b) => a.seatedAt.localeCompare(b.seatedAt)));

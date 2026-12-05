@@ -1,5 +1,4 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { EMPTY, Observable, catchError, finalize, forkJoin, of, switchMap, tap } from 'rxjs';
 import {
   CreateOrderRequest,
@@ -19,6 +18,7 @@ import { PosApiService } from '../../../core/api/pos-api.service';
 import { toApiError } from '../../../core/http/api-error';
 import { createPoller } from '../../../core/live/poller';
 import { SoundService } from '../../../core/live/sound.service';
+import { ToastService } from '../../../shared/ui';
 
 /** An item in the "new items" list, before it is sent to the kitchen. */
 export interface CartLine {
@@ -51,7 +51,7 @@ const POLL_MS = 10_000;
 @Injectable()
 export class PosStore {
   private readonly api = inject(PosApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly sound = inject(SoundService);
 
   // ----- Server data -----

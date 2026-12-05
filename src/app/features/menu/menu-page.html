@@ -6,8 +6,8 @@
   <div class="head-actions">
     <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
     @if (canEdit) {
-      <p-button label="Category" icon="pi pi-plus" severity="secondary" [outlined]="true" (onClick)="newCategory()" />
-      <p-button label="New item" icon="pi pi-plus" (onClick)="newItem()" />
+      <app-button label="Category" icon="mi mi-add" severity="secondary" [outlined]="true" (clicked)="newCategory()" />
+      <app-button label="New item" icon="mi mi-add" (clicked)="newItem()" />
     }
   </div>
 </div>
@@ -16,7 +16,7 @@
   <!-- ===== Categories ===== -->
   <aside class="card cats">
     <button type="button" class="cat" [class.active]="categoryId() === null" (click)="categoryId.set(null)">
-      <i class="pi pi-th-large"></i><span>All items</span><em>{{ counts().all }}</em>
+      <i class="mi mi-grid_view"></i><span>All items</span><em>{{ counts().all }}</em>
     </button>
     @for (c of sortedCategories(); track c.menuCategoryId) {
       <button type="button" class="cat" [class.active]="categoryId() === c.menuCategoryId" (click)="categoryId.set(c.menuCategoryId)">
@@ -27,13 +27,13 @@
         </span>
         <em>{{ perCategory().get(c.menuCategoryId) ?? 0 }}</em>
         @if (canEdit) {
-          <i class="pi pi-pencil edit" (click)="editCategory(c, $event)" pTooltip="Edit category"></i>
+          <i class="mi mi-edit edit" (click)="editCategory(c, $event)" matTooltip="Edit category"></i>
         }
       </button>
     }
     @if (hiddenCategoryCount() > 0) {
       <button type="button" class="cat muted-cat" [class.active]="categoryId() === 'hidden'" (click)="categoryId.set('hidden')">
-        <i class="pi pi-eye-slash"></i><span>Hidden categories</span><em>{{ hiddenCategoryCount() }}</em>
+        <i class="mi mi-visibility_off"></i><span>Hidden categories</span><em>{{ hiddenCategoryCount() }}</em>
       </button>
     }
   </aside>
@@ -41,10 +41,10 @@
   <section class="main">
     <!-- ===== Filters ===== -->
     <div class="filters">
-      <p-iconfield class="grow">
-        <p-inputicon styleClass="pi pi-search" />
-        <input pInputText type="search" class="w-full" placeholder="Search name, Bangla name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" />
-      </p-iconfield>
+      <span class="app-iconfield grow">
+        <i class="mi mi-search"></i>
+        <input appInput type="search" class="w-full" placeholder="Search name, Bangla name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      </span>
       <div class="state-chips">
         <button type="button" [class.active]="stateFilter() === null" (click)="stateFilter.set(null)">All</button>
         <button type="button" class="s-available" [class.active]="stateFilter() === 'available'" (click)="stateFilter.set('available')">Available {{ counts().available }}</button>
@@ -74,18 +74,18 @@
             @if (i.nameBn) { <span class="bn name-bn">{{ i.nameBn }}</span> }
             @if (i.description) { <p class="desc">{{ i.description }}</p> }
             <div class="meta">
-              <span><i class="pi pi-hashtag"></i>{{ i.itemCode }}</span>
-              <span><i class="pi pi-clock"></i>{{ i.prepMinutes }} min</span>
-              <span><i class="pi pi-bolt"></i>{{ stationName().get(i.kitchenStationId) ?? 'Station ' + i.kitchenStationId }}</span>
+              <span><i class="mi mi-tag"></i>{{ i.itemCode }}</span>
+              <span><i class="mi mi-schedule"></i>{{ i.prepMinutes }} min</span>
+              <span><i class="mi mi-bolt"></i>{{ stationName().get(i.kitchenStationId) ?? 'Station ' + i.kitchenStationId }}</span>
             </div>
             @if (categoryId() === null) { <span class="cat-tag">{{ categoryName(i.menuCategoryId) }}</span> }
           </div>
         </article>
       } @empty {
         <div class="card empty">
-          <i class="pi pi-book"></i>
+          <i class="mi mi-menu_book"></i>
           <h3>{{ loaded() ? 'No items here' : 'Loading menu…' }}</h3>
-          @if (loaded() && canEdit) { <p-button label="Add an item" icon="pi pi-plus" [outlined]="true" (onClick)="newItem()" /> }
+          @if (loaded() && canEdit) { <app-button label="Add an item" icon="mi mi-add" [outlined]="true" (clicked)="newItem()" /> }
         </div>
       }
     </div>
@@ -93,63 +93,63 @@
 </div>
 
 <!-- ===== Item editor ===== -->
-<p-dialog [header]="itemForm.id ? 'Edit ' + (itemForm.name || 'item') : 'New menu item'" [modal]="true" [visible]="itemOpen()"
-  (visibleChange)="!$event && itemOpen.set(false)" [style]="{ width: '620px' }" [breakpoints]="{ '700px': '96vw' }">
+<app-dialog [header]="itemForm.id ? 'Edit ' + (itemForm.name || 'item') : 'New menu item'" [visible]="itemOpen()"
+  (visibleChange)="!$event && itemOpen.set(false)" width="620px">
   <div class="form">
     <div class="row2">
       <div>
         <label for="in">Name (English) *</label>
-        <input pInputText id="in" class="w-full" maxlength="150" [(ngModel)]="itemForm.name" placeholder="e.g. Kacchi Biryani" />
+        <input appInput id="in" class="w-full" maxlength="150" [(ngModel)]="itemForm.name" placeholder="e.g. Kacchi Biryani" />
       </div>
       <div>
         <label for="ib">Name (Bangla)</label>
-        <input pInputText id="ib" class="w-full bn" maxlength="150" [(ngModel)]="itemForm.nameBn" placeholder="যেমন: কাচ্চি বিরিয়ানি" />
+        <input appInput id="ib" class="w-full bn" maxlength="150" [(ngModel)]="itemForm.nameBn" placeholder="যেমন: কাচ্চি বিরিয়ানি" />
       </div>
     </div>
 
     <div class="row3">
       <div>
         <label for="ic">Item code *</label>
-        <input pInputText id="ic" class="w-full mono" maxlength="30" [(ngModel)]="itemForm.itemCode" [disabled]="itemForm.id > 0" placeholder="BIR-01" />
+        <input appInput id="ic" class="w-full mono" maxlength="30" [(ngModel)]="itemForm.itemCode" [disabled]="itemForm.id > 0" placeholder="BIR-01" />
       </div>
       <div>
         <label for="ip">Price (BDT) *</label>
-        <p-inputnumber inputId="ip" [(ngModel)]="itemForm.price" mode="currency" currency="BDT" locale="en-IN" [min]="0.01" [max]="999999" styleClass="w-full" inputStyleClass="w-full" />
+        <app-number inputId="ip" [(ngModel)]="itemForm.price" mode="currency" [min]="0.01" [max]="999999" class="w-full" />
       </div>
       <div>
         <label for="pm">Prep time (min)</label>
-        <p-inputnumber inputId="pm" [(ngModel)]="itemForm.prepMinutes" [min]="0" [max]="240" [showButtons]="true" styleClass="w-full" inputStyleClass="w-full" />
+        <app-number inputId="pm" [(ngModel)]="itemForm.prepMinutes" [min]="0" [max]="240" [showButtons]="true" class="w-full" />
       </div>
     </div>
 
     <div class="row2">
       <div>
         <label for="ica">Category *</label>
-        <p-select inputId="ica" [options]="sortedCategories()" optionLabel="name" optionValue="menuCategoryId" [(ngModel)]="itemForm.menuCategoryId" styleClass="w-full" appendTo="body" />
+        <app-select inputId="ica" [options]="sortedCategories()" optionLabel="name" optionValue="menuCategoryId" [(ngModel)]="itemForm.menuCategoryId" class="w-full" />
       </div>
       <div>
         <label for="ist">Kitchen station *</label>
-        <p-select inputId="ist" [options]="stations()" optionLabel="name" optionValue="kitchenStationId" [(ngModel)]="itemForm.kitchenStationId" styleClass="w-full" appendTo="body" />
+        <app-select inputId="ist" [options]="stations()" optionLabel="name" optionValue="kitchenStationId" [(ngModel)]="itemForm.kitchenStationId" class="w-full" />
       </div>
     </div>
 
     <label for="ide">Description</label>
-    <textarea pTextarea id="ide" rows="2" class="w-full" maxlength="500" [(ngModel)]="itemForm.description" placeholder="Shown to staff and on the digital menu"></textarea>
+    <textarea appInput id="ide" rows="2" class="w-full" maxlength="500" [(ngModel)]="itemForm.description" placeholder="Shown to staff and on the digital menu"></textarea>
 
     <label for="iu">Image URL</label>
-    <input pInputText id="iu" class="w-full" maxlength="300" [(ngModel)]="itemForm.imageUrl" placeholder="https://…" />
+    <input appInput id="iu" class="w-full" maxlength="300" [(ngModel)]="itemForm.imageUrl" placeholder="https://…" />
 
     @if (itemForm.id) {
       <div class="switch-row">
-        <p-toggleswitch [(ngModel)]="itemForm.isActive" inputId="ia" />
-        <label for="ia">On the menu (turn off to hide it everywhere)</label>
+        <mat-slide-toggle [(ngModel)]="itemForm.isActive" id="ia" />
+        <label for="ia-button">On the menu (turn off to hide it everywhere)</label>
       </div>
       <small class="muted">"Out of stock" is set automatically from inventory. Price changes never affect existing orders.</small>
 
       <div class="sched">
         <div class="sched-head">
-          <h4><i class="pi pi-calendar-clock"></i> When it can be ordered</h4>
-          <p-button label="Add schedule" icon="pi pi-plus" size="small" [text]="true" (onClick)="newSchedule()" />
+          <h4><i class="mi mi-event_upcoming"></i> When it can be ordered</h4>
+          <app-button label="Add schedule" icon="mi mi-add" size="small" [text]="true" (clicked)="newSchedule()" />
         </div>
         @for (s of schedules(); track s.menuScheduleId) {
           <div class="sched-row" [class.off]="!s.isActive">
@@ -158,8 +158,8 @@
               <small>{{ scheduleSummary(s) }}{{ s.isActive ? '' : ' · paused' }}</small>
             </div>
             <span class="spacer"></span>
-            <button type="button" class="icon" (click)="editSchedule(s)" aria-label="Edit"><i class="pi pi-pencil"></i></button>
-            <button type="button" class="icon danger" (click)="deleteSchedule(s)" aria-label="Delete"><i class="pi pi-trash"></i></button>
+            <button type="button" class="icon" (click)="editSchedule(s)" aria-label="Edit"><i class="mi mi-edit"></i></button>
+            <button type="button" class="icon danger" (click)="deleteSchedule(s)" aria-label="Delete"><i class="mi mi-delete"></i></button>
           </div>
         } @empty {
           <p class="muted">No schedule: orderable all day, every day.</p>
@@ -168,16 +168,16 @@
     }
   </div>
   <ng-template #footer>
-    <p-button label="Close" severity="secondary" [text]="true" (onClick)="itemOpen.set(false)" />
-    <p-button [label]="itemForm.id ? 'Save' : 'Add item'" icon="pi pi-check" [disabled]="!itemValid()" [loading]="busy()" (onClick)="saveItem()" />
+    <app-button label="Close" severity="secondary" [text]="true" (clicked)="itemOpen.set(false)" />
+    <app-button [label]="itemForm.id ? 'Save' : 'Add item'" icon="mi mi-check" [disabled]="!itemValid()" [loading]="busy()" (clicked)="saveItem()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
 <!-- ===== Schedule editor ===== -->
-<p-dialog [header]="scheduleForm.id ? 'Edit schedule' : 'New schedule'" [modal]="true" [visible]="scheduleOpen()"
-  (visibleChange)="!$event && scheduleOpen.set(false)" [style]="{ width: '460px' }">
+<app-dialog [header]="scheduleForm.id ? 'Edit schedule' : 'New schedule'" [visible]="scheduleOpen()"
+  (visibleChange)="!$event && scheduleOpen.set(false)" width="460px">
   <label for="sn">Name *</label>
-  <input pInputText id="sn" class="w-full" maxlength="100" [(ngModel)]="scheduleForm.name" placeholder="Breakfast, Lunch, Iftar, Friday special…" />
+  <input appInput id="sn" class="w-full" maxlength="100" [(ngModel)]="scheduleForm.name" placeholder="Breakfast, Lunch, Iftar, Friday special…" />
 
   <label>Days *</label>
   <div class="days">
@@ -209,34 +209,34 @@
   <small class="muted">Leave dates empty for "always" (e.g. set Ramadan dates for an Iftar item). Times are Dhaka time.</small>
 
   <div class="switch-row">
-    <p-toggleswitch [(ngModel)]="scheduleForm.isActive" inputId="sa" />
-    <label for="sa">Active</label>
+    <mat-slide-toggle [(ngModel)]="scheduleForm.isActive" id="sa" />
+    <label for="sa-button">Active</label>
   </div>
 
   @if (scheduleError(); as e) { <p class="err">{{ e }}</p> }
   <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="scheduleOpen.set(false)" />
-    <p-button label="Save" [disabled]="!!scheduleError()" [loading]="busy()" (onClick)="saveSchedule()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="scheduleOpen.set(false)" />
+    <app-button label="Save" [disabled]="!!scheduleError()" [loading]="busy()" (clicked)="saveSchedule()" />
   </ng-template>
-</p-dialog>
+</app-dialog>
 
 <!-- ===== Category editor ===== -->
-<p-dialog [header]="categoryForm.id ? 'Edit category' : 'New category'" [modal]="true" [visible]="categoryOpen()"
-  (visibleChange)="!$event && categoryOpen.set(false)" [style]="{ width: '400px' }">
+<app-dialog [header]="categoryForm.id ? 'Edit category' : 'New category'" [visible]="categoryOpen()"
+  (visibleChange)="!$event && categoryOpen.set(false)" width="400px">
   <label for="cn">Name *</label>
-  <input pInputText id="cn" class="w-full" maxlength="100" [(ngModel)]="categoryForm.name" placeholder="e.g. Biryani" />
+  <input appInput id="cn" class="w-full" maxlength="100" [(ngModel)]="categoryForm.name" placeholder="e.g. Biryani" />
   <label for="cb">Name (Bangla)</label>
-  <input pInputText id="cb" class="w-full bn" maxlength="100" [(ngModel)]="categoryForm.nameBn" placeholder="যেমন: বিরিয়ানি" />
+  <input appInput id="cb" class="w-full bn" maxlength="100" [(ngModel)]="categoryForm.nameBn" placeholder="যেমন: বিরিয়ানি" />
   <label for="co">Sort order</label>
-  <p-inputnumber inputId="co" [(ngModel)]="categoryForm.sortOrder" [showButtons]="true" [step]="10" styleClass="w-full" inputStyleClass="w-full" />
+  <app-number inputId="co" [(ngModel)]="categoryForm.sortOrder" [showButtons]="true" [step]="10" class="w-full" />
   @if (categoryForm.id) {
     <div class="switch-row">
-      <p-toggleswitch [(ngModel)]="categoryForm.isActive" inputId="ca" />
-      <label for="ca">Visible (turn off to hide the whole category)</label>
+      <mat-slide-toggle [(ngModel)]="categoryForm.isActive" id="ca" />
+      <label for="ca-button">Visible (turn off to hide the whole category)</label>
     </div>
   }
   <ng-template #footer>
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="categoryOpen.set(false)" />
-    <p-button label="Save" [disabled]="!categoryForm.name.trim()" [loading]="busy()" (onClick)="saveCategory()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="categoryOpen.set(false)" />
+    <app-button label="Save" [disabled]="!categoryForm.name.trim()" [loading]="busy()" (clicked)="saveCategory()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

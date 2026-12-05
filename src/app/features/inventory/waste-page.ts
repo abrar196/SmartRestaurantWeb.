@@ -1,11 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, catchError, finalize, forkJoin, map, of, tap } from 'rxjs';
 import { IngredientUnit, WASTE_REASONS, WasteReason, WasteRecord } from '../../core/api/api.models';
 import { InventoryApiService } from '../../core/api/inventory-api.service';
@@ -20,16 +14,17 @@ import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { formatQty, unitDecimals, unitShort } from './units';
+import { AppButton, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
 
 export const REASON_META: Record<WasteReason, { label: string; icon: string; color: string }> = {
-  Spoiled: { label: 'Spoiled', icon: 'pi pi-exclamation-circle', color: '#dc2626' },
-  Expired: { label: 'Expired', icon: 'pi pi-calendar-times', color: '#ea580c' },
-  Overcooked: { label: 'Overcooked / burnt', icon: 'pi pi-sun', color: '#d97706' },
-  Dropped: { label: 'Dropped', icon: 'pi pi-arrow-down', color: '#a16207' },
-  PrepLoss: { label: 'Prep loss', icon: 'pi pi-cog', color: '#64748b' },
-  CustomerReturn: { label: 'Customer returned', icon: 'pi pi-replay', color: '#7c3aed' },
-  StaffMeal: { label: 'Staff meal', icon: 'pi pi-users', color: '#0891b2' },
-  Complimentary: { label: 'Complimentary', icon: 'pi pi-gift', color: '#db2777' },
+  Spoiled: { label: 'Spoiled', icon: 'mi mi-error', color: '#dc2626' },
+  Expired: { label: 'Expired', icon: 'mi mi-event_busy', color: '#ea580c' },
+  Overcooked: { label: 'Overcooked / burnt', icon: 'mi mi-light_mode', color: '#d97706' },
+  Dropped: { label: 'Dropped', icon: 'mi mi-arrow_downward', color: '#a16207' },
+  PrepLoss: { label: 'Prep loss', icon: 'mi mi-settings', color: '#64748b' },
+  CustomerReturn: { label: 'Customer returned', icon: 'mi mi-replay', color: '#7c3aed' },
+  StaffMeal: { label: 'Staff meal', icon: 'mi mi-group', color: '#0891b2' },
+  Complimentary: { label: 'Complimentary', icon: 'mi mi-redeem', color: '#db2777' },
 };
 
 interface PickItem {
@@ -44,14 +39,14 @@ interface PickItem {
 /** Record waste fast (ingredient, quantity, reason) and see what it costs. */
 @Component({
   selector: 'app-waste-page',
-  imports: [FormsModule, ButtonModule, InputNumberModule, InputTextModule, SelectModule, TooltipModule, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
+  imports: [FormsModule, AppButton, AppNumber, AppInput, AppSelect, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
   templateUrl: './waste-page.html',
   styleUrl: './waste-page.scss',
 })
 export class WastePage {
   private readonly api = inject(InventoryApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   readonly clock = inject(ClockService);
 
   readonly canRecord = this.auth.hasPermission(Permission.WasteRecord);

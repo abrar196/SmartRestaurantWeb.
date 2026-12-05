@@ -25,15 +25,15 @@
   button {
     padding: 0.4rem 0.8rem;
     border-radius: 999px;
-    border: 1px solid var(--p-surface-300);
-    background: var(--p-surface-0);
+    border: 1px solid var(--app-surface-300);
+    background: var(--app-surface-0);
     font: inherit;
     font-size: 0.8rem;
     cursor: pointer;
 
     &.active {
-      background: var(--p-primary-color);
-      border-color: var(--p-primary-color);
+      background: var(--app-primary-color);
+      border-color: var(--app-primary-color);
       color: #fff;
     }
   }
@@ -89,8 +89,8 @@
     width: 42px;
     height: 42px;
     border-radius: 12px;
-    background: var(--p-primary-50);
-    color: var(--p-primary-700);
+    background: var(--app-primary-50);
+    color: var(--app-primary-700);
     font-weight: 800;
     font-size: 0.78rem;
   }
@@ -103,7 +103,7 @@
 
     .bn {
       font-size: 0.85rem;
-      color: var(--p-text-muted-color);
+      color: var(--app-text-muted-color);
     }
   }
 
@@ -111,8 +111,8 @@
     font-size: 0.72rem;
     padding: 0.1rem 0.4rem;
     border-radius: 6px;
-    background: var(--p-surface-100);
-    color: var(--p-text-muted-color);
+    background: var(--app-surface-100);
+    color: var(--app-text-muted-color);
   }
 }
 
@@ -124,7 +124,7 @@
 
   i {
     font-size: 0.7rem;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     margin-right: 0.15rem;
   }
 }
@@ -149,9 +149,9 @@
   justify-content: space-between;
   margin-top: auto;
   padding-top: 0.5rem;
-  border-top: 1px dashed var(--p-surface-200);
+  border-top: 1px dashed var(--app-surface-200);
   font-size: 0.78rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   em {
     font-style: normal;
@@ -166,15 +166,15 @@
   flex-direction: column;
   align-items: center;
   padding: 3rem 1rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   i {
     font-size: 2.2rem;
-    color: var(--p-primary-300);
+    color: var(--app-primary-300);
   }
 
   h3 {
-    color: var(--p-text-color);
+    color: var(--app-text-color);
   }
 }
 
@@ -223,8 +223,19 @@ label {
   align-self: center;
 }
 
-:host ::ng-deep .p-autocomplete {
+.allergens {
+  display: block;
   width: 100%;
+  padding: 0.3rem 0.5rem;
+
+  input {
+    border: 0;
+    outline: 0;
+    font: inherit;
+    background: transparent;
+    min-width: 10rem;
+    padding: 0.3rem 0.25rem;
+  }
 }
 
 @media (max-width: 600px) {

@@ -1,5 +1,4 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { EMPTY, Observable, catchError, finalize, forkJoin, map, of, tap } from 'rxjs';
 import { Bill, BillSummary, GuestSession, Payment, PaymentMethod } from '../../core/api/api.models';
 import { BillingApiService } from '../../core/api/billing-api.service';
@@ -8,6 +7,7 @@ import { toApiError } from '../../core/http/api-error';
 import { ClockService } from '../../core/live/clock.service';
 import { createPoller } from '../../core/live/poller';
 import { SoundService } from '../../core/live/sound.service';
+import { ToastService } from '../../shared/ui';
 
 export interface PaymentForm {
   method: PaymentMethod;
@@ -27,7 +27,7 @@ export const WALLETS: PaymentMethod[] = ['Bkash', 'Nagad', 'Rocket', 'Upay', 'On
 export class BillingStore {
   private readonly billing = inject(BillingApiService);
   private readonly pos = inject(PosApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly sound = inject(SoundService);
   private readonly clock = inject(ClockService);
 

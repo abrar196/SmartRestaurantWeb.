@@ -1,16 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { AutoCompleteModule } from 'primeng/autocomplete';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
+import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
+import { MatChipGrid, MatChipInput, MatChipRemove, MatChipRow } from '@angular/material/chips';
+import { MatOption } from '@angular/material/core';
 import { Observable, catchError, finalize, forkJoin, of, tap } from 'rxjs';
 import { INGREDIENT_UNITS, Ingredient, IngredientUnit, SupplierLite } from '../../core/api/api.models';
 import { InventoryApiService } from '../../core/api/inventory-api.service';
@@ -21,6 +13,9 @@ import { createPoller } from '../../core/live/poller';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { UNIT_LABEL, unitShort } from './units';
+import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 
 /** Common allergens to pick from; free text is also allowed. */
 const ALLERGENS = ['peanut', 'tree nut', 'milk', 'egg', 'fish', 'shellfish', 'wheat', 'soy', 'sesame', 'mustard', 'beef'];
@@ -43,14 +38,14 @@ interface IngredientForm {
 /** Chain-wide ingredient catalogue: names (English/Bangla), unit, reorder level, allergens, supplier. */
 @Component({
   selector: 'app-ingredients-page',
-  imports: [FormsModule, AutoCompleteModule, ButtonModule, DialogModule, IconFieldModule, InputIconModule, InputNumberModule, InputTextModule, SelectModule, ToggleSwitchModule, TooltipModule, LiveIndicator, TakaPipe],
+  imports: [FormsModule, MatAutocomplete, MatAutocompleteTrigger, MatOption, MatChipGrid, MatChipRow, MatChipRemove, MatChipInput, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, LiveIndicator, TakaPipe],
   templateUrl: './ingredients-page.html',
   styleUrl: './ingredients-page.scss',
 })
 export class IngredientsPage {
   private readonly api = inject(InventoryApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
 
   readonly canEdit = this.auth.hasPermission(Permission.IngredientManage);
   readonly unitShort = unitShort;
@@ -139,6 +134,16 @@ export class IngredientsPage {
     const list = ALLERGENS.filter((a) => a.includes(s) && !this.form.allergens.includes(a));
     // Allow a new tag that is not in the list.
     this.allergenMatches = s && !list.includes(s) && !this.form.allergens.includes(s) ? [s, ...list] : list;
+  }
+
+  addAllergen(value: string): void {
+    const a = value.trim().toLowerCase();
+    if (a && !this.form.allergens.includes(a)) this.form.allergens = [...this.form.allergens, a];
+    this.filterAllergens('');
+  }
+
+  removeAllergen(value: string): void {
+    this.form.allergens = this.form.allergens.filter((a) => a !== value);
   }
 
   allergenString(): string {

@@ -5,15 +5,15 @@
   </div>
   <div class="head-actions">
     <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
-    @if (canEdit) { <p-button label="New ingredient" icon="pi pi-plus" (onClick)="newIngredient()" /> }
+    @if (canEdit) { <app-button label="New ingredient" icon="mi mi-add" (clicked)="newIngredient()" /> }
   </div>
 </div>
 
 <div class="filters">
-  <p-iconfield class="grow">
-    <p-inputicon styleClass="pi pi-search" />
-    <input pInputText type="search" class="w-full" placeholder="Search name, বাংলা name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" />
-  </p-iconfield>
+  <span class="app-iconfield grow">
+    <i class="mi mi-search"></i>
+    <input appInput type="search" class="w-full" placeholder="Search name, বাংলা name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" />
+  </span>
   <div class="chips">
     <button type="button" [class.active]="category() === null" (click)="category.set(null)">All</button>
     @for (c of categories(); track c) {
@@ -21,7 +21,7 @@
     }
   </div>
   @if (inactiveCount()) {
-    <label class="sw"><p-toggleswitch [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" /> Show inactive</label>
+    <label class="sw"><mat-slide-toggle [ngModel]="showInactive()" (ngModelChange)="showInactive.set($event)" /> Show inactive</label>
   }
 </div>
 
@@ -37,9 +37,9 @@
         <code>{{ i.ingredientCode }}</code>
       </div>
       <div class="facts">
-        <span pTooltip="Catalogue cost per unit"><i class="pi pi-tag"></i> {{ i.unitCost | taka }}/{{ unitShort(i.unit) }}</span>
-        <span pTooltip="Low-stock alert below this"><i class="pi pi-bell"></i> {{ i.reorderLevel ? i.reorderLevel + ' ' + unitShort(i.unit) : 'no alert' }}</span>
-        @if (i.category) { <span><i class="pi pi-folder"></i> {{ i.category }}</span> }
+        <span matTooltip="Catalogue cost per unit"><i class="mi mi-sell"></i> {{ i.unitCost | taka }}/{{ unitShort(i.unit) }}</span>
+        <span matTooltip="Low-stock alert below this"><i class="mi mi-notifications"></i> {{ i.reorderLevel ? i.reorderLevel + ' ' + unitShort(i.unit) : 'no alert' }}</span>
+        @if (i.category) { <span><i class="mi mi-folder"></i> {{ i.category }}</span> }
       </div>
       @if (allergens(i).length) {
         <div class="allergens">
@@ -47,44 +47,44 @@
         </div>
       }
       <div class="foot">
-        <span><i class="pi pi-truck"></i> {{ i.supplierName ?? 'No supplier' }}</span>
+        <span><i class="mi mi-local_shipping"></i> {{ i.supplierName ?? 'No supplier' }}</span>
         @if (!i.isActive) { <em>Inactive</em> }
       </div>
     </button>
   } @empty {
     <div class="card empty">
-      <i class="pi pi-tags"></i>
+      <i class="mi mi-sell"></i>
       <h3>{{ loaded() ? 'No ingredients match' : 'Loading…' }}</h3>
-      @if (loaded() && canEdit) { <p-button label="Add an ingredient" icon="pi pi-plus" [outlined]="true" (onClick)="newIngredient()" /> }
+      @if (loaded() && canEdit) { <app-button label="Add an ingredient" icon="mi mi-add" [outlined]="true" (clicked)="newIngredient()" /> }
     </div>
   }
 </div>
 
 <!-- ===== Editor ===== -->
-<p-dialog [header]="form.id ? 'Edit ingredient' : 'New ingredient'" [modal]="true" [visible]="open()" (visibleChange)="!$event && open.set(false)" [style]="{ width: '560px' }" [breakpoints]="{ '640px': '96vw' }">
+<app-dialog [header]="form.id ? 'Edit ingredient' : 'New ingredient'" [visible]="open()" (visibleChange)="!$event && open.set(false)" width="560px">
   <div class="row2">
     <div>
       <label for="ig-name">Name *</label>
-      <input pInputText id="ig-name" class="w-full" maxlength="150" [(ngModel)]="form.name" placeholder="e.g. Hilsa fish" />
+      <input appInput id="ig-name" class="w-full" maxlength="150" [(ngModel)]="form.name" placeholder="e.g. Hilsa fish" />
     </div>
     <div>
       <label for="ig-bn">Name (Bangla)</label>
-      <input pInputText id="ig-bn" class="w-full bn" maxlength="150" [(ngModel)]="form.nameBn" placeholder="যেমন: ইলিশ" />
+      <input appInput id="ig-bn" class="w-full bn" maxlength="150" [(ngModel)]="form.nameBn" placeholder="যেমন: ইলিশ" />
     </div>
   </div>
 
   <div class="row3">
     <div>
       <label for="ig-code">Code *</label>
-      <input pInputText id="ig-code" class="w-full mono" maxlength="30" [(ngModel)]="form.ingredientCode" [disabled]="form.id > 0" placeholder="FSH-ILS" />
+      <input appInput id="ig-code" class="w-full mono" maxlength="30" [(ngModel)]="form.ingredientCode" [disabled]="form.id > 0" placeholder="FSH-ILS" />
     </div>
     <div>
       <label for="ig-unit">Unit *</label>
-      <p-select inputId="ig-unit" [options]="unitOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.unit" [disabled]="form.id > 0" styleClass="w-full" appendTo="body" />
+      <app-select inputId="ig-unit" [options]="unitOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.unit" [disabled]="form.id > 0" class="w-full" />
     </div>
     <div>
       <label for="ig-cost">Starting cost / {{ unitShort(form.unit) }}</label>
-      <p-inputnumber inputId="ig-cost" [(ngModel)]="form.unitCost" mode="currency" currency="BDT" locale="en-IN" [min]="0" [disabled]="form.id > 0" styleClass="w-full" inputStyleClass="w-full" />
+      <app-number inputId="ig-cost" [(ngModel)]="form.unitCost" mode="currency" [min]="0" [disabled]="form.id > 0" class="w-full" />
     </div>
   </div>
   @if (form.id) { <small class="muted">Code and unit are fixed. Cost changes automatically when goods are received on a purchase order.</small> }
@@ -92,37 +92,54 @@
   <div class="row2">
     <div>
       <label for="ig-cat">Category</label>
-      <p-autocomplete inputId="ig-cat" [(ngModel)]="form.category" [suggestions]="categoryMatches" (completeMethod)="filterCategories($event.query)" [dropdown]="true"
-        styleClass="w-full" inputStyleClass="w-full" appendTo="body" placeholder="Meat, Fish, Spice…" />
+      <input appInput id="ig-cat" class="w-full" [(ngModel)]="form.category" [matAutocomplete]="catAuto" placeholder="Meat, Fish, Spice…"
+        (input)="filterCategories(form.category ?? '')" (focus)="filterCategories(form.category ?? '')" />
+      <mat-autocomplete #catAuto>
+        @for (c of categoryMatches; track c) { <mat-option [value]="c">{{ c }}</mat-option> }
+      </mat-autocomplete>
     </div>
     <div>
       <label for="ig-re">Low-stock alert below ({{ unitShort(form.unit) }})</label>
-      <p-inputnumber inputId="ig-re" [(ngModel)]="form.reorderLevel" [min]="0" [maxFractionDigits]="3" styleClass="w-full" inputStyleClass="w-full" placeholder="0 = no alert" />
+      <app-number inputId="ig-re" [(ngModel)]="form.reorderLevel" [min]="0" [maxFractionDigits]="3" class="w-full" placeholder="0 = no alert" />
     </div>
   </div>
 
   <label for="ig-all">Allergens</label>
-  <p-autocomplete inputId="ig-all" [(ngModel)]="form.allergens" [multiple]="true" [suggestions]="allergenMatches" (completeMethod)="filterAllergens($event.query)"
-    [typeahead]="true" styleClass="w-full" appendTo="body" placeholder="Type or pick: peanut, milk…" />
+  <div class="allergens app-input">
+    <mat-chip-grid #allergenGrid aria-label="Allergens">
+      @for (a of form.allergens; track a) {
+        <mat-chip-row (removed)="removeAllergen(a)">
+          {{ a }}
+          <button matChipRemove type="button" [attr.aria-label]="'Remove ' + a"><i class="mi mi-close"></i></button>
+        </mat-chip-row>
+      }
+      <input id="ig-all" #allergenInput placeholder="Type or pick: peanut, milk…" [matChipInputFor]="allergenGrid"
+        [matAutocomplete]="allergenAuto" (matChipInputTokenEnd)="addAllergen($event.value); $event.chipInput.clear()"
+        (input)="filterAllergens(allergenInput.value)" (focus)="filterAllergens(allergenInput.value)" />
+    </mat-chip-grid>
+  </div>
+  <mat-autocomplete #allergenAuto (optionSelected)="addAllergen($event.option.value); allergenInput.value = ''">
+    @for (a of allergenMatches; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+  </mat-autocomplete>
   <small class="muted">Used to warn staff about dishes that contain this ingredient.</small>
 
   <label for="ig-sup">Usual supplier</label>
   @if (suppliers()?.length) {
-    <p-select inputId="ig-sup" [options]="suppliers()!" optionLabel="name" optionValue="supplierId" [(ngModel)]="form.supplierId" [showClear]="true" [filter]="true"
-      placeholder="None" styleClass="w-full" appendTo="body" />
+    <app-select inputId="ig-sup" [options]="suppliers()!" optionLabel="name" optionValue="supplierId" [(ngModel)]="form.supplierId" [showClear]="true" [filter]="true"
+      placeholder="None" class="w-full" />
   } @else {
     <p class="muted small">Supplier list needs the purchasing permission. The current supplier is kept.</p>
   }
 
   @if (form.id) {
     <div class="switch-row">
-      <p-toggleswitch [(ngModel)]="form.isActive" inputId="ig-act" />
-      <label for="ig-act">Active (inactive ingredients are hidden from stock)</label>
+      <mat-slide-toggle [(ngModel)]="form.isActive" id="ig-act" />
+      <label for="ig-act-button">Active (inactive ingredients are hidden from stock)</label>
     </div>
   }
   <ng-template #footer>
     @if (formError(); as e) { <small class="muted foot-hint">{{ e }}</small> }
-    <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="open.set(false)" />
-    <p-button [label]="form.id ? 'Save' : 'Add ingredient'" icon="pi pi-check" [disabled]="!!formError()" [loading]="busy()" (onClick)="save()" />
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="open.set(false)" />
+    <app-button [label]="form.id ? 'Save' : 'Add ingredient'" icon="mi mi-check" [disabled]="!!formError()" [loading]="busy()" (clicked)="save()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

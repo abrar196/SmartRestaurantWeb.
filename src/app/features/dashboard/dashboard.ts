@@ -1,7 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { SkeletonModule } from 'primeng/skeleton';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, catchError, forkJoin, map, of, tap } from 'rxjs';
 import { Alert, Floor, GuestSession, KitchenTicket, PaymentMethod, SalesReport } from '../../core/api/api.models';
 import { OpsApiService } from '../../core/api/ops-api.service';
@@ -15,6 +13,8 @@ import { CountUp } from '../../shared/components/count-up';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
+import { AppSkeleton } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
 const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   Cash: 'Cash',
@@ -43,7 +43,7 @@ const PAYMENT_COLOR: Record<PaymentMethod, string> = {
 /** Live management dashboard. Each widget appears only if the user's role may load its data. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, SkeletonModule, TooltipModule, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
+  imports: [RouterLink, AppSkeleton, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })

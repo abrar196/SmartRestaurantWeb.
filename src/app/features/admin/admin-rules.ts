@@ -3,34 +3,34 @@ import { addDays } from '../../core/time/business-time';
 
 // ---------- Permissions ----------
 const AREA: Record<string, { label: string; icon: string }> = {
-  order: { label: 'Orders', icon: 'pi pi-shopping-cart' },
-  kitchen: { label: 'Kitchen', icon: 'pi pi-bolt' },
-  bill: { label: 'Bills', icon: 'pi pi-receipt' },
-  payment: { label: 'Payments', icon: 'pi pi-wallet' },
-  servicecharge: { label: 'Bills', icon: 'pi pi-receipt' },
-  offers: { label: 'Bills', icon: 'pi pi-receipt' },
-  floor: { label: 'Floor & tables', icon: 'pi pi-th-large' },
-  table: { label: 'Floor & tables', icon: 'pi pi-th-large' },
-  session: { label: 'Floor & tables', icon: 'pi pi-th-large' },
-  reservation: { label: 'Guests', icon: 'pi pi-users' },
-  customer: { label: 'Guests', icon: 'pi pi-users' },
-  feedback: { label: 'Guests', icon: 'pi pi-users' },
-  menu: { label: 'Menu & recipes', icon: 'pi pi-book' },
-  recipe: { label: 'Menu & recipes', icon: 'pi pi-book' },
-  ingredient: { label: 'Stock & purchasing', icon: 'pi pi-box' },
-  stock: { label: 'Stock & purchasing', icon: 'pi pi-box' },
-  waste: { label: 'Stock & purchasing', icon: 'pi pi-box' },
-  purchasing: { label: 'Stock & purchasing', icon: 'pi pi-box' },
-  cash: { label: 'Money & reports', icon: 'pi pi-chart-line' },
-  expense: { label: 'Money & reports', icon: 'pi pi-chart-line' },
-  report: { label: 'Money & reports', icon: 'pi pi-chart-line' },
-  employee: { label: 'Administration', icon: 'pi pi-shield' },
-  role: { label: 'Administration', icon: 'pi pi-shield' },
-  audit: { label: 'Administration', icon: 'pi pi-shield' },
-  settings: { label: 'Administration', icon: 'pi pi-shield' },
-  outlet: { label: 'Administration', icon: 'pi pi-shield' },
-  compliance: { label: 'Administration', icon: 'pi pi-shield' },
-  alerts: { label: 'Administration', icon: 'pi pi-shield' },
+  order: { label: 'Orders', icon: 'mi mi-shopping_cart' },
+  kitchen: { label: 'Kitchen', icon: 'mi mi-bolt' },
+  bill: { label: 'Bills', icon: 'mi mi-receipt_long' },
+  payment: { label: 'Payments', icon: 'mi mi-account_balance_wallet' },
+  servicecharge: { label: 'Bills', icon: 'mi mi-receipt_long' },
+  offers: { label: 'Bills', icon: 'mi mi-receipt_long' },
+  floor: { label: 'Floor & tables', icon: 'mi mi-grid_view' },
+  table: { label: 'Floor & tables', icon: 'mi mi-grid_view' },
+  session: { label: 'Floor & tables', icon: 'mi mi-grid_view' },
+  reservation: { label: 'Guests', icon: 'mi mi-group' },
+  customer: { label: 'Guests', icon: 'mi mi-group' },
+  feedback: { label: 'Guests', icon: 'mi mi-group' },
+  menu: { label: 'Menu & recipes', icon: 'mi mi-menu_book' },
+  recipe: { label: 'Menu & recipes', icon: 'mi mi-menu_book' },
+  ingredient: { label: 'Stock & purchasing', icon: 'mi mi-inventory_2' },
+  stock: { label: 'Stock & purchasing', icon: 'mi mi-inventory_2' },
+  waste: { label: 'Stock & purchasing', icon: 'mi mi-inventory_2' },
+  purchasing: { label: 'Stock & purchasing', icon: 'mi mi-inventory_2' },
+  cash: { label: 'Money & reports', icon: 'mi mi-show_chart' },
+  expense: { label: 'Money & reports', icon: 'mi mi-show_chart' },
+  report: { label: 'Money & reports', icon: 'mi mi-show_chart' },
+  employee: { label: 'Administration', icon: 'mi mi-shield' },
+  role: { label: 'Administration', icon: 'mi mi-shield' },
+  audit: { label: 'Administration', icon: 'mi mi-shield' },
+  settings: { label: 'Administration', icon: 'mi mi-shield' },
+  outlet: { label: 'Administration', icon: 'mi mi-shield' },
+  compliance: { label: 'Administration', icon: 'mi mi-shield' },
+  alerts: { label: 'Administration', icon: 'mi mi-shield' },
 };
 
 /** Permissions a role screen can never grant (the API refuses them). */
@@ -52,7 +52,7 @@ export function groupPermissions(all: PermissionInfo[]): PermissionGroup[] {
   const order = [...new Set(Object.values(AREA).map((a) => a.label)), 'Other'];
   const groups = new Map<string, PermissionGroup>();
   for (const p of [...all].sort((a, b) => a.code.localeCompare(b.code))) {
-    const area = AREA[p.code.split('.')[0]] ?? { label: 'Other', icon: 'pi pi-ellipsis-h' };
+    const area = AREA[p.code.split('.')[0]] ?? { label: 'Other', icon: 'mi mi-more_horiz' };
     const g = groups.get(area.label) ?? { label: area.label, icon: area.icon, items: [] };
     g.items.push(p);
     groups.set(area.label, g);

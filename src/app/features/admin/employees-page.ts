@@ -1,14 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { catchError, finalize, forkJoin, of } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { Employee, Role } from '../../core/api/api.models';
@@ -18,6 +9,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { BD_MOBILE } from '../../core/time/business-time';
 import { isSuperAdmin, usesTwoStep } from './admin-rules';
+import { AppButton, AppDialog, AppInput, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 
 type Status = 'active' | 'left' | 'all';
 
@@ -47,13 +40,13 @@ export function generatePassword(length = 12): string {
 /** Staff list: add people, change role, mark as left, reset two-step verification. */
 @Component({
   selector: 'app-employees-page',
-  imports: [FormsModule, ButtonModule, DialogModule, IconFieldModule, InputIconModule, InputTextModule, SelectModule, ToggleSwitchModule, TooltipModule],
+  imports: [FormsModule, AppButton, AppDialog, AppInput, AppSelect, MatSlideToggle],
   templateUrl: './employees-page.html',
   styleUrls: ['./admin-shared.scss', './employees-page.scss'],
 })
 export class EmployeesPage {
   private readonly api = inject(AdminApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
 
   readonly all = signal<Employee[]>([]);

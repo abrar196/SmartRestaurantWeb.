@@ -17,50 +17,50 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'General',
-    items: [{ label: 'Dashboard', icon: 'pi pi-home', route: '/dashboard', permissions: [] }],
+    items: [{ label: 'Dashboard', icon: 'mi mi-home', route: '/dashboard', permissions: [] }],
   },
   {
     label: 'Front of house',
     items: [
-      { label: 'Orders / POS', icon: 'pi pi-shopping-cart', route: '/orders', permissions: [Permission.OrderCreate] },
-      { label: 'Floor & tables', icon: 'pi pi-th-large', route: '/floor', permissions: [Permission.FloorManage, Permission.TableChangeStatus, Permission.SessionManage] },
-      { label: 'Reservations', icon: 'pi pi-calendar', route: '/reservations', permissions: [Permission.ReservationManage] },
-      { label: 'Customers', icon: 'pi pi-users', route: '/customers', permissions: [Permission.CustomerManage] },
+      { label: 'Orders / POS', icon: 'mi mi-shopping_cart', route: '/orders', permissions: [Permission.OrderCreate] },
+      { label: 'Floor & tables', icon: 'mi mi-grid_view', route: '/floor', permissions: [Permission.FloorManage, Permission.TableChangeStatus, Permission.SessionManage] },
+      { label: 'Reservations', icon: 'mi mi-calendar_month', route: '/reservations', permissions: [Permission.ReservationManage] },
+      { label: 'Customers', icon: 'mi mi-group', route: '/customers', permissions: [Permission.CustomerManage] },
     ],
   },
   {
     label: 'Kitchen',
     items: [
-      { label: 'Kitchen display', icon: 'pi pi-bolt', route: '/kitchen', permissions: [Permission.KitchenWork, Permission.KitchenManage] },
-      { label: 'Menu', icon: 'pi pi-book', route: '/menu', permissions: [Permission.MenuManage] },
-      { label: 'Recipes', icon: 'pi pi-list', route: '/recipes', permissions: [Permission.RecipeManage, Permission.RecipeApprove] },
+      { label: 'Kitchen display', icon: 'mi mi-bolt', route: '/kitchen', permissions: [Permission.KitchenWork, Permission.KitchenManage] },
+      { label: 'Menu', icon: 'mi mi-menu_book', route: '/menu', permissions: [Permission.MenuManage] },
+      { label: 'Recipes', icon: 'mi mi-list', route: '/recipes', permissions: [Permission.RecipeManage, Permission.RecipeApprove] },
     ],
   },
   {
     label: 'Billing',
     items: [
-      { label: 'Bills & payments', icon: 'pi pi-receipt', route: '/bills', permissions: [Permission.BillCreate, Permission.PaymentTake] },
-      { label: 'Cash close', icon: 'pi pi-wallet', route: '/cash-close', permissions: [Permission.CashClose, Permission.CashCloseView] },
-      { label: 'Expenses', icon: 'pi pi-money-bill', route: '/expenses', permissions: [Permission.ExpenseManage] },
+      { label: 'Bills & payments', icon: 'mi mi-receipt_long', route: '/bills', permissions: [Permission.BillCreate, Permission.PaymentTake] },
+      { label: 'Cash close', icon: 'mi mi-account_balance_wallet', route: '/cash-close', permissions: [Permission.CashClose, Permission.CashCloseView] },
+      { label: 'Expenses', icon: 'mi mi-payments', route: '/expenses', permissions: [Permission.ExpenseManage] },
     ],
   },
   {
     label: 'Inventory',
     items: [
-      { label: 'Stock', icon: 'pi pi-box', route: '/stock', permissions: [Permission.StockView, Permission.StockAdjust] },
-      { label: 'Ingredients', icon: 'pi pi-tags', route: '/ingredients', permissions: [Permission.IngredientManage] },
-      { label: 'Purchasing', icon: 'pi pi-truck', route: '/purchasing', permissions: [Permission.PurchasingManage] },
-      { label: 'Waste', icon: 'pi pi-trash', route: '/waste', permissions: [Permission.WasteRecord] },
+      { label: 'Stock', icon: 'mi mi-inventory_2', route: '/stock', permissions: [Permission.StockView, Permission.StockAdjust] },
+      { label: 'Ingredients', icon: 'mi mi-sell', route: '/ingredients', permissions: [Permission.IngredientManage] },
+      { label: 'Purchasing', icon: 'mi mi-local_shipping', route: '/purchasing', permissions: [Permission.PurchasingManage] },
+      { label: 'Waste', icon: 'mi mi-delete', route: '/waste', permissions: [Permission.WasteRecord] },
     ],
   },
   {
     label: 'Management',
     items: [
-      { label: 'Reports', icon: 'pi pi-chart-bar', route: '/reports', permissions: [Permission.ReportView] },
-      { label: 'Employees', icon: 'pi pi-id-card', route: '/employees', permissions: [Permission.EmployeeManage] },
-      { label: 'Roles', icon: 'pi pi-shield', route: '/roles', permissions: [Permission.RoleManage] },
-      { label: 'Audit log', icon: 'pi pi-history', route: '/audit', permissions: [Permission.AuditView] },
-      { label: 'Settings', icon: 'pi pi-cog', route: '/settings', permissions: [Permission.SettingsManage, Permission.OutletManage] },
+      { label: 'Reports', icon: 'mi mi-bar_chart', route: '/reports', permissions: [Permission.ReportView] },
+      { label: 'Employees', icon: 'mi mi-badge', route: '/employees', permissions: [Permission.EmployeeManage] },
+      { label: 'Roles', icon: 'mi mi-shield', route: '/roles', permissions: [Permission.RoleManage] },
+      { label: 'Audit log', icon: 'mi mi-history', route: '/audit', permissions: [Permission.AuditView] },
+      { label: 'Settings', icon: 'mi mi-settings', route: '/settings', permissions: [Permission.SettingsManage, Permission.OutletManage] },
     ],
   },
 ];

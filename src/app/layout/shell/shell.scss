@@ -213,7 +213,7 @@ nav {
   padding: 0 1.25rem 0 0.75rem;
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--p-surface-200);
+  border-bottom: 1px solid var(--app-surface-200);
   z-index: 10;
 }
 
@@ -234,11 +234,11 @@ nav {
   padding: 0.35rem 0.8rem;
   margin-right: 0.25rem;
   border-radius: 10px;
-  background: var(--p-surface-100);
+  background: var(--app-surface-100);
   line-height: 1.15;
 
   i {
-    color: var(--p-primary-color);
+    color: var(--app-primary-color);
   }
 
   strong {
@@ -247,7 +247,7 @@ nav {
   }
 
   small {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     font-size: 0.72rem;
   }
 }
@@ -296,11 +296,11 @@ nav {
   }
 
   small {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   &.unread {
-    background: var(--p-surface-50);
+    background: var(--app-surface-50);
 
     p {
       font-weight: 600;
@@ -308,8 +308,8 @@ nav {
   }
 
   &.sev-Critical i { color: var(--app-accent); }
-  &.sev-Warning i { color: var(--p-orange-500); }
-  &.sev-Info i { color: var(--p-blue-500); }
+  &.sev-Warning i { color: var(--app-orange-500); }
+  &.sev-Info i { color: var(--app-blue-500); }
 }
 
 /* ---------- Small screens ---------- */

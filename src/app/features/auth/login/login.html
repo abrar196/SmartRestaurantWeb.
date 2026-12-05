@@ -1,30 +1,29 @@
 <main class="auth-page">
-  <p-card styleClass="auth-card">
-    <ng-template #title><div class="brand-title"><span class="logo"><i class="pi pi-shop"></i></span>Smart Restaurant</div></ng-template>
-    <ng-template #subtitle>{{ needCode() ? 'Two-step verification' : 'Sign in to continue' }}</ng-template>
+  <mat-card class="auth-card">
+    <mat-card-title><div class="brand-title"><span class="logo"><i class="mi mi-storefront"></i></span>Smart Restaurant</div></mat-card-title>
+    <mat-card-subtitle>{{ needCode() ? 'Two-step verification' : 'Sign in to continue' }}</mat-card-subtitle>
 
     @if (sessionExpired && !error()) {
-      <p-message severity="info" styleClass="mb-3">Your session ended. Please sign in again.</p-message>
+      <app-message severity="info" class="mb-3">Your session ended. Please sign in again.</app-message>
     }
     @if (error()) {
-      <p-message severity="error" styleClass="mb-3">{{ error() }}</p-message>
+      <app-message severity="error" class="mb-3">{{ error() }}</app-message>
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
       @if (!needCode()) {
         <label for="userName">Employee code or email</label>
-        <input pInputText id="userName" formControlName="userName" autocomplete="username" autofocus />
+        <input appInput id="userName" formControlName="userName" autocomplete="username" autofocus />
 
         <label for="password">Password</label>
-        <p-password inputId="password" formControlName="password" [feedback]="false" [toggleMask]="true"
-          autocomplete="current-password" styleClass="w-full" inputStyleClass="w-full" />
+        <app-password inputId="password" formControlName="password" autocomplete="current-password" />
       } @else {
         @if (!useRecoveryCode()) {
           <label for="mfaCode">Enter the 6-digit code from your authenticator app</label>
-          <p-inputotp formControlName="mfaCode" [length]="6" [integerOnly]="true" />
+          <input appInput id="mfaCode" class="otp" formControlName="mfaCode" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" />
         } @else {
           <label for="mfaCode">Recovery code</label>
-          <input pInputText id="mfaCode" formControlName="mfaCode" autocomplete="one-time-code" />
+          <input appInput id="mfaCode" formControlName="mfaCode" autocomplete="one-time-code" />
         }
         <div class="links">
           <button type="button" class="link" (click)="toggleRecovery()">
@@ -34,8 +33,8 @@
         </div>
       }
 
-      <p-button type="submit" [label]="needCode() ? 'Verify' : 'Sign in'" icon="pi pi-arrow-right" iconPos="right" [loading]="loading()" styleClass="w-full" size="large" />
+      <app-button type="submit" [label]="needCode() ? 'Verify' : 'Sign in'" icon="mi mi-arrow_forward" iconPos="right" [loading]="loading()" styleClass="w-full" size="large" />
     </form>
     <p class="foot">Dhaka · ৳ BDT · Staff sign-in only</p>
-  </p-card>
+  </mat-card>
 </main>

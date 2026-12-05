@@ -49,11 +49,11 @@ dl {
     display: flex;
     justify-content: space-between;
     padding: 0.4rem 0;
-    border-bottom: 1px dashed var(--p-surface-200);
+    border-bottom: 1px dashed var(--app-surface-200);
   }
 
   dt {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   dd {
@@ -81,7 +81,7 @@ dl {
 .ln {
   padding: 0.6rem 0.75rem;
   border-radius: 10px;
-  background: var(--p-surface-50);
+  background: var(--app-surface-50);
 
   .ln-top {
     display: flex;
@@ -89,7 +89,7 @@ dl {
   }
 
   small {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     font-size: 0.78rem;
   }
 }
@@ -104,7 +104,7 @@ dl {
     flex: 1;
     height: 6px;
     border-radius: 99px;
-    background: var(--p-surface-200);
+    background: var(--app-surface-200);
     overflow: hidden;
 
     span {
@@ -139,14 +139,14 @@ dl {
   font-size: 0.86rem;
 
   a {
-    color: var(--p-primary-700);
+    color: var(--app-primary-700);
     text-decoration: none;
   }
 
   i {
     width: 1rem;
     font-size: 0.75rem;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 }
 
@@ -171,12 +171,12 @@ dl {
     flex-direction: column;
     padding: 0.5rem;
     border-radius: 8px;
-    background: var(--p-surface-50);
+    background: var(--app-surface-50);
   }
 
   span {
     font-size: 0.68rem;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   b {
@@ -202,7 +202,7 @@ dl {
     align-items: center;
     gap: 0.6rem;
     padding: 0.55rem 0;
-    border-bottom: 1px dashed var(--p-surface-200);
+    border-bottom: 1px dashed var(--app-surface-200);
 
     > div:first-of-type {
       flex: 1;
@@ -212,7 +212,7 @@ dl {
     small {
       display: block;
       font-size: 0.75rem;
-      color: var(--p-text-muted-color);
+      color: var(--app-text-muted-color);
     }
 
     .ico {
@@ -242,7 +242,7 @@ dl {
     }
 
     &.none {
-      color: var(--p-text-muted-color);
+      color: var(--app-text-muted-color);
     }
   }
 }

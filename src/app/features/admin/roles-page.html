@@ -3,14 +3,14 @@
     <h1>Roles &amp; permissions</h1>
     <p>What each role may do. The API checks these on every request.</p>
   </div>
-  <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (onClick)="load()" />
+  <app-button icon="mi mi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (clicked)="load()" />
 </div>
 
 <div class="layout">
   <nav class="role-list card" aria-label="Roles">
     @for (r of roles(); track r.roleId) {
       <button type="button" [class.active]="r.roleId === selectedId()" (click)="select(r)">
-        <i [class]="r.name.toLowerCase() === 'superadmin' ? 'pi pi-lock' : 'pi pi-shield'"></i>
+        <i [class]="r.name.toLowerCase() === 'superadmin' ? 'mi mi-lock' : 'mi mi-shield'"></i>
         <span class="nm"><strong>{{ r.name }}</strong> @if (r.description) { <small>{{ r.description }}</small> }</span>
         <span class="n">{{ count(r) }}</span>
       </button>
@@ -30,9 +30,9 @@
       </div>
 
       @if (readOnly()) {
-        <div class="note"><i class="pi pi-lock"></i><span>SuperAdmin always has every permission and cannot be changed.</span></div>
+        <div class="note"><i class="mi mi-lock"></i><span>SuperAdmin always has every permission and cannot be changed.</span></div>
       } @else if (isMyRole()) {
-        <div class="note warn"><i class="pi pi-exclamation-triangle"></i><span>This is your own role. Removing a permission takes it from you too.</span></div>
+        <div class="note warn"><i class="mi mi-warning"></i><span>This is your own role. Removing a permission takes it from you too.</span></div>
       }
 
       <div class="groups">
@@ -46,11 +46,11 @@
             </div>
             @for (p of g.items; track p.permissionId) {
               <label class="perm" [class.on]="has(p.permissionId)" [class.locked]="readOnly() || reserved(p)">
-                <p-checkbox [binary]="true" [ngModel]="readOnly() || has(p.permissionId)" (ngModelChange)="toggle(p, $event)" [disabled]="readOnly() || reserved(p)" />
+                <mat-checkbox [ngModel]="readOnly() || has(p.permissionId)" (ngModelChange)="toggle(p, $event)" [disabled]="readOnly() || reserved(p)" />
                 <span class="txt">
                   <span class="t">{{ label(p.code) }}
-                    @if (sensitive(p)) { <i class="pi pi-exclamation-circle sens" pTooltip="Sensitive: money, staff or settings"></i> }
-                    @if (reserved(p)) { <i class="pi pi-lock sens" pTooltip="Only the SuperAdmin role can have this"></i> }
+                    @if (sensitive(p)) { <i class="mi mi-error sens" matTooltip="Sensitive: money, staff or settings"></i> }
+                    @if (reserved(p)) { <i class="mi mi-lock sens" matTooltip="Only the SuperAdmin role can have this"></i> }
                   </span>
                   <small>{{ p.description || p.code }}</small>
                 </span>
@@ -70,8 +70,8 @@
             <small class="muted">{{ changeSummary() }}</small>
           </span>
           <span class="acts">
-            <p-button label="Discard" [text]="true" severity="secondary" (onClick)="discard()" />
-            <p-button label="Save changes" icon="pi pi-check" [loading]="saving()" (onClick)="save()" />
+            <app-button label="Discard" [text]="true" severity="secondary" (clicked)="discard()" />
+            <app-button label="Save changes" icon="mi mi-check" [loading]="saving()" (clicked)="save()" />
           </span>
         </div>
       }

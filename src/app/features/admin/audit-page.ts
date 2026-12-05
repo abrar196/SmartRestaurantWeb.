@@ -1,9 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, catchError, finalize, of, tap } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
 import { AuditEntry, AuditQuery, Employee } from '../../core/api/api.models';
@@ -18,6 +14,8 @@ import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { downloadCsv, toCsv } from '../reports/report-utils';
 import { AuditChange, actionTone, auditChanges } from './admin-rules';
+import { AppButton, AppSelect, ToastService } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
 type Range = 'today' | '7d' | '30d' | 'custom';
 const PAGE = 50;
@@ -25,13 +23,13 @@ const PAGE = 50;
 /** Who did what, newest first. Live: new entries appear at the top every 15 seconds. */
 @Component({
   selector: 'app-audit-page',
-  imports: [FormsModule, ButtonModule, SelectModule, TooltipModule, LiveIndicator, DhakaPipe],
+  imports: [FormsModule, AppButton, AppSelect, MatTooltip, LiveIndicator, DhakaPipe],
   templateUrl: './audit-page.html',
   styleUrls: ['./admin-shared.scss', './audit-page.scss'],
 })
 export class AuditPage {
   private readonly api = inject(AdminApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
   readonly clock = inject(ClockService);
 
@@ -198,10 +196,10 @@ export class AuditPage {
 
   icon(e: AuditEntry): string {
     switch (actionTone(e.action)) {
-      case 'danger': return 'pi pi-exclamation-triangle';
-      case 'money': return 'pi pi-wallet';
-      case 'security': return 'pi pi-shield';
-      default: return 'pi pi-pencil';
+      case 'danger': return 'mi mi-warning';
+      case 'money': return 'mi mi-account_balance_wallet';
+      case 'security': return 'mi mi-shield';
+      default: return 'mi mi-edit';
     }
   }
 

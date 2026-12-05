@@ -6,9 +6,9 @@
   <div class="head-actions">
     <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
     <div class="day-nav">
-      <p-button icon="pi pi-chevron-left" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Previous day" (onClick)="shiftDay(-1)" />
+      <app-button icon="mi mi-chevron_left" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Previous day" (clicked)="shiftDay(-1)" />
       <input type="date" class="date" [max]="clock.businessDate()" [ngModel]="day()" (ngModelChange)="$event && day.set($event)" aria-label="Business day" />
-      <p-button icon="pi pi-chevron-right" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Next day" [disabled]="isToday()" (onClick)="shiftDay(1)" />
+      <app-button icon="mi mi-chevron_right" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Next day" [disabled]="isToday()" (clicked)="shiftDay(1)" />
     </div>
   </div>
 </div>
@@ -17,13 +17,13 @@
   <!-- ===== Already closed: the record ===== -->
   <div class="closed card rise-in print-area">
     <div class="closed-head">
-      <div class="seal"><i class="pi pi-lock"></i></div>
+      <div class="seal"><i class="mi mi-lock"></i></div>
       <div>
         <h2>Day closed</h2>
         <p>{{ s.businessDate }} · closed by {{ s.closedByName }} at {{ s.closedAt | dhaka: 'h:mm a, d MMM' }}</p>
       </div>
       <span class="spacer"></span>
-      <p-button label="Print" icon="pi pi-print" severity="secondary" [outlined]="true" styleClass="no-print" (onClick)="print()" />
+      <app-button label="Print" icon="mi mi-print" severity="secondary" [outlined]="true" styleClass="no-print" (clicked)="print()" />
     </div>
     <div class="ledger">
       <div><span>Opening cash</span><b>{{ s.openingCash | taka }}</b></div>
@@ -37,8 +37,8 @@
       </div>
     </div>
     <div class="closed-foot">
-      <span><i class="pi pi-receipt"></i> {{ s.paidBillCount }} paid bills</span>
-      <span><i class="pi pi-credit-card"></i> Non-cash {{ s.nonCashSales | taka }}</span>
+      <span><i class="mi mi-receipt_long"></i> {{ s.paidBillCount }} paid bills</span>
+      <span><i class="mi mi-credit_card"></i> Non-cash {{ s.nonCashSales | taka }}</span>
     </div>
     @if (s.notes) { <p class="notes-out">“{{ s.notes }}”</p> }
   </div>
@@ -61,17 +61,16 @@
         <h3>Expected in the drawer</h3>
         <div class="flow">
           <div class="row">
-            <span><i class="pi pi-sign-in"></i> Opening cash</span>
-            <p-inputnumber [ngModel]="opening()" (ngModelChange)="openingOverride.set($event)" mode="currency" currency="BDT" locale="en-IN" [min]="0"
-              inputStyleClass="opening" pTooltip="Defaults to yesterday’s counted cash" />
+            <span><i class="mi mi-login"></i> Opening cash</span>
+            <app-number [ngModel]="opening()" (ngModelChange)="openingOverride.set($event)" mode="currency" [min]="0" class="opening" matTooltip="Defaults to yesterday’s counted cash" />
           </div>
           @if (openingOverride() !== null && openingOverride() !== p.suggestedOpeningCash) {
             <small class="muted reset">Changed from {{ p.suggestedOpeningCash | taka }} · <a (click)="openingOverride.set(null)">reset</a></small>
           }
-          <div class="row plus"><span><i class="pi pi-plus-circle"></i> Cash sales</span><b>{{ p.cashSales | taka }}</b></div>
-          <div class="row minus"><span><i class="pi pi-minus-circle"></i> Cash refunds</span><b>{{ p.cashRefunds | taka }}</b></div>
+          <div class="row plus"><span><i class="mi mi-add_circle"></i> Cash sales</span><b>{{ p.cashSales | taka }}</b></div>
+          <div class="row minus"><span><i class="mi mi-do_not_disturb_on"></i> Cash refunds</span><b>{{ p.cashRefunds | taka }}</b></div>
           <div class="row minus">
-            <span><i class="pi pi-minus-circle"></i> Expenses paid from till</span>
+            <span><i class="mi mi-do_not_disturb_on"></i> Expenses paid from till</span>
             <b><a routerLink="/expenses" class="link">{{ p.cashExpenses | taka }}</a></b>
           </div>
           <div class="row total"><span>Expected cash</span><b><app-count-up [value]="expected()" format="taka" /></b></div>
@@ -97,7 +96,7 @@
         <div class="counter-head">
           <h3>Count the drawer</h3>
           <div>
-            <p-button label="Clear" size="small" [text]="true" severity="secondary" (onClick)="clearCount()" />
+            <app-button label="Clear" size="small" [text]="true" severity="secondary" (clicked)="clearCount()" />
           </div>
         </div>
 
@@ -115,7 +114,7 @@
 
         <div class="or">
           <span>or type the total</span>
-          <p-inputnumber [ngModel]="manualTotal()" (ngModelChange)="manualTotal.set($event)" mode="currency" currency="BDT" locale="en-IN" [min]="0" placeholder="Total counted" />
+          <app-number [ngModel]="manualTotal()" (ngModelChange)="manualTotal.set($event)" mode="currency" [min]="0" placeholder="Total counted" />
         </div>
 
         <div class="result" [class]="'result v-' + (hasCounted() ? variance().kind : 'none')">
@@ -128,30 +127,30 @@
             @if (!hasCounted()) {
               <span>Not counted yet</span>
             } @else if (variance().kind === 'balanced') {
-              <span><i class="pi pi-check-circle"></i> Balanced</span>
+              <span><i class="mi mi-check_circle"></i> Balanced</span>
             } @else {
-              <span><i class="pi pi-exclamation-triangle"></i> {{ varianceText(variance().amount) }} {{ (variance().amount < 0 ? -variance().amount : variance().amount) | taka }}</span>
+              <span><i class="mi mi-warning"></i> {{ varianceText(variance().amount) }} {{ (variance().amount < 0 ? -variance().amount : variance().amount) | taka }}</span>
             }
           </div>
         </div>
 
         <label for="cn">Notes {{ hasCounted() && variance().kind !== 'balanced' ? '(required: explain the difference)' : '' }}</label>
-        <textarea pTextarea id="cn" rows="2" class="w-full" maxlength="500" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="e.g. ৳50 change given from personal cash"></textarea>
+        <textarea appInput id="cn" rows="2" class="w-full" maxlength="500" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="e.g. ৳50 change given from personal cash"></textarea>
 
         @if (blockers().length) {
           <ul class="blockers">
-            @for (b of blockers(); track b) { <li><i class="pi pi-circle"></i> {{ b }}</li> }
+            @for (b of blockers(); track b) { <li><i class="mi mi-circle"></i> {{ b }}</li> }
           </ul>
         }
-        <p-button label="Close the day" icon="pi pi-lock" styleClass="w-full close-btn" [disabled]="blockers().length > 0" (onClick)="askClose()" />
+        <app-button label="Close the day" icon="mi mi-lock" styleClass="w-full close-btn" [disabled]="blockers().length > 0" (clicked)="askClose()" />
       </section>
     </div>
   } @else {
-    <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading today’s numbers…</h3></div>
+    <div class="card empty"><i class="mi mi-spin mi-progress_activity"></i><h3>Loading today’s numbers…</h3></div>
   }
 } @else {
   <div class="card empty">
-    <i class="pi pi-lock"></i>
+    <i class="mi mi-lock"></i>
     <h3>{{ canView ? 'This day is not closed yet' : 'No access' }}</h3>
     <p>Closing the day needs the cash-close permission.</p>
   </div>
@@ -178,7 +177,7 @@
 }
 
 <!-- ===== Confirm ===== -->
-<p-dialog header="Close the day?" [modal]="true" [visible]="confirmOpen()" (visibleChange)="!$event && confirmOpen.set(false)" [style]="{ width: '420px' }">
+<app-dialog header="Close the day?" [visible]="confirmOpen()" (visibleChange)="!$event && confirmOpen.set(false)" width="420px">
   <p>This locks <b>{{ day() }}</b>. No more expenses can be added or voided for this day.</p>
   <div class="confirm-sum">
     <div><span>Expected</span><b>{{ expected() | taka }}</b></div>
@@ -186,7 +185,7 @@
     <div [class]="'v-' + variance().kind"><span>{{ varianceText(variance().amount) }}</span><b>{{ variance().amount | taka }}</b></div>
   </div>
   <ng-template #footer>
-    <p-button label="Back" severity="secondary" [text]="true" (onClick)="confirmOpen.set(false)" />
-    <p-button label="Close day" icon="pi pi-lock" [loading]="busy()" (onClick)="closeDay()" />
+    <app-button label="Back" severity="secondary" [text]="true" (clicked)="confirmOpen.set(false)" />
+    <app-button label="Close day" icon="mi mi-lock" [loading]="busy()" (clicked)="closeDay()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

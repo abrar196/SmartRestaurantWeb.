@@ -1,10 +1,10 @@
 <section class="panel">
   <div class="toolbar">
-    <p-iconfield class="search">
-      <p-inputicon styleClass="pi pi-search" />
-      <input pInputText type="search" placeholder="Search name or code" [ngModel]="search()" (ngModelChange)="search.set($event)"
+    <span class="app-iconfield search">
+      <i class="mi mi-search"></i>
+      <input appInput type="search" placeholder="Search name or code" [ngModel]="search()" (ngModelChange)="search.set($event)"
         class="w-full" />
-    </p-iconfield>
+    </span>
   </div>
 
   <div class="chips" role="tablist">
@@ -17,7 +17,7 @@
   </div>
 
   @if (!canAdd()) {
-    <p class="hint"><i class="pi pi-info-circle"></i> Pick a table or a takeaway on the left to start an order.</p>
+    <p class="hint"><i class="mi mi-info"></i> Pick a table or a takeaway on the left to start an order.</p>
   }
 
   <div class="item-grid">
