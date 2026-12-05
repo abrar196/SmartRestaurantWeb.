@@ -32,6 +32,7 @@
     <app-button icon="mi mi-menu" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Toggle menu" (clicked)="toggleSidebar()" />
     <h1 class="title">{{ pageTitle() }}</h1>
     <span class="spacer"></span>
+    <app-offline-indicator />
 
     <div class="clock" matTooltip="Dhaka time · business day starts 04:00" matTooltipPosition="below">
       <i class="mi mi-schedule"></i>

@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
+import { isNetworkFailure } from './network';
 
 // Endpoints that do not take a bearer token and must never trigger a refresh-and-retry.
 // '/guest/' is the public table QR page: never send a staff token from a guest's phone.
@@ -29,7 +30,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
       return auth.refresh().pipe(
         catchError((refreshErr) => {
-          auth.sessionExpired();
+          // A refresh that could not reach the server is not a rejected session: keep the user signed in (offline billing).
+          if (!isNetworkFailure(refreshErr)) auth.sessionExpired();
           return throwError(() => refreshErr);
         }),
         switchMap((token) => next(withToken(req, token))),

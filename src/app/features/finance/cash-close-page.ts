@@ -25,6 +25,7 @@ const METHOD_COLOR: Partial<Record<PaymentMethod, string>> = {
 const draftKey = (date: string) => `srm.cashcount.${date}`;
 
 /** Day-end cash close: live expected cash, note-by-note count, variance, close the day, history. */
+import { OfflineService } from '../../core/offline/offline.service';
 @Component({
   selector: 'app-cash-close-page',
   imports: [FormsModule, RouterLink, AppButton, AppDialog, AppNumber, AppInput, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
@@ -36,6 +37,7 @@ export class CashClosePage {
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
   readonly clock = inject(ClockService);
+  readonly offline = inject(OfflineService);
 
   readonly canClose = this.auth.hasPermission(Permission.CashClose);
   readonly canView = this.auth.hasPermission(Permission.CashCloseView);

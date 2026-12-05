@@ -4,7 +4,7 @@ import { Permission } from './core/auth/auth.models';
 import { NAV_GROUPS } from './layout/shell/nav-items';
 
 /** Menu routes that already have a real page; the rest get a placeholder. */
-const BUILT = ['/dashboard', '/orders', '/kitchen', '/bills', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/employees', '/roles', '/audit', '/settings'];
+const BUILT = ['/dashboard', '/orders', '/kitchen', '/bills', '/offline-sales', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/employees', '/roles', '/audit', '/settings'];
 
 // Every menu entry not built yet gets a placeholder page, protected by the same permissions as its menu item.
 // Replace each with a lazy-loaded feature route as the module is built.
@@ -58,6 +58,12 @@ export const routes: Routes = [
         canMatch: [permissionGuard],
         data: { permissions: [Permission.BillCreate, Permission.PaymentTake, Permission.BillDiscount, Permission.BillVoid, Permission.PaymentRefund] },
         loadComponent: () => import('./features/billing/billing').then((m) => m.Billing),
+      },
+      {
+        path: 'offline-sales',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.BillCreate, Permission.ReportView] },
+        loadComponent: () => import('./features/billing/offline-sales-page').then((m) => m.OfflineSalesPage),
       },
       {
         path: 'floor',

@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { isNetworkFailure } from '../http/network';
 import {
   CurrentUser,
   LoginRequest,
@@ -101,8 +102,9 @@ export class AuthService {
     }
     try {
       await firstValueFrom(this.refresh());
-    } catch {
-      this.clearLocal();
+    } catch (err) {
+      // No connection (offline billing): stay signed in on this device; the token is renewed when the server is back.
+      if (!isNetworkFailure(err)) this.clearLocal();
     }
   }
 

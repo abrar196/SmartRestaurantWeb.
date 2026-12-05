@@ -12,7 +12,7 @@ export interface PagedResult<T> {
 
 // ---------- Enums ----------
 export type OrderType = 'DineIn' | 'Takeaway' | 'Delivery' | 'RoomService';
-export type OrderSource = 'Waiter' | 'WalkIn' | 'Phone' | 'Facebook' | 'WhatsApp' | 'DeliveryApp' | 'Website' | 'QrTable';
+export type OrderSource = 'Waiter' | 'WalkIn' | 'Phone' | 'Facebook' | 'WhatsApp' | 'DeliveryApp' | 'Website' | 'QrTable' | 'OfflinePos';
 export type OrderStatus = 'Draft' | 'Submitted' | 'Preparing' | 'Ready' | 'Served' | 'Cancelled';
 export type OrderLineStatus = 'Pending' | 'Sent' | 'Preparing' | 'Ready' | 'Served' | 'Voided';
 export type SpiceLevel = 'NoSpice' | 'Mild' | 'Medium' | 'Hot' | 'ExtraHot';
@@ -248,7 +248,7 @@ export interface KitchenTicket {
 // ---------- Alerts (Core/AlertDtos.cs) ----------
 export type AlertType =
   | 'LowStock' | 'ExpiryNear' | 'ComplianceExpiry' | 'KitchenDelay' | 'OrderCancelled' | 'PaymentFailed' | 'Other'
-  | 'GuestOrder' | 'GuestRequest';
+  | 'GuestOrder' | 'GuestRequest' | 'OfflineSaleMismatch' | 'OfflineLateSale';
 export type AlertSeverity = 'Info' | 'Warning' | 'Critical';
 
 export interface Alert {
@@ -990,3 +990,60 @@ export interface TableQr {
   tableNumber: string;
   token: string;
 }
+
+// ---------- Offline POS (OfflineDtos.cs) ----------
+/** What the POS keeps on the device to sell while the server cannot be reached. */
+export interface OfflinePack {
+  outletId: number;
+  outletName: string;
+  outletAddress: string | null;
+  outletPhone: string | null;
+  generatedAt: string;
+  /** null = not configured: offline sales are refused (billing would refuse them too). */
+  vatRate: number | null;
+  serviceChargeRate: number | null;
+  applyServiceChargeToTakeaway: boolean;
+  roundBillToNearestTaka: boolean;
+  maxAgeHours: number;
+  menu: Menu;
+}
+
+export type OfflineSaleStatus = 'Processing' | 'Synced' | 'Cancelled';
+
+export interface OfflineSaleRequest {
+  clientSaleId: string;
+  deviceId: string;
+  provisionalNumber: string;
+  occurredAt: string;
+  orderType: 'Takeaway' | 'DineIn';
+  tableLabel: string | null;
+  cashierName: string | null;
+  note: string | null;
+  lines: { menuItemId: number; quantity: number; unitPrice: number; note: string | null }[];
+  deviceTotal: number;
+  cashReceived: number;
+  cancelled: boolean;
+}
+
+export interface OfflineSaleResponse {
+  offlineSaleId: number;
+  clientSaleId: string;
+  provisionalNumber: string;
+  status: OfflineSaleStatus;
+  occurredAt: string;
+  receivedAt: string;
+  syncedAt: string | null;
+  cashierName: string | null;
+  syncedByName: string | null;
+  orderType: OrderType;
+  tableLabel: string | null;
+  deviceTotal: number;
+  serverTotal: number | null;
+  cashReceived: number;
+  mismatch: boolean;
+  billId: number | null;
+  invoiceNumber: string | null;
+  orderNumber: string | null;
+  stockShortages: string[];
+}
+

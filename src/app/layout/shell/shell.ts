@@ -19,9 +19,10 @@ import { MatTooltip } from '@angular/material/tooltip';
 
 const SIDEBAR_KEY = 'srm.sidebar';
 
+import { OfflineIndicator } from '../../core/offline/offline-indicator';
 @Component({
   selector: 'app-shell',
-  imports: [DhakaPipe, RouterOutlet, RouterLink, RouterLinkActive, AppButton, MatTooltip, MatBadge, MatMenu, MatMenuItem, MatMenuTrigger],
+  imports: [OfflineIndicator, DhakaPipe, RouterOutlet, RouterLink, RouterLinkActive, AppButton, MatTooltip, MatBadge, MatMenu, MatMenuItem, MatMenuTrigger],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })

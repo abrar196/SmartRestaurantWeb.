@@ -1,0 +1,96 @@
+<app-message severity="warn" class="banner">
+  <span><b>Offline.</b> The server cannot be reached. You can still sell <b>takeaway or walk-in</b> orders for <b>cash</b>.
+    Each sale prints a kitchen slip and a provisional receipt and is sent to the server automatically when it is back.
+    Tables opened earlier, discounts and card or bKash payments need the connection.</span>
+</app-message>
+
+@if (offline.blockedReason(); as reason) {
+  <app-message severity="error">Offline sales are not available on this device: {{ reason }}</app-message>
+} @else {
+  <div class="grid">
+    <!-- ===== Menu (saved on this device) ===== -->
+    <section class="card">
+      <div class="menu-head">
+        <span class="app-iconfield search">
+          <i class="mi mi-search"></i>
+          <input appInput type="search" placeholder="Search name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" class="w-full" />
+        </span>
+        <small class="muted">Menu saved {{ offline.pack()!.generatedAt | date: 'dd MMM, h:mm a' }}</small>
+      </div>
+      <div class="chips">
+        <button type="button" class="chip" [class.active]="categoryId() === null" (click)="categoryId.set(null)">All</button>
+        @for (c of categories(); track c.menuCategoryId) {
+          <button type="button" class="chip" [class.active]="categoryId() === c.menuCategoryId" (click)="categoryId.set(c.menuCategoryId)">{{ c.name }}</button>
+        }
+      </div>
+      <div class="item-grid">
+        @for (item of items(); track item.menuItemId) {
+          <button type="button" class="item" [class.was-off]="!item.isOrderableNow" (click)="add(item)"
+            [title]="item.isOrderableNow ? '' : 'Was not available when the menu was saved: check with the kitchen'">
+            <span class="name">{{ item.name }}</span>
+            @if (item.nameBn) { <span class="bn">{{ item.nameBn }}</span> }
+            <span class="price">{{ item.price | taka }}</span>
+            @if (!item.isOrderableNow) { <span class="unavailable">Check with kitchen</span> }
+          </button>
+        } @empty {
+          <p class="muted">No items found.</p>
+        }
+      </div>
+    </section>
+
+    <!-- ===== Ticket ===== -->
+    <section class="card ticket">
+      <h2>New offline sale</h2>
+      <div class="type">
+        <button type="button" [class.on]="orderType() === 'Takeaway'" (click)="orderType.set('Takeaway')"><i class="mi mi-shopping_bag"></i> Takeaway</button>
+        <button type="button" [class.on]="orderType() === 'DineIn'" (click)="orderType.set('DineIn')"><i class="mi mi-storefront"></i> Walk-in dine-in</button>
+      </div>
+      @if (orderType() === 'DineIn') {
+        <input appInput class="w-full" maxlength="40" placeholder="Table (for the kitchen slip), e.g. T4" [ngModel]="tableLabel()" (ngModelChange)="tableLabel.set($event)" />
+      }
+
+      @for (l of cart(); track $index) {
+        <div class="line">
+          <div class="line-top">
+            <span class="ln">{{ l.item.name }}</span>
+            <span class="qty">
+              <button type="button" (click)="changeQty(l, -1)" aria-label="Less"><i class="mi mi-remove"></i></button>
+              <b>{{ l.quantity }}</b>
+              <button type="button" (click)="changeQty(l, 1)" aria-label="More"><i class="mi mi-add"></i></button>
+            </span>
+            <span class="lp">{{ l.quantity * l.item.price | taka }}</span>
+          </div>
+          <input appInput class="w-full note" maxlength="300" placeholder="Note for the kitchen" [ngModel]="l.note" (ngModelChange)="setNote(l, $event)" />
+        </div>
+      } @empty {
+        <p class="muted">Tap dishes on the left to add them.</p>
+      }
+
+      @if (totals(); as t) {
+        @if (cart().length) {
+          <input appInput class="w-full" maxlength="300" placeholder="Note for the whole order" [ngModel]="note()" (ngModelChange)="note.set($event)" />
+          <dl class="totals">
+            <div><dt>Subtotal</dt><dd>{{ t.subtotal | taka }}</dd></div>
+            @if (t.serviceCharge) { <div><dt>Service charge {{ t.serviceChargeRate }}%</dt><dd>{{ t.serviceCharge | taka }}</dd></div> }
+            <div><dt>VAT {{ t.vatRate }}%</dt><dd>{{ t.vat | taka }}</dd></div>
+            @if (t.rounding) { <div><dt>Rounding</dt><dd>{{ t.rounding | taka }}</dd></div> }
+            <div class="grand"><dt>Total</dt><dd>{{ t.total | taka }}</dd></div>
+          </dl>
+          <label for="cash">Cash received</label>
+          <div class="cash">
+            <input appInput id="cash" type="number" min="0" step="1" inputmode="decimal" class="w-full" [ngModel]="tendered()" (ngModelChange)="tendered.set($event === '' || $event === null ? null : +$event)" />
+            <app-button label="Exact" severity="secondary" [outlined]="true" (clicked)="exact()" />
+          </div>
+          @if (change() !== null) {
+            <p class="change" [class.short]="change()! < 0">{{ change()! < 0 ? 'Short by ' : 'Change ' }}{{ (change()! < 0 ? -change()! : change()!) | taka }}</p>
+          }
+        }
+      }
+      @if (error()) { <app-message severity="error">{{ error() }}</app-message> }
+      <app-button label="Complete sale & print" icon="mi mi-print" class="complete" [disabled]="!canComplete()" [loading]="busy()" (clicked)="complete()" />
+    </section>
+  </div>
+}
+
+<section class="card list"><app-offline-sales-list /></section>
+<app-offline-receipt [sale]="printing()" [pack]="offline.pack()" />

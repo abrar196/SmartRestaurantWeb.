@@ -1,0 +1,100 @@
+// Offline POS: menu | ticket, then this device's offline sales. Matches the online POS panels.
+:host { display: flex; flex-direction: column; gap: 1rem; }
+
+.card {
+  min-height: 0;
+  padding: 1rem 1.1rem;
+  background: var(--app-surface-0);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-card-shadow);
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.grid { display: grid; grid-template-columns: minmax(340px, 2fr) minmax(320px, 1.2fr); gap: 1rem; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+h2 { font-size: 1rem; font-weight: 700; margin: 0 0 0.75rem; }
+.muted { color: var(--app-text-muted-color); font-size: 0.85rem; }
+
+.menu-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; .search { flex: 1; } }
+
+.chips { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-bottom: 0.75rem; }
+.chip {
+  padding: 0.375rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--app-surface-300);
+  background: var(--app-surface-0);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  &.active { background: var(--app-primary-color); border-color: var(--app-primary-color); color: var(--app-primary-contrast-color); }
+}
+
+.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.5rem; }
+.item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.125rem;
+  min-height: 84px;
+  padding: 0.625rem;
+  text-align: left;
+  border-radius: 12px;
+  border: 1px solid var(--app-surface-200);
+  background: var(--app-surface-0);
+  cursor: pointer;
+  font: inherit;
+  &:hover { border-color: var(--app-primary-300); background: var(--app-primary-50); }
+  &.was-off { border-style: dashed; }
+  .name { font-weight: 600; }
+  .bn { font-size: 0.8rem; color: var(--app-text-muted-color); }
+  .price { margin-top: auto; font-weight: 600; color: var(--app-primary-700); }
+  .unavailable { font-size: 0.72rem; color: #9a3412; }
+}
+
+.ticket { display: flex; flex-direction: column; gap: 0.6rem; }
+
+.type {
+  display: flex;
+  gap: 0.4rem;
+  button {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.5rem;
+    border-radius: 10px;
+    border: 1px solid var(--app-surface-300);
+    background: var(--app-surface-0);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+    &.on { color: #fff; background: var(--app-primary-700); border-color: var(--app-primary-700); }
+  }
+}
+
+.line { padding: 0.4rem 0; border-bottom: 1px solid var(--app-surface-100); }
+.line-top { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.3rem; }
+.ln { flex: 1; font-weight: 600; }
+.lp { min-width: 4.5rem; text-align: right; font-weight: 600; }
+.qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--app-surface-300); background: var(--app-surface-0); cursor: pointer; }
+  b { min-width: 1.4rem; text-align: center; }
+}
+.note { font-size: 0.85rem; }
+
+.totals {
+  margin: 0.3rem 0 0;
+  div { display: flex; justify-content: space-between; padding: 0.15rem 0; font-size: 0.9rem; }
+  dt, dd { margin: 0; }
+  .grand { margin-top: 0.3rem; padding-top: 0.4rem; border-top: 1px dashed var(--app-surface-300); font-size: 1.1rem; font-weight: 700; }
+}
+
+label { font-size: 0.8rem; font-weight: 600; }
+.cash { display: flex; gap: 0.5rem; }
+.change { margin: 0; font-weight: 700; color: var(--app-primary-700); &.short { color: #b91c1c; } }
+.complete { margin-top: 0.4rem; }

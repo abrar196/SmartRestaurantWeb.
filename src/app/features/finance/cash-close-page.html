@@ -13,6 +13,12 @@
   </div>
 </div>
 
+@if (offline.waiting().length) {
+  <p class="no-print" style="display:flex;gap:.5rem;align-items:flex-start;margin:0 0 1rem;padding:.7rem .9rem;border-radius:10px;font-size:.9rem;color:#7c2d12;background:#ffedd5;border:1px solid #fdba74"><i class="mi mi-cloud_off"></i>
+    This device still has {{ offline.waiting().length }} offline sale(s) not sent to the server. Their cash is not in these numbers yet.
+    Close the day after they sync (they count on the day they arrive).</p>
+}
+
 @if (saved(); as s) {
   <!-- ===== Already closed: the record ===== -->
   <div class="closed card rise-in print-area">
