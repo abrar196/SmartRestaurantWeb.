@@ -4,7 +4,7 @@ import { Permission } from './core/auth/auth.models';
 import { NAV_GROUPS } from './layout/shell/nav-items';
 
 /** Menu routes that already have a real page; the rest get a placeholder. */
-const BUILT = ['/dashboard', '/orders', '/kitchen', '/bills', '/offline-sales', '/delivery-apps', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/outlets', '/employees', '/roles', '/audit', '/settings'];
+const BUILT = ['/dashboard', '/orders', '/kitchen', '/kitchen-stations', '/bills', '/offline-sales', '/delivery-apps', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/outlets', '/employees', '/roles', '/audit', '/settings'];
 
 // Every menu entry not built yet gets a placeholder page, protected by the same permissions as its menu item.
 // Replace each with a lazy-loaded feature route as the module is built.
@@ -52,6 +52,12 @@ export const routes: Routes = [
         canMatch: [permissionGuard],
         data: { permissions: [Permission.KitchenWork, Permission.KitchenManage] },
         loadComponent: () => import('./features/kitchen/kitchen-display').then((m) => m.KitchenDisplay),
+      },
+      {
+        path: 'kitchen-stations',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.KitchenManage] },
+        loadComponent: () => import('./features/kitchen/stations-page').then((m) => m.StationsPage),
       },
       {
         path: 'bills',
@@ -170,7 +176,7 @@ export const routes: Routes = [
       {
         path: 'settings',
         canMatch: [permissionGuard],
-        data: { permissions: [Permission.SettingsManage, Permission.OutletManage] },
+        data: { permissions: [Permission.SettingsManage, Permission.OutletManage, Permission.FeaturesManage] },
         loadComponent: () => import('./features/admin/settings-page').then((m) => m.SettingsPage),
       },
       { path: 'account', loadComponent: () => import('./features/admin/account-page').then((m) => m.AccountPage) },

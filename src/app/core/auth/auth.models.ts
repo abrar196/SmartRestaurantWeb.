@@ -84,6 +84,7 @@ export const Permission = {
   OutletManage: 'outlet.manage',
   OutletAdmin: 'outlet.admin',
   OutletAll: 'outlet.all',
+  FeaturesManage: 'features.manage',
   ComplianceManage: 'compliance.manage',
   EmployeeManage: 'employee.manage',
   RoleManage: 'role.manage',

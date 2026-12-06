@@ -2,19 +2,19 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, finalize, of } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
-import { Holiday, Outlet, Setting } from '../../core/api/api.models';
+import { Feature, Holiday, Outlet, Setting } from '../../core/api/api.models';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { ClockService } from '../../core/live/clock.service';
 import { addDays } from '../../core/time/business-time';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
-import { SETTINGS, SettingMeta, businessDayStartUtc, fromTimeInput, openHours, timeLabel, toTimeInput, validateSetting } from './admin-rules';
+import { FEATURE_KEYS, SETTINGS, SettingMeta, businessDayStartUtc, fromTimeInput, openHours, timeLabel, toTimeInput, validateSetting } from './admin-rules';
 import { AppButton, AppDialog, AppInput, AppNumber, ToastService } from '../../shared/ui';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatTooltip } from '@angular/material/tooltip';
 
-type Tab = 'outlet' | 'holidays' | 'rules';
+type Tab = 'outlet' | 'holidays' | 'rules' | 'features';
 
 interface SettingRow extends SettingMeta {
   current: Setting | null;
@@ -42,7 +42,15 @@ export class SettingsPage {
 
   readonly canOutlet = this.auth.hasPermission(Permission.OutletManage);
   readonly canSettings = this.auth.hasPermission(Permission.SettingsManage);
-  readonly tab = signal<Tab>(this.canSettings && !this.canOutlet ? 'rules' : 'outlet');
+  readonly canFeatures = this.auth.hasPermission(Permission.FeaturesManage);
+  readonly showFeatures = this.canFeatures || this.canSettings;
+  readonly tab = signal<Tab>(this.canOutlet ? 'outlet' : this.canSettings ? 'rules' : 'features');
+
+  // ----- Optional features -----
+  readonly features = signal<Feature[]>([]);
+  readonly featureBusy = signal<string | null>(null);
+  readonly availableFeatures = computed(() => this.features().filter((f) => f.status === 'Available'));
+  readonly plannedFeatures = computed(() => this.features().filter((f) => f.status === 'NotBuilt'));
 
   // ----- Outlet -----
   readonly outlet = signal<Outlet | null>(null);
@@ -70,7 +78,7 @@ export class SettingsPage {
     const byKey = new Map(this.settings().map((s) => [s.settingKey, s]));
     const known: SettingRow[] = SETTINGS.map((m) => ({ ...m, current: byKey.get(m.key) ?? null }));
     const other: SettingRow[] = this.settings()
-      .filter((s) => !SETTINGS.some((m) => m.key === s.settingKey))
+      .filter((s) => !SETTINGS.some((m) => m.key === s.settingKey) && !FEATURE_KEYS.includes(s.settingKey))
       .map((s) => ({ key: s.settingKey, label: s.settingKey, hint: '', kind: 'text', group: 'Guests & alerts', current: s }));
     const all = [...known, ...other];
     return (['Bill', 'Orders', 'Guests & alerts'] as const).map((g) => ({ group: g, rows: all.filter((r) => r.group === g) }));
@@ -82,6 +90,33 @@ export class SettingsPage {
     this.loadOutlet();
     this.loadHolidays();
     this.api.settings().pipe(catchError(() => of([] as Setting[]))).subscribe((s) => this.settings.set(s));
+    if (this.showFeatures) this.loadFeatures();
+  }
+
+  // ===== Optional features =====
+  loadFeatures(): void {
+    this.api.features().subscribe({
+      next: (list) => this.features.set(list),
+      error: (e) => this.toast.add({ severity: 'error', summary: 'Could not load features', detail: toApiError(e).message }),
+    });
+  }
+
+  setFeature(f: Feature, enabled: boolean): void {
+    if (!this.canFeatures || f.status !== 'Available' || this.featureBusy()) return;
+    this.featureBusy.set(f.key);
+    this.api
+      .setFeature(f.key, enabled)
+      .pipe(finalize(() => this.featureBusy.set(null)))
+      .subscribe({
+        next: (saved) => {
+          this.features.update((list) => list.map((x) => (x.key === saved.key ? saved : x)));
+          this.toast.add({ severity: 'success', summary: `${saved.name} ${saved.enabled ? 'switched on' : 'switched off'}`, life: 3000 });
+        },
+        error: (e) => {
+          this.features.update((list) => [...list]); // put the toggle back
+          this.toast.add({ severity: 'error', summary: 'Not changed', detail: toApiError(e).message, life: 6000 });
+        },
+      });
   }
 
   // ===== Outlet =====

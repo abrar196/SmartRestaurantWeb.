@@ -94,7 +94,8 @@ export class Shell {
 
   readonly pageTitle = computed(() => {
     const url = this.url().split('?')[0];
-    return NAV_GROUPS.flatMap((g) => g.items).find((i) => url.startsWith(i.route))?.label ?? '';
+    // Whole path segments only, so "/kitchen-stations" does not match "/kitchen".
+    return NAV_GROUPS.flatMap((g) => g.items).find((i) => url === i.route || url.startsWith(i.route + '/'))?.label ?? '';
   });
 
   // ----- Alerts bell -----

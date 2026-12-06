@@ -1,0 +1,67 @@
+<div class="page-head">
+  <div>
+    <h1>Kitchen stations</h1>
+    <p>{{ activeCount() }} working at {{ outletName() }} · orders go to the station set on each menu item</p>
+  </div>
+  <div class="head-actions">
+    <app-button icon="mi mi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (clicked)="load()" />
+    <app-button label="Add station" icon="mi mi-add" (clicked)="openNew()" />
+  </div>
+</div>
+
+<div class="stations">
+  @for (s of sorted(); track s.kitchenStationId) {
+    <article class="station card rise-in" [class.off]="!s.isActive">
+      <span class="icon"><i class="mi mi-bolt"></i></span>
+      <div class="info">
+        <strong>{{ s.name }}</strong>
+        <span class="meta"><i class="mi mi-timer"></i> Target {{ s.targetPrepMinutes }} min @if (s.isActive) { · screen order {{ s.displayOrder }} } @else { · switched off }</span>
+      </div>
+      <span class="actions">
+        <app-button icon="mi mi-arrow_upward" [text]="true" [rounded]="true" size="small" severity="secondary" ariaLabel="Move up" [disabled]="!canMove(s, -1) || saving()" (clicked)="move(s, -1)" />
+        <app-button icon="mi mi-arrow_downward" [text]="true" [rounded]="true" size="small" severity="secondary" ariaLabel="Move down" [disabled]="!canMove(s, 1) || saving()" (clicked)="move(s, 1)" />
+        <mat-slide-toggle [checked]="s.isActive" (change)="toggleActive(s, $event.checked)" [aria-label]="(s.isActive ? 'Switch off ' : 'Switch on ') + s.name" />
+        <app-button icon="mi mi-edit" [text]="true" [rounded]="true" size="small" ariaLabel="Edit" (clicked)="open(s)" />
+      </span>
+    </article>
+  } @empty {
+    <div class="card empty">
+      <i class="mi mi-bolt"></i>
+      <h3>{{ loading() ? 'Loading stations…' : 'No kitchen stations yet' }}</h3>
+      @if (!loading()) { <p>Add at least one so menu items have somewhere to send their orders.</p> }
+    </div>
+  }
+</div>
+
+@if (!loading() && freeSuggestions().length) {
+  <section class="suggest">
+    <small class="muted">Quick add:</small>
+    @for (n of freeSuggestions(); track n) {
+      <button type="button" class="chip" (click)="openNew(n)"><i class="mi mi-add"></i> {{ n }}</button>
+    }
+  </section>
+}
+
+<app-dialog [header]="current() ? 'Edit ' + current()!.name : 'Add kitchen station'" [visible]="editing() !== null" (visibleChange)="!$event && close()" width="460px">
+  @if (editing() !== null) {
+    <div class="form">
+      <label class="full">Name <input appInput [(ngModel)]="form.name" placeholder="e.g. Tandoor" autocomplete="off" maxlength="100" /></label>
+      <label class="full">
+        Target preparation time <small>(minutes)</small>
+        <input appInput type="number" min="1" max="240" step="1" [(ngModel)]="form.targetPrepMinutes" />
+        <small>Tickets older than this show as late on the kitchen screen.</small>
+      </label>
+      <label class="switch full">
+        <mat-slide-toggle [(ngModel)]="form.isActive" />
+        <span>Working <small>Off hides it from the kitchen screen. It is kept, because old tickets stay linked to it.</small></span>
+      </label>
+      @if (error() && form.name !== '') { <small class="err full">{{ error() }}</small> }
+    </div>
+  }
+  <ng-template #footer>
+    <div class="dialog-actions">
+      <app-button label="Cancel" [text]="true" severity="secondary" (clicked)="close()" />
+      <app-button [label]="current() ? 'Save' : 'Add station'" icon="mi mi-check" [disabled]="!!error()" [loading]="saving()" (clicked)="save()" />
+    </div>
+  </ng-template>
+</app-dialog>

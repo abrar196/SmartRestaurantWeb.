@@ -244,3 +244,12 @@ label {
     grid-template-columns: 1fr;
   }
 }
+
+.cost-note {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  color: #92400e;
+  font-size: 0.78rem;
+}

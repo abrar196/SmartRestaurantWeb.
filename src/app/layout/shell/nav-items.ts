@@ -32,6 +32,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Kitchen',
     items: [
       { label: 'Kitchen display', icon: 'mi mi-bolt', route: '/kitchen', permissions: [Permission.KitchenWork, Permission.KitchenManage] },
+      { label: 'Kitchen stations', icon: 'mi mi-tune', route: '/kitchen-stations', permissions: [Permission.KitchenManage] },
       { label: 'Menu', icon: 'mi mi-menu_book', route: '/menu', permissions: [Permission.MenuManage] },
       { label: 'Recipes', icon: 'mi mi-list', route: '/recipes', permissions: [Permission.RecipeManage, Permission.RecipeApprove] },
     ],
@@ -63,7 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Employees', icon: 'mi mi-badge', route: '/employees', permissions: [Permission.EmployeeManage] },
       { label: 'Roles', icon: 'mi mi-shield', route: '/roles', permissions: [Permission.RoleManage] },
       { label: 'Audit log', icon: 'mi mi-history', route: '/audit', permissions: [Permission.AuditView] },
-      { label: 'Settings', icon: 'mi mi-settings', route: '/settings', permissions: [Permission.SettingsManage, Permission.OutletManage] },
+      { label: 'Settings', icon: 'mi mi-settings', route: '/settings', permissions: [Permission.SettingsManage, Permission.OutletManage, Permission.FeaturesManage] },
     ],
   },
 ];

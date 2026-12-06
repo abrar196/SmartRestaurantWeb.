@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AuditEntry, AuditQuery, CreateEmployeeRequest, CreateOutletRequest, Employee, Holiday, HolidayRequest, Outlet, OutletListItem,
+  AuditEntry, AuditQuery, CreateEmployeeRequest, CreateOutletRequest, Employee, Feature, Holiday, HolidayRequest, Outlet, OutletListItem,
   OutletSalesSummary, PagedResult, PermissionInfo, Role, Setting, UpdateEmployeeRequest, UpdateOutletRequest,
 } from './api.models';
 
@@ -35,6 +35,14 @@ export class AdminApiService {
   /** employee.manage + outlet.admin. Replaces the extra outlets (home outlet is implied). */
   setEmployeeOutlets(id: number, outletIds: number[]): Observable<Employee> {
     return this.http.put<Employee>(`${this.base}/employees/${id}/outlets`, { outletIds });
+  }
+
+  // ----- Optional features (list: features.manage or settings.manage; switch: features.manage) -----
+  features(): Observable<Feature[]> {
+    return this.http.get<Feature[]>(`${this.base}/features`);
+  }
+  setFeature(key: string, enabled: boolean): Observable<Feature> {
+    return this.http.put<Feature>(`${this.base}/features/${encodeURIComponent(key)}`, { enabled });
   }
 
   // ----- Multi-outlet -----

@@ -318,6 +318,14 @@ export interface KitchenStation {
   isActive: boolean;
 }
 
+/** Mirrors KitchenStationRequest. Name unique per outlet; prep target 1–240 minutes. */
+export interface KitchenStationRequest {
+  name: string;
+  targetPrepMinutes: number;
+  displayOrder: number;
+  isActive: boolean;
+}
+
 export interface KitchenTicketItem {
   kitchenTicketItemId: number;
   orderLineId: number;
@@ -680,17 +688,19 @@ export interface Ingredient {
   supplierId: number | null;
   supplierName: string | null;
   isActive: boolean;
+  /** True once used in stock, recipes, purchase orders or waste: the unit can no longer change. */
+  unitLocked?: boolean;
 }
 
 export interface IngredientRequest {
-  /** Create only. */
+  /** Required on create; on update optional and must stay unique. */
   ingredientCode?: string;
   name: string;
   nameBn: string | null;
   category: string | null;
-  /** Create only. */
+  /** Required on create; on update refused once the ingredient is used. */
   unit?: IngredientUnit;
-  /** Create only; later changed by purchase receipts. */
+  /** Create: starting cost. Update: corrects the cost for the current outlet (purchase receipts still update it). */
   unitCost?: number;
   reorderLevel: number;
   allergenTags: string | null;
@@ -1074,6 +1084,18 @@ export interface UpdateOutletRequest {
   phone: string | null;
   /** Left unchanged when omitted. */
   outletType?: OutletType | null;
+}
+
+/** Optional feature of the current outlet. Mirrors FeatureResponse. */
+export interface Feature {
+  /** Outlet setting key, e.g. "SmsEnabled". */
+  key: string;
+  name: string;
+  description: string;
+  /** Available = built and switchable. NotBuilt = waiting for something outside the system. */
+  status: 'Available' | 'NotBuilt';
+  waitingFor: string | null;
+  enabled: boolean;
 }
 
 // ----- Multi-outlet -----

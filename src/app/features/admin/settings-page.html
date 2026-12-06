@@ -15,6 +15,9 @@
   <button type="button" [class.active]="tab() === 'outlet'" (click)="tab.set('outlet')"><i class="mi mi-apartment"></i> Outlet &amp; hours</button>
   <button type="button" [class.active]="tab() === 'holidays'" (click)="tab.set('holidays')"><i class="mi mi-calendar_month"></i> Holidays &amp; special hours</button>
   <button type="button" [class.active]="tab() === 'rules'" (click)="tab.set('rules')"><i class="mi mi-tune"></i> Bill &amp; order rules</button>
+  @if (showFeatures) {
+    <button type="button" [class.active]="tab() === 'features'" (click)="tab.set('features')"><i class="mi mi-bolt"></i> Features</button>
+  }
 </div>
 
 @switch (tab()) {
@@ -135,6 +138,41 @@
       </section>
     }
     <small class="muted">Every change is kept with its start date, so old bills and reports still use the value that applied at the time. Each change is in the audit log.</small>
+  }
+
+  <!-- ===== Optional features ===== -->
+  @case ('features') {
+    @if (!canFeatures) { <div class="note"><i class="mi mi-lock"></i><span>View only. Switching features needs the "features manage" permission (SuperAdmin by default).</span></div> }
+    <section class="card block features">
+      <h3>Ready to use</h3>
+      <p class="muted small">Off until you switch them on for this outlet.</p>
+      @for (f of availableFeatures(); track f.key) {
+        <div class="feature">
+          <div class="ftext">
+            <strong>{{ f.name }}</strong>
+            <small>{{ f.description }}</small>
+          </div>
+          <span class="chip" [class.ok]="f.enabled" [class.off]="!f.enabled">{{ f.enabled ? 'On' : 'Off' }}</span>
+          <mat-slide-toggle [ngModel]="f.enabled" (ngModelChange)="setFeature(f, $event)" [disabled]="!canFeatures || featureBusy() !== null" [aria-label]="f.name" />
+        </div>
+      }
+    </section>
+    <section class="card block features planned">
+      <h3>Planned</h3>
+      <p class="muted small">Not built yet: each needs something from outside the system first. Once it is added, it appears above and can be switched on here.</p>
+      @for (f of plannedFeatures(); track f.key) {
+        <div class="feature">
+          <div class="ftext">
+            <strong>{{ f.name }}</strong>
+            <small>{{ f.description }}</small>
+            @if (f.waitingFor) { <small class="waiting"><i class="mi mi-hourglass_empty"></i> Waiting for: {{ f.waitingFor }}</small> }
+          </div>
+          <span class="chip warn"><i class="mi mi-lock"></i> Not built</span>
+          <mat-slide-toggle [ngModel]="false" [disabled]="true" [aria-label]="f.name + ' (not built yet)'" />
+        </div>
+      }
+    </section>
+    <small class="muted">Each switch applies to the outlet you are working in, and every change is in the audit log.</small>
   }
 }
 

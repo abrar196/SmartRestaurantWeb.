@@ -76,18 +76,26 @@
   <div class="row3">
     <div>
       <label for="ig-code">Code *</label>
-      <input appInput id="ig-code" class="w-full mono" maxlength="30" [(ngModel)]="form.ingredientCode" [disabled]="form.id > 0" placeholder="FSH-ILS" />
+      <input appInput id="ig-code" class="w-full mono" maxlength="30" [(ngModel)]="form.ingredientCode" placeholder="FSH-ILS" />
     </div>
     <div>
       <label for="ig-unit">Unit *</label>
-      <app-select inputId="ig-unit" [options]="unitOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.unit" [disabled]="form.id > 0" class="w-full" />
+      <app-select inputId="ig-unit" [options]="unitOptions" optionLabel="label" optionValue="value" [(ngModel)]="form.unit" [disabled]="form.id > 0 && form.unitLocked" class="w-full" />
     </div>
     <div>
-      <label for="ig-cost">Starting cost / {{ unitShort(form.unit) }}</label>
-      <app-number inputId="ig-cost" [(ngModel)]="form.unitCost" mode="currency" [min]="0" [disabled]="form.id > 0" class="w-full" />
+      <label for="ig-cost">{{ form.id ? 'Cost' : 'Starting cost' }} / {{ unitShort(form.unit) }}</label>
+      <app-number inputId="ig-cost" [(ngModel)]="form.unitCost" mode="currency" [min]="0" class="w-full" />
     </div>
   </div>
-  @if (form.id) { <small class="muted">Code and unit are fixed. Cost changes automatically when goods are received on a purchase order.</small> }
+  @if (form.id) {
+    <small class="muted">
+      @if (form.unitLocked) { The unit is fixed because this ingredient is already used in stock, recipes or purchase orders. }
+      Cost is for this outlet and also updates automatically when goods are received on a purchase order.
+    </small>
+    @if (costChanged()) {
+      <small class="cost-note"><i class="mi mi-info"></i> Saving changes the stock value and recipe costs at this outlet. The change is recorded in the audit log.</small>
+    }
+  }
 
   <div class="row2">
     <div>
