@@ -59,6 +59,7 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Management',
     items: [
       { label: 'Reports', icon: 'mi mi-bar_chart', route: '/reports', permissions: [Permission.ReportView] },
+      { label: 'Outlets', icon: 'mi mi-storefront', route: '/outlets', permissions: [Permission.OutletAdmin, Permission.OutletAll] },
       { label: 'Employees', icon: 'mi mi-badge', route: '/employees', permissions: [Permission.EmployeeManage] },
       { label: 'Roles', icon: 'mi mi-shield', route: '/roles', permissions: [Permission.RoleManage] },
       { label: 'Audit log', icon: 'mi mi-history', route: '/audit', permissions: [Permission.AuditView] },

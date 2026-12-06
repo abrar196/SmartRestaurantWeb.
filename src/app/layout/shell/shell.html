@@ -34,6 +34,22 @@
     <span class="spacer"></span>
     <app-offline-indicator />
 
+    @if (user(); as u) {
+      @if (canSwitchOutlet()) {
+        <button type="button" class="outlet-chip" [matMenuTriggerFor]="outletMenu" [disabled]="switching()"
+          aria-label="Switch outlet" matTooltip="Switch outlet" matTooltipPosition="below">
+          <i class="mi mi-storefront"></i>
+          <span class="outlet-name">{{ outletName() }}</span>
+          <i class="mi mi-unfold_more"></i>
+        </button>
+      } @else if (u.outletName) {
+        <span class="outlet-chip static" matTooltip="Your outlet" matTooltipPosition="below">
+          <i class="mi mi-storefront"></i>
+          <span class="outlet-name">{{ outletName() }}</span>
+        </span>
+      }
+    }
+
     <div class="clock" matTooltip="Dhaka time · business day starts 04:00" matTooltipPosition="below">
       <i class="mi mi-schedule"></i>
       <div>
@@ -71,11 +87,25 @@
     <span class="avatar lg">{{ initials() }}</span>
     <div>
       <strong>{{ user()?.fullName }}</strong>
-      <small>{{ user()?.roleName }} · Outlet {{ user()?.outletId }}</small>
+      <small>{{ user()?.roleName }} · {{ outletName() }}</small>
     </div>
   </div>
   <a mat-menu-item routerLink="/account"><i class="mi mi-key"></i> My account &amp; password</a>
   <button mat-menu-item type="button" class="danger" (click)="logout()"><i class="mi mi-logout"></i> Sign out</button>
+</mat-menu>
+
+<mat-menu #outletMenu="matMenu" class="outlet-menu" xPosition="before">
+  <div class="menu-caption">Work in</div>
+  @for (o of outlets(); track o.outletId) {
+    <button mat-menu-item type="button" [class.current]="o.outletId === user()?.outletId" (click)="switchOutlet(o.outletId)">
+      <i [class]="o.outletId === user()?.outletId ? 'mi mi-check_circle' : 'mi mi-storefront'"></i>
+      <span>{{ o.name }}</span>
+      @if (o.isHome) { <small class="home-tag">Home</small> }
+    </button>
+  }
+  @if (canAdminOutlets) {
+    <a mat-menu-item routerLink="/outlets"><i class="mi mi-settings"></i> Manage outlets</a>
+  }
 </mat-menu>
 
 <mat-menu #alertsPanel="matMenu" class="alerts-popover" xPosition="before">

@@ -39,6 +39,9 @@
         <span class="meta"><span class="code">{{ e.employeeCode }}</span> @if (e.phone) { · <span class="tabular">{{ prettyPhone(e.phone) }}</span> }</span>
         <span class="tags">
           <span class="chip role">{{ e.roleName }}</span>
+          @if (e.isActive && e.otherOutletIds?.length) {
+            <span class="chip" [title]="outletNames(e)"><i class="mi mi-storefront"></i> +{{ e.otherOutletIds!.length }} outlet{{ e.otherOutletIds!.length > 1 ? 's' : '' }}</span>
+          }
           @if (!e.isActive) {
             <span class="chip off"><i class="mi mi-logout"></i> Left</span>
           } @else if (e.hasLogin) {
@@ -90,6 +93,21 @@
         <input appInput type="email" [(ngModel)]="form.email" [disabled]="locked()" />
         @if (errors().email) { <small class="err">{{ errors().email }}</small> }
       </label>
+
+      @if (canGrantOutlets && grantableOutlets().length) {
+        <fieldset class="outlet-access full" [disabled]="locked()">
+          <legend>Also works in <small>Their home outlet is always included.</small></legend>
+          <div class="outlet-grid">
+            @for (o of grantableOutlets(); track o.outletId) {
+              <label class="outlet-opt" [class.on]="hasOutlet(o.outletId)">
+                <input type="checkbox" [checked]="hasOutlet(o.outletId)" (change)="toggleOutlet(o.outletId, $any($event.target).checked)" />
+                <span>{{ o.name }} @if (!o.isActive) { <small>(closed)</small> }</span>
+              </label>
+            }
+          </div>
+          <small>They switch between outlets from the top bar. Removing an outlet ends their sessions there.</small>
+        </fieldset>
+      }
 
       @if (!current()) {
         <label class="switch full"><mat-slide-toggle [(ngModel)]="form.canLogin" /> <span>Can sign in to the system <small>Off for helpers who never use a screen.</small></span></label>

@@ -90,3 +90,42 @@
 }
 
 .dim { opacity: 0.6; }
+
+/* ---------- Multi-outlet access ---------- */
+.outlet-access {
+  margin: 0;
+  padding: 0.7rem 0.85rem 0.8rem;
+  border: 1px solid var(--app-surface-200);
+  border-radius: 10px;
+  min-width: 0;
+
+  legend {
+    padding: 0 0.3rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    small { font-weight: 400; color: var(--app-text-muted-color); margin-left: 0.3rem; }
+  }
+
+  > small { display: block; margin-top: 0.5rem; color: var(--app-text-muted-color); font-size: 0.78rem; }
+}
+
+.outlet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.4rem;
+}
+
+.outlet-opt {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--app-surface-200);
+  border-radius: 8px;
+  font-weight: 500 !important;
+  cursor: pointer;
+
+  &.on { border-color: var(--app-gold); background: rgba(201, 162, 74, 0.08); }
+  input { width: auto; accent-color: var(--app-primary-color); }
+}

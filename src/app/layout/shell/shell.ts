@@ -11,6 +11,8 @@ import { ClockService } from '../../core/live/clock.service';
 import { createPoller } from '../../core/live/poller';
 import { SoundService } from '../../core/live/sound.service';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
+import { toApiError } from '../../core/http/api-error';
+import { ToastService } from '../../shared/ui';
 import { NAV_GROUPS } from './nav-items';
 import { AppButton } from '../../shared/ui';
 import { MatBadge } from '@angular/material/badge';
@@ -34,7 +36,31 @@ export class Shell {
   readonly clock = inject(ClockService);
   readonly sound = inject(SoundService);
 
+  private readonly toast = inject(ToastService);
   readonly user = this.auth.user;
+
+  // ----- Multi-outlet -----
+  readonly canAdminOutlets = this.auth.hasPermission(Permission.OutletAdmin);
+  readonly outlets = computed(() => this.user()?.outlets ?? []);
+  readonly outletName = computed(() => {
+    const u = this.user();
+    return u?.outletName || this.outlets().find((o) => o.outletId === u?.outletId)?.name || `Outlet ${u?.outletId ?? ''}`;
+  });
+  readonly canSwitchOutlet = computed(() => this.outlets().length > 1 || this.canAdminOutlets);
+  readonly switching = signal(false);
+
+  switchOutlet(outletId: number): void {
+    if (outletId === this.user()?.outletId || this.switching()) return;
+    this.switching.set(true);
+    this.auth.switchOutlet(outletId).subscribe({
+      // A full reload drops every screen, store and poller that still holds the old outlet's data.
+      next: () => window.location.reload(),
+      error: (e) => {
+        this.switching.set(false);
+        this.toast.add({ severity: 'error', summary: 'Could not switch outlet', detail: toApiError(e).message, life: 6000 });
+      },
+    });
+  }
   /** Wide sidebar with labels, or a slim icon rail. */
   readonly expanded = signal(localStorage.getItem(SIDEBAR_KEY) !== 'rail');
   /** Phone/tablet: sidebar slides over the page. */

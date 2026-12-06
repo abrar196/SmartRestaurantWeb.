@@ -1,0 +1,144 @@
+<div class="page-head">
+  <div>
+    <h1>Outlets</h1>
+    <p>{{ counts().open }} open @if (counts().closed) { · {{ counts().closed }} closed } · switch outlets from the top bar</p>
+  </div>
+  <div class="head-actions">
+    <app-button icon="mi mi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (clicked)="load()" />
+    @if (canAdmin) {
+      <app-button label="Open new outlet" icon="mi mi-add" (clicked)="openNew()" />
+    }
+  </div>
+</div>
+
+@if (canReports) {
+  <section class="card totals">
+    <div class="totals-head">
+      <h3>All outlets · {{ rangeLabel() }}</h3>
+      <div class="seg" role="group" aria-label="Date range">
+        <button type="button" [class.active]="range() === 'today'" (click)="setRange('today')">Today</button>
+        <button type="button" [class.active]="range() === '7d'" (click)="setRange('7d')">7 days</button>
+        <button type="button" [class.active]="range() === '30d'" (click)="setRange('30d')">30 days</button>
+      </div>
+    </div>
+    <div class="kpis" [class.dim]="loadingSales()">
+      <div><small>Sales</small><strong class="tabular">{{ (summary()?.grandTotal ?? 0) | taka }}</strong></div>
+      <div><small>Bills</small><strong class="tabular">{{ summary()?.billCount ?? 0 }}</strong></div>
+      <div><small>Guests</small><strong class="tabular">{{ summary()?.guestCount ?? 0 }}</strong></div>
+      <div><small>Expenses</small><strong class="tabular">{{ (summary()?.expenseTotal ?? 0) | taka }}</strong></div>
+    </div>
+    <small class="muted">Paid bills by Dhaka business day (starts 04:00). Each outlet's full reports are under Reports while working in it.</small>
+  </section>
+}
+
+<div class="outlets">
+  @for (o of outlets(); track o.outletId) {
+    <article class="outlet card rise-in" [class.closed]="!o.isActive" [class.current]="o.isCurrent">
+      <header>
+        <span class="icon"><i [class]="o.outletType === 'Banquet' ? 'mi mi-apartment' : 'mi mi-storefront'"></i></span>
+        <div class="title">
+          <strong>{{ o.name }}</strong>
+          <span class="meta">{{ typeLabel(o.outletType) }} · {{ timeLabel(o.openTime) }} – {{ timeLabel(o.closeTime) }}</span>
+        </div>
+        @if (o.isCurrent) {
+          <span class="chip ok"><i class="mi mi-check_circle"></i> You are here</span>
+        } @else if (!o.isActive) {
+          <span class="chip off"><i class="mi mi-lock"></i> Closed</span>
+        }
+      </header>
+
+      @if (o.address || o.phone) {
+        <p class="contact">
+          @if (o.address) { <span><i class="mi mi-location_on"></i> {{ o.address }}</span> }
+          @if (o.phone) { <span class="tabular"><i class="mi mi-call"></i> {{ o.phone }}</span> }
+        </p>
+      }
+
+      @if (canReports) {
+        @if (salesById().get(o.outletId); as s) {
+          <div class="sales">
+            <div class="row">
+              <span class="tabular big">{{ s.grandTotal | taka }}</span>
+              <span class="muted tabular">{{ s.billCount }} bills · avg {{ s.averageBill | taka }}</span>
+            </div>
+            <div class="bar" role="img" [attr.aria-label]="share(o.outletId) + '% of the top outlet'"><span [style.width.%]="share(o.outletId)"></span></div>
+            <span class="muted tabular small">Expenses {{ s.expenseTotal | taka }} · {{ s.guestCount }} guests</span>
+          </div>
+        }
+      }
+
+      <footer>
+        <span class="muted small"><i class="mi mi-group"></i> {{ o.staffCount }} home staff</span>
+        @if (canAdmin) {
+          <span class="actions">
+            @if (o.isActive) {
+              <app-button label="Edit" icon="mi mi-edit" [text]="true" size="small" (clicked)="open(o)" />
+              @if (!o.isCurrent) {
+                <app-button label="Close" icon="mi mi-lock" [text]="true" size="small" severity="danger" (clicked)="askClose(o)" />
+              }
+            } @else {
+              <app-button label="Re-open" icon="mi mi-replay" [outlined]="true" size="small" [loading]="saving()" (clicked)="setActive(o, true)" />
+            }
+          </span>
+        }
+      </footer>
+    </article>
+  } @empty {
+    <div class="card empty">
+      <i class="mi mi-storefront"></i>
+      <h3>{{ loading() ? 'Loading outlets…' : 'No outlets' }}</h3>
+    </div>
+  }
+</div>
+
+<!-- ===== Create / edit ===== -->
+<app-dialog [header]="current() ? 'Edit ' + current()!.name : 'Open a new outlet'" [visible]="editing() !== null" (visibleChange)="!$event && close()" width="560px">
+  @if (editing() !== null) {
+    <div class="form">
+      <label class="full">Name <input appInput [(ngModel)]="form.name" placeholder="e.g. Banani Rooftop Café" autocomplete="off" /></label>
+      <label>
+        Type
+        <app-select [options]="types" optionLabel="label" optionValue="value" [(ngModel)]="form.outletType" ariaLabel="Outlet type" />
+      </label>
+      <label>
+        Average dining time <small>(minutes)</small>
+        <input appInput type="number" min="15" max="480" [(ngModel)]="form.avgDiningMinutes" />
+      </label>
+      <label>Opens <input type="time" class="native" [(ngModel)]="form.openTime" /></label>
+      <label>Closes <input type="time" class="native" [(ngModel)]="form.closeTime" /><small>After midnight is fine, e.g. 01:00.</small></label>
+      <label class="full">Address <small>(printed on bills)</small> <input appInput [(ngModel)]="form.address" /></label>
+      <label>Phone <small>(optional)</small> <input appInput [(ngModel)]="form.phone" inputmode="tel" placeholder="01712345678" /></label>
+      @if (!current()) {
+        <label class="switch full">
+          <mat-slide-toggle [(ngModel)]="form.copySettings" />
+          <span>Copy bill &amp; order rules from this outlet <small>VAT, service charge, invoice prefix, discount and cancel limits. Change them later in Settings.</small></span>
+        </label>
+        <div class="note full">
+          <i class="mi mi-info"></i>
+          <span>A new outlet starts empty. Switch to it from the top bar to add its floor, menu, kitchen stations and stock. Give staff access from Employees.</span>
+        </div>
+      }
+      @if (error() && form.name !== '') { <small class="err full">{{ error() }}</small> }
+    </div>
+  }
+  <ng-template #footer>
+    <div class="dialog-actions">
+      <app-button label="Cancel" [text]="true" severity="secondary" (clicked)="close()" />
+      <app-button [label]="current() ? 'Save' : 'Open outlet'" icon="mi mi-check" [disabled]="!!error()" [loading]="saving()" (clicked)="save()" />
+    </div>
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Close confirmation ===== -->
+<app-dialog header="Close outlet?" [visible]="confirmClose() !== null" (visibleChange)="!$event && confirmClose.set(null)" width="440px">
+  @if (confirmClose(); as o) {
+    <p>Nobody can switch into <strong>{{ o.name }}</strong> after it is closed. Its {{ o.staffCount }} home staff can still sign in to it, and all its bills and reports are kept.</p>
+    <p class="muted">Guests still seated there must be billed and their sessions closed first.</p>
+  }
+  <ng-template #footer>
+    <div class="dialog-actions">
+      <app-button label="Cancel" [text]="true" severity="secondary" (clicked)="confirmClose.set(null)" />
+      <app-button label="Close outlet" icon="mi mi-lock" severity="danger" [loading]="saving()" (clicked)="setActive(confirmClose()!, false)" />
+    </div>
+  </ng-template>
+</app-dialog>

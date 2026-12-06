@@ -3,8 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AuditEntry, AuditQuery, CreateEmployeeRequest, Employee, Holiday, HolidayRequest, Outlet, PagedResult, PermissionInfo, Role, Setting,
-  UpdateEmployeeRequest, UpdateOutletRequest,
+  AuditEntry, AuditQuery, CreateEmployeeRequest, CreateOutletRequest, Employee, Holiday, HolidayRequest, Outlet, OutletListItem,
+  OutletSalesSummary, PagedResult, PermissionInfo, Role, Setting, UpdateEmployeeRequest, UpdateOutletRequest,
 } from './api.models';
 
 function params(o: object): HttpParams {
@@ -31,6 +31,32 @@ export class AdminApiService {
   }
   resetMfa(id: number): Observable<void> {
     return this.http.post<void>(`${this.base}/employees/${id}/mfa/reset`, {});
+  }
+  /** employee.manage + outlet.admin. Replaces the extra outlets (home outlet is implied). */
+  setEmployeeOutlets(id: number, outletIds: number[]): Observable<Employee> {
+    return this.http.put<Employee>(`${this.base}/employees/${id}/outlets`, { outletIds });
+  }
+
+  // ----- Multi-outlet -----
+  /** Outlets you may work in; with outlet.admin every outlet of the hotel (closed ones too). */
+  outlets(): Observable<OutletListItem[]> {
+    return this.http.get<OutletListItem[]>(`${this.base}/outlets`);
+  }
+  outletById(id: number): Observable<Outlet> {
+    return this.http.get<Outlet>(`${this.base}/outlets/${id}`);
+  }
+  createOutlet(body: CreateOutletRequest): Observable<Outlet> {
+    return this.http.post<Outlet>(`${this.base}/outlets`, body);
+  }
+  updateOutletById(id: number, body: UpdateOutletRequest): Observable<Outlet> {
+    return this.http.put<Outlet>(`${this.base}/outlets/${id}`, body);
+  }
+  setOutletActive(id: number, active: boolean): Observable<Outlet> {
+    return this.http.post<Outlet>(`${this.base}/outlets/${id}/${active ? 'activate' : 'deactivate'}`, {});
+  }
+  /** report.view. Paid sales and expenses per outlet, Dhaka business days. */
+  outletSalesSummary(from: string, to: string): Observable<OutletSalesSummary> {
+    return this.http.get<OutletSalesSummary>(`${this.base}/outlets/sales-summary`, { params: params({ from, to }) });
   }
 
   // role.manage

@@ -981,6 +981,9 @@ export interface Employee {
   email: string | null;
   hasLogin: boolean;
   isActive: boolean;
+  /** Multi-outlet: where the employee belongs, and the other outlets they may work in. */
+  homeOutletId?: number;
+  otherOutletIds?: number[];
 }
 
 export interface CreateEmployeeRequest {
@@ -1069,6 +1072,52 @@ export interface UpdateOutletRequest {
   avgDiningMinutes: number;
   address: string | null;
   phone: string | null;
+  /** Left unchanged when omitted. */
+  outletType?: OutletType | null;
+}
+
+// ----- Multi-outlet -----
+
+export interface CreateOutletRequest extends UpdateOutletRequest {
+  /** Copy VAT, service charge, invoice prefix and order rules from the outlet you are in. */
+  copySettingsFromCurrent: boolean;
+}
+
+export interface OutletListItem {
+  outletId: number;
+  name: string;
+  outletType: OutletType;
+  openTime: string;
+  closeTime: string;
+  avgDiningMinutes: number;
+  address: string | null;
+  phone: string | null;
+  isActive: boolean;
+  /** The outlet you are working in now. */
+  isCurrent: boolean;
+  /** Active employees whose home outlet this is. */
+  staffCount: number;
+}
+
+export interface OutletSalesRow {
+  outletId: number;
+  name: string;
+  isActive: boolean;
+  billCount: number;
+  guestCount: number;
+  grandTotal: number;
+  averageBill: number;
+  expenseTotal: number;
+}
+
+export interface OutletSalesSummary {
+  from: string;
+  to: string;
+  outlets: OutletSalesRow[];
+  billCount: number;
+  guestCount: number;
+  grandTotal: number;
+  expenseTotal: number;
 }
 
 export interface Holiday {

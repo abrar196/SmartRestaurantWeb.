@@ -4,6 +4,22 @@ export interface LoginRequest {
   userName: string; // employee code or email
   password: string;
   mfaCode?: string | null; // 6-digit authenticator code or a recovery code
+  /** Multi-outlet: outlet to start in (the last one used). The API falls back to the home outlet. */
+  outletId?: number | null;
+}
+
+/** One outlet the signed-in employee may work in. Mirrors OutletOption. */
+export interface OutletOption {
+  outletId: number;
+  name: string;
+  outletType: string;
+  isHome: boolean;
+  isActive: boolean;
+}
+
+export interface SwitchOutletRequest {
+  outletId: number;
+  refreshToken: string;
 }
 
 export interface LoginResponse {
@@ -11,7 +27,11 @@ export interface LoginResponse {
   expiresAt: string;
   employeeId: number;
   fullName: string;
+  /** Outlet this session works in now. */
   outletId: number;
+  outletName: string;
+  homeOutletId: number;
+  outlets: OutletOption[];
   roleName: string;
   permissions: string[];
   refreshToken: string;
@@ -19,6 +39,8 @@ export interface LoginResponse {
 }
 
 export interface RefreshResponse {
+  /** Changes when access to the previous outlet was taken away (falls back to home). */
+  outletId: number;
   token: string;
   expiresAt: string;
   refreshToken: string;
@@ -48,6 +70,10 @@ export interface CurrentUser {
   employeeId: number;
   fullName: string;
   outletId: number;
+  /** Multi-outlet. Missing on users saved by older versions of the app. */
+  outletName?: string;
+  homeOutletId?: number;
+  outlets?: OutletOption[];
   roleName: string;
   permissions: string[];
 }
@@ -56,6 +82,8 @@ export interface CurrentUser {
 export const Permission = {
   SettingsManage: 'settings.manage',
   OutletManage: 'outlet.manage',
+  OutletAdmin: 'outlet.admin',
+  OutletAll: 'outlet.all',
   ComplianceManage: 'compliance.manage',
   EmployeeManage: 'employee.manage',
   RoleManage: 'role.manage',
