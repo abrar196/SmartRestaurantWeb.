@@ -4,7 +4,7 @@ import { Permission } from './core/auth/auth.models';
 import { NAV_GROUPS } from './layout/shell/nav-items';
 
 /** Menu routes that already have a real page; the rest get a placeholder. */
-const BUILT = ['/dashboard', '/orders', '/kitchen', '/kitchen-stations', '/bills', '/offline-sales', '/delivery-apps', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/outlets', '/employees', '/roles', '/audit', '/settings'];
+const BUILT = ['/dashboard', '/orders', '/kitchen', '/kitchen-stations', '/bills', '/offline-sales', '/delivery-apps', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/outlets', '/employees', '/roles', '/audit', '/settings', '/attendance'];
 
 // Every menu entry not built yet gets a placeholder page, protected by the same permissions as its menu item.
 // Replace each with a lazy-loaded feature route as the module is built.
@@ -106,6 +106,12 @@ export const routes: Routes = [
         canMatch: [permissionGuard],
         data: { permissions: [Permission.CashClose, Permission.CashCloseView] },
         loadComponent: () => import('./features/finance/cash-close-page').then((m) => m.CashClosePage),
+      },
+      {
+        path: 'attendance',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.AttendanceManage] },
+        loadComponent: () => import('./features/staff/attendance-page').then((m) => m.AttendancePage),
       },
       {
         path: 'expenses',

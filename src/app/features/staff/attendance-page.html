@@ -1,0 +1,171 @@
+<div class="page-head">
+  <div>
+    <h1>Attendance</h1>
+    <p>Mark who came in · times are Dhaka time · late = after shift start + {{ register()?.lateGraceMinutes ?? 15 }} min grace</p>
+  </div>
+  <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+</div>
+
+<div class="card toolbar">
+  <div class="seg" role="tablist">
+    <button type="button" role="tab" [class.active]="tab() === 'day'" (click)="tab.set('day')"><i class="mi mi-today"></i> Day register</button>
+    <button type="button" role="tab" [class.active]="tab() === 'month'" (click)="tab.set('month')"><i class="mi mi-calendar_month"></i> Month sheet</button>
+  </div>
+
+  @if (tab() === 'day') {
+    <div class="nav">
+      <button type="button" class="icon" (click)="shiftDate(-1)" aria-label="Previous day"><i class="mi mi-chevron_left"></i></button>
+      <input type="date" class="native" [max]="clock.businessDate()" [ngModel]="date()" (ngModelChange)="setDate($event)" aria-label="Business day" />
+      <button type="button" class="icon" (click)="shiftDate(1)" [disabled]="isToday()" aria-label="Next day"><i class="mi mi-chevron_right"></i></button>
+      @if (!isToday()) { <app-button label="Today" [text]="true" size="small" (clicked)="setDate(clock.businessDate())" /> }
+    </div>
+    <input appInput class="grow" placeholder="Search name or code" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search" />
+    <app-button label="Mark the rest present" icon="mi mi-done_all" [outlined]="true" [disabled]="!unmarkedMarkable().length" [loading]="bulkBusy()" (clicked)="markRestPresent()" />
+  } @else {
+    <div class="nav">
+      <button type="button" class="icon" (click)="shiftMonth(-1)" aria-label="Previous month"><i class="mi mi-chevron_left"></i></button>
+      <input type="month" class="native" [max]="clock.businessDate().slice(0, 7)" [ngModel]="month()" (ngModelChange)="setMonth($event)" aria-label="Month" />
+      <button type="button" class="icon" (click)="shiftMonth(1)" [disabled]="isThisMonth()" aria-label="Next month"><i class="mi mi-chevron_right"></i></button>
+    </div>
+    <span class="grow muted">{{ monthLabel(month()) }}</span>
+  }
+</div>
+
+@if (tab() === 'day') {
+  @if (register(); as reg) {
+    @if (reg.isHoliday) {
+      <div class="banner"><i class="mi mi-celebration"></i> {{ reg.holidayName }} · the outlet is closed today. Mark staff as Holiday unless they worked.</div>
+    }
+
+    <div class="chips">
+      @for (s of allStatuses; track s) {
+        @if (counts()[s] > 0) {
+          <span class="chip" [style.--c]="meta[s].color"><i [class]="meta[s].icon"></i> {{ meta[s].label }} <b>{{ counts()[s] }}</b></span>
+        }
+      }
+      <span class="chip unmarked" [class.zero]="counts().Unmarked === 0"><i class="mi mi-help"></i> Not marked <b>{{ counts().Unmarked }}</b></span>
+    </div>
+
+    <section class="card list">
+      @for (row of rows(); track row.employeeId) {
+        @let rec = row.record;
+        @let lock = lockReason(row);
+        <div class="row" [class.locked]="!!lock" [class.inactive]="!row.isActive" [class.saving]="savingId() === row.employeeId">
+          <div class="who">
+            <span class="avatar" [style.--c]="rec ? meta[rec.status].color : '#cbd5e1'">{{ row.fullName.charAt(0) }}</span>
+            <div>
+              <b>{{ row.fullName }}</b>
+              <small class="muted">{{ row.employeeCode }} · {{ row.roleName }} · shift {{ timeLabel(row.shiftStartTime) }}@if (!row.isActive) { · inactive }</small>
+            </div>
+          </div>
+
+          <div class="times">
+            @if (rec?.checkInAt) {
+              <span><i class="mi mi-login"></i> {{ rec!.checkInAt | dhaka: 'h:mm a' }}</span>
+              <span>
+                <i class="mi mi-logout"></i>
+                @if (rec!.checkOutAt) { {{ rec!.checkOutAt | dhaka: 'h:mm a' }} } @else { <span class="muted">—</span> }
+              </span>
+              @if (rec!.workedMinutes !== null) { <small class="muted">{{ minutes(rec!.workedMinutes) }} worked</small> }
+            }
+            @if (rec && rec.lateMinutes > 0) { <span class="late">{{ minutes(rec.lateMinutes) }} late</span> }
+            @if (rec?.source === 'SelfCheckIn') { <small class="self" title="Checked in from their own login"><i class="mi mi-smartphone"></i> self</small> }
+            @if (rec?.note) { <i class="mi mi-sticky_note_2 muted" [title]="rec!.note"></i> }
+          </div>
+
+          <div class="marks" [title]="lock ?? ''">
+            @for (s of markable; track s) {
+              @let on = rec?.status === s || (s === 'Present' && rec?.status === 'Late');
+              <button type="button" class="mark" [class.on]="on" [style.--c]="on && rec?.status === 'Late' ? meta.Late.color : meta[s].color"
+                [disabled]="!!lock || savingId() !== null" (click)="quickMark(row, s)" [attr.aria-pressed]="on" [title]="meta[s].label">
+                {{ on && rec?.status === 'Late' ? 'L' : meta[s].short }}
+              </button>
+            }
+            <button type="button" class="icon" [disabled]="!!lock" (click)="openEdit(row)" aria-label="Times and note"><i class="mi mi-edit"></i></button>
+          </div>
+        </div>
+      } @empty {
+        <p class="empty muted">No staff match.</p>
+      }
+    </section>
+  } @else {
+    <section class="card list">
+      @for (i of [1, 2, 3, 4]; track i) { <app-skeleton height="3.2rem" /> }
+    </section>
+  }
+} @else {
+  @if (sheet(); as s) {
+    <section class="card sheet-wrap">
+      <table class="sheet">
+        <thead>
+          <tr>
+            <th class="name">Employee</th>
+            @for (d of sheetDays(); track d.date) {
+              <th [class.fri]="d.friday"><small>{{ d.weekday }}</small>{{ d.day }}</th>
+            }
+            <th class="tot" title="Present">P</th>
+            <th class="tot" title="Late">L</th>
+            <th class="tot" title="Half day">½</th>
+            <th class="tot" title="Absent">A</th>
+            <th class="tot" title="Leave">Lv</th>
+            <th class="tot" title="Not marked">?</th>
+            <th class="tot wide" title="Total late time">Late</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of s.rows; track r.employeeId) {
+            <tr>
+              <td class="name"><b>{{ r.fullName }}</b><small class="muted">{{ r.roleName }}</small></td>
+              @for (d of r.days; track d.date) {
+                <td class="cell" [class.blank]="!d.status" [style.--c]="d.status ? meta[d.status].color : null"
+                  [title]="d.date + ' · ' + (d.status ? meta[d.status].label : 'Not marked') + (d.lateMinutes ? ' · ' + minutes(d.lateMinutes) + ' late' : '')">
+                  {{ d.status ? meta[d.status].short : '·' }}
+                </td>
+              }
+              <td class="tot">{{ r.summary.present }}</td>
+              <td class="tot">{{ r.summary.late }}</td>
+              <td class="tot">{{ r.summary.halfDay }}</td>
+              <td class="tot bad">{{ r.summary.absent }}</td>
+              <td class="tot">{{ r.summary.leave }}</td>
+              <td class="tot muted">{{ r.summary.unmarked }}</td>
+              <td class="tot wide">{{ r.summary.lateMinutes ? minutes(r.summary.lateMinutes) : '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="sheetDays().length + 8" class="empty muted">No staff in this month.</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+    <p class="legend muted">
+      @for (s of allStatuses; track s) {
+        <span><b [style.color]="meta[s].color">{{ meta[s].short }}</b> {{ meta[s].label }}</span>
+      }
+      <span><b>·</b> not marked</span>
+    </p>
+  } @else {
+    <section class="card"><app-skeleton height="14rem" /></section>
+  }
+}
+
+<app-dialog [header]="editing()?.row?.fullName ?? ''" [visible]="editing() !== null" (visibleChange)="!$event && editing.set(null)" width="420px">
+  @if (editing(); as f) {
+    <div class="form">
+      <label>Status
+        <app-select [options]="statusOptions" optionLabel="label" optionValue="value" [(ngModel)]="f.status" ariaLabel="Status" />
+      </label>
+      @if (meta[f.status].worked) {
+        <div class="pair">
+          <label>Check-in <input type="time" class="native" [(ngModel)]="f.checkIn" /></label>
+          <label>Check-out <input type="time" class="native" [(ngModel)]="f.checkOut" /></label>
+        </div>
+        <small class="muted">Shift starts {{ timeLabel(f.row.shiftStartTime) }}. With a check-in time the system decides on time or late. Times before 4:00 AM count as after midnight.</small>
+      }
+      <label>Note <input appInput maxlength="300" [(ngModel)]="f.note" placeholder="e.g. doctor's appointment" /></label>
+      @if (editError(f); as e) { <small class="error">{{ e }}</small> }
+    </div>
+  }
+  <ng-template #footer>
+    <app-button label="Cancel" [text]="true" (clicked)="editing.set(null)" />
+    <app-button label="Save" icon="mi mi-check" [disabled]="!editing() || !!editError(editing()!)" [loading]="savingId() !== null" (clicked)="saveEdit()" />
+  </ng-template>
+</app-dialog>

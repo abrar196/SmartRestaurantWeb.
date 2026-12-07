@@ -14,6 +14,7 @@ import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { AppSkeleton } from '../../shared/ui';
+import { MyAttendanceCard } from '../staff/my-attendance-card';
 import { MatTooltip } from '@angular/material/tooltip';
 
 const PAYMENT_LABEL: Record<PaymentMethod, string> = {
@@ -45,7 +46,7 @@ const PAYMENT_COLOR: Record<PaymentMethod, string> = {
 /** Live management dashboard. Each widget appears only if the user's role may load its data. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, AppSkeleton, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
+  imports: [RouterLink, AppSkeleton, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe, MyAttendanceCard],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -62,6 +63,7 @@ export class Dashboard {
     kitchen: this.auth.hasAnyPermission([Permission.KitchenWork, Permission.KitchenManage]),
     alerts: this.auth.hasPermission(Permission.AlertsView),
     pos: this.auth.hasPermission(Permission.OrderCreate),
+    attendance: this.auth.hasPermission(Permission.AttendanceSelf),
   };
 
   readonly sales = signal<SalesReport | null>(null);

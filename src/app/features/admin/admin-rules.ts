@@ -98,7 +98,7 @@ export interface SettingMeta {
   label: string;
   hint: string;
   kind: SettingKind;
-  group: 'Bill' | 'Orders' | 'Guests & alerts';
+  group: 'Bill' | 'Orders' | 'Guests & alerts' | 'Staff';
   /** Changing it affects money on bills: ask for an effective date and confirm. */
   money?: boolean;
 }
@@ -121,6 +121,7 @@ export const SETTINGS: SettingMeta[] = [
 
   { key: 'CancellationTimeLimitMinutes', label: 'Minutes a guest can still cancel', hint: '', kind: 'minutes', group: 'Orders' },
   { key: 'NoShowGraceMinutes', label: 'Reservation no-show after (minutes)', hint: 'How long a table is held after the booked time.', kind: 'minutes', group: 'Guests & alerts' },
+  { key: 'AttendanceLateGraceMinutes', label: 'Late after (minutes past shift start)', hint: 'A check-in later than shift start plus this many minutes counts as late. 0–240.', kind: 'minutes', group: 'Staff' },
   { key: 'ComplianceAlertDays', label: 'Licence expiry reminders (days before)', hint: 'Comma-separated, for example 30,15,7.', kind: 'days', group: 'Guests & alerts' },
 ];
 

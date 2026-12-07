@@ -8,7 +8,7 @@ import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { BD_MOBILE } from '../../core/time/business-time';
-import { isSuperAdmin, isSuperAdminOnlyRole, usesTwoStep } from './admin-rules';
+import { fromTimeInput, isSuperAdmin, isSuperAdminOnlyRole, toTimeInput, usesTwoStep } from './admin-rules';
 import { AppButton, AppDialog, AppInput, AppSelect, ToastService } from '../../shared/ui';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 
@@ -25,6 +25,8 @@ interface Form {
   isActive: boolean;
   /** Multi-outlet: extra outlets this person may work in (home outlet not included). */
   otherOutletIds: number[];
+  /** "HH:mm"; empty = the outlet's opening time. */
+  shiftStart: string;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -124,7 +126,7 @@ export class EmployeesPage {
 
   // ----- Edit dialog -----
   private blank(): Form {
-    return { roleId: null, employeeCode: '', fullName: '', phone: '', email: '', canLogin: true, password: '', isActive: true, otherOutletIds: [] };
+    return { roleId: null, employeeCode: '', fullName: '', phone: '', email: '', canLogin: true, password: '', isActive: true, otherOutletIds: [], shiftStart: '' };
   }
 
   // ----- Multi-outlet access -----
@@ -164,7 +166,7 @@ export class EmployeesPage {
   open(e: Employee): void {
     this.form = {
       roleId: e.roleId, employeeCode: e.employeeCode, fullName: e.fullName, phone: e.phone ?? '', email: e.email ?? '', canLogin: e.hasLogin,
-      password: '', isActive: e.isActive, otherOutletIds: [...(e.otherOutletIds ?? [])],
+      password: '', isActive: e.isActive, otherOutletIds: [...(e.otherOutletIds ?? [])], shiftStart: toTimeInput(e.shiftStartTime),
     };
     this.confirmReset.set(false);
     this.editing.set(e);
@@ -241,12 +243,13 @@ export class EmployeesPage {
     const f = this.form;
     const phone = f.phone.replace(/[\s-]/g, '') || null;
     const email = f.email.trim() || null;
+    const shiftStartTime = f.shiftStart ? fromTimeInput(f.shiftStart) : null;
     const existing = this.current();
     this.saving.set(true);
     const grant = this.canGrantOutlets && f.otherOutletIds.length > 0;
     const call = (existing
-      ? this.api.updateEmployee(existing.employeeId, { roleId: f.roleId!, fullName: f.fullName.trim(), phone, email, isActive: f.isActive })
-      : this.api.createEmployee({ roleId: f.roleId!, employeeCode: f.employeeCode.trim(), fullName: f.fullName.trim(), phone, email, initialPassword: f.canLogin ? f.password : null })
+      ? this.api.updateEmployee(existing.employeeId, { roleId: f.roleId!, fullName: f.fullName.trim(), phone, email, isActive: f.isActive, shiftStartTime })
+      : this.api.createEmployee({ roleId: f.roleId!, employeeCode: f.employeeCode.trim(), fullName: f.fullName.trim(), phone, email, initialPassword: f.canLogin ? f.password : null, shiftStartTime })
     ).pipe(
       // Multi-outlet: outlet access is its own call, made only when it changed.
       switchMap((saved) =>

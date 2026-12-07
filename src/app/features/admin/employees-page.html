@@ -88,10 +88,14 @@
         <input appInput [(ngModel)]="form.phone" inputmode="tel" placeholder="01712345678" [disabled]="locked()" />
         @if (errors().phone) { <small class="err">{{ errors().phone }}</small> }
       </label>
-      <label class="full">
+      <label>
         Email <small>(optional)</small>
         <input appInput type="email" [(ngModel)]="form.email" [disabled]="locked()" />
         @if (errors().email) { <small class="err">{{ errors().email }}</small> }
+      </label>
+      <label>
+        Shift starts <small>(empty = outlet opening time)</small>
+        <input appInput type="time" [(ngModel)]="form.shiftStart" [disabled]="locked()" aria-label="Shift start time" />
       </label>
 
       @if (canGrantOutlets && grantableOutlets().length) {

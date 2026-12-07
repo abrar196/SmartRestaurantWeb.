@@ -994,6 +994,8 @@ export interface Employee {
   /** Multi-outlet: where the employee belongs, and the other outlets they may work in. */
   homeOutletId?: number;
   otherOutletIds?: number[];
+  /** "HH:mm:ss" Dhaka time; null = the outlet's opening time. Used to work out late check-ins. */
+  shiftStartTime?: string | null;
 }
 
 export interface CreateEmployeeRequest {
@@ -1004,6 +1006,7 @@ export interface CreateEmployeeRequest {
   email: string | null;
   /** Empty = this person does not log in. Min 8 characters. */
   initialPassword: string | null;
+  shiftStartTime: string | null;
 }
 
 export interface UpdateEmployeeRequest {
@@ -1012,6 +1015,7 @@ export interface UpdateEmployeeRequest {
   phone: string | null;
   email: string | null;
   isActive: boolean;
+  shiftStartTime: string | null;
 }
 
 export interface PermissionInfo {
@@ -1226,3 +1230,97 @@ export interface OfflineSaleResponse {
   stockShortages: string[];
 }
 
+
+// ---------- Staff: attendance (Staff/AttendanceDtos.cs) ----------
+export type AttendanceStatus = 'Present' | 'Late' | 'HalfDay' | 'Absent' | 'Leave' | 'WeeklyOff' | 'Holiday';
+export type AttendanceSource = 'Manual' | 'SelfCheckIn';
+
+export interface AttendanceRecord {
+  attendanceRecordId: number;
+  employeeId: number;
+  outletId: number;
+  /** Dhaka business day, yyyy-MM-dd. */
+  businessDate: string;
+  status: AttendanceStatus;
+  /** UTC. */
+  checkInAt: string | null;
+  checkOutAt: string | null;
+  lateMinutes: number;
+  workedMinutes: number | null;
+  source: AttendanceSource;
+  note: string | null;
+  markedByName: string | null;
+  updatedAt: string;
+}
+
+export interface MarkAttendanceRequest {
+  status: AttendanceStatus;
+  /** "HH:mm:ss" Dhaka wall-clock time on that business day (before 04:00 = after midnight). */
+  checkInTime: string | null;
+  checkOutTime: string | null;
+  note: string | null;
+}
+
+export interface AttendanceRegisterRow {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  isActive: boolean;
+  /** "HH:mm:ss". */
+  shiftStartTime: string;
+  record: AttendanceRecord | null;
+}
+
+export interface AttendanceRegister {
+  businessDate: string;
+  isHoliday: boolean;
+  holidayName: string | null;
+  lateGraceMinutes: number;
+  rows: AttendanceRegisterRow[];
+}
+
+export interface AttendanceSummary {
+  present: number;
+  late: number;
+  halfDay: number;
+  absent: number;
+  leave: number;
+  weeklyOff: number;
+  holiday: number;
+  unmarked: number;
+  lateMinutes: number;
+  workedMinutes: number;
+}
+
+export interface AttendanceDay {
+  date: string;
+  status: AttendanceStatus | null;
+  lateMinutes: number;
+}
+
+export interface MonthlyAttendanceRow {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  summary: AttendanceSummary;
+  days: AttendanceDay[];
+}
+
+export interface MonthlyAttendance {
+  /** yyyy-MM. */
+  month: string;
+  from: string;
+  to: string;
+  rows: MonthlyAttendanceRow[];
+}
+
+export interface MyAttendance {
+  today: string;
+  todayRecord: AttendanceRecord | null;
+  shiftStartTime: string;
+  month: string;
+  summary: AttendanceSummary;
+  days: AttendanceRecord[];
+}

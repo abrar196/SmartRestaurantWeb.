@@ -81,7 +81,7 @@ export class SettingsPage {
       .filter((s) => !SETTINGS.some((m) => m.key === s.settingKey) && !FEATURE_KEYS.includes(s.settingKey))
       .map((s) => ({ key: s.settingKey, label: s.settingKey, hint: '', kind: 'text', group: 'Guests & alerts', current: s }));
     const all = [...known, ...other];
-    return (['Bill', 'Orders', 'Guests & alerts'] as const).map((g) => ({ group: g, rows: all.filter((r) => r.group === g) }));
+    return (['Bill', 'Orders', 'Guests & alerts', 'Staff'] as const).map((g) => ({ group: g, rows: all.filter((r) => r.group === g) }));
   });
 
   readonly tomorrow = computed(() => addDays(this.clock.businessDate(), 1));
