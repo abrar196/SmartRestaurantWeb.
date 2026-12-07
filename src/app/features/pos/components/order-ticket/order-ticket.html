@@ -18,9 +18,9 @@
           <app-button icon="mi mi-delivery_dining" label="Rider picked up" size="small" severity="secondary" [disabled]="store.busy()" (clicked)="store.markPickedUp()" />
         }
         @if (canBill() && (hasOrders() || s.openBillId)) {
-          <a class="bill-link" routerLink="/bills" [queryParams]="{ session: s.guestSessionId }">
-            <i class="mi mi-receipt_long"></i> Bill &amp; pay
-          </a>
+          <button type="button" class="bill-link" [disabled]="store.busy()" (click)="checkout.set(s)">
+            <i class="mi mi-receipt_long"></i> Checkout
+          </button>
         }
       </div>
     </header>
@@ -47,3 +47,5 @@
     </div>
   }
 </section>
+
+<app-checkout-dialog [session]="checkout()" (closed)="checkout.set(null)" (changed)="store.refresh()" />

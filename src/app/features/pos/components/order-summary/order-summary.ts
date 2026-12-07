@@ -1,10 +1,10 @@
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
-import { TicketPriority } from '../../../../core/api/api.models';
 import { TakaPipe } from '../../../../shared/pipes/taka.pipe';
 import { AppButton, AppInput } from '../../../../shared/ui';
-import { PosStore } from '../../state/pos.store';
+import { PRIORITIES } from '../../models/pos.models';
+import { PosOrderStore } from '../../state/pos-order.store';
 
 /**
  * Totals of the new items and the send button. VAT and service charge are an estimate from the outlet's saved
@@ -57,10 +57,6 @@ import { PosStore } from '../../state/pos.store';
   `,
 })
 export class OrderSummary {
-  readonly store = inject(PosStore);
-  readonly priorityOptions: { label: string; value: TicketPriority }[] = [
-    { label: 'Normal', value: 'Normal' },
-    { label: 'Rush', value: 'Rush' },
-    { label: 'VIP', value: 'Vip' },
-  ];
+  readonly store = inject(PosOrderStore);
+  readonly priorityOptions = PRIORITIES;
 }

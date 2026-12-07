@@ -3,7 +3,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { ClockService } from '../../../../core/live/clock.service';
 import { LiveHubService } from '../../../../core/live/live-hub.service';
 import { LiveIndicator } from '../../../../shared/components/live-indicator';
-import { PosStore } from '../../state/pos.store';
+import { PosOrderStore } from '../../state/pos-order.store';
 
 /** Top bar of the POS: where and who, the time, what is going on, and how fresh the screen is. */
 @Component({
@@ -140,7 +140,7 @@ import { PosStore } from '../../state/pos.store';
   `,
 })
 export class PosHeader {
-  readonly store = inject(PosStore);
+  readonly store = inject(PosOrderStore);
   readonly clock = inject(ClockService);
   readonly live = inject(LiveHubService);
   private readonly auth = inject(AuthService);

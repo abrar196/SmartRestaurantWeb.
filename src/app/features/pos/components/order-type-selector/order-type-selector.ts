@@ -1,9 +1,10 @@
 import { Component, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
-import { OrderSource, OrderType } from '../../../../core/api/api.models';
+import { OrderType } from '../../../../core/api/api.models';
+import { ORDER_SOURCES } from '../../models/pos.models';
 import { AppSelect } from '../../../../shared/ui';
-import { PosStore } from '../../state/pos.store';
+import { PosOrderStore } from '../../state/pos-order.store';
 import { activeTables } from '../../utils/session.utils';
 
 /** Dine-in for a table; takeaway or delivery for a session without one. Plus where the order came from. */
@@ -28,7 +29,7 @@ import { activeTables } from '../../utils/session.utils';
   `,
 })
 export class OrderTypeSelector {
-  readonly store = inject(PosStore);
+  readonly store = inject(PosOrderStore);
 
   readonly typeOptions = computed<{ label: string; value: OrderType; icon: string }[]>(() => {
     const s = this.store.selectedSession();
@@ -40,13 +41,5 @@ export class OrderTypeSelector {
         ];
   });
 
-  readonly sourceOptions: { label: string; value: OrderSource }[] = [
-    { label: 'Waiter', value: 'Waiter' },
-    { label: 'Walk-in', value: 'WalkIn' },
-    { label: 'Phone', value: 'Phone' },
-    { label: 'Facebook', value: 'Facebook' },
-    { label: 'WhatsApp', value: 'WhatsApp' },
-    { label: 'Delivery app', value: 'DeliveryApp' },
-    { label: 'Website', value: 'Website' },
-  ];
+  readonly sourceOptions = ORDER_SOURCES;
 }

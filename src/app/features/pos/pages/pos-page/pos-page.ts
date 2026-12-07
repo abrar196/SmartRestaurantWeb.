@@ -2,15 +2,17 @@ import { Component, OnInit, effect, inject, signal } from '@angular/core';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { OfflineService } from '../../../core/offline/offline.service';
-import { AppButton, AppDialog, AppMessage, AppSkeleton } from '../../../shared/ui';
-import { MenuPanel } from '../components/menu-panel/menu-panel';
-import { OfflinePos } from '../components/offline/offline-pos';
-import { OfflineSalesList } from '../components/offline/offline-sales-list';
-import { OrderTicket } from '../components/order-ticket/order-ticket';
-import { PosHeader } from '../components/pos-header/pos-header';
-import { TableSelector } from '../components/table-selector/table-selector';
-import { PosStore } from '../state/pos.store';
+import { OfflineService } from '../../../../core/offline/offline.service';
+import { AppButton, AppDialog, AppMessage, AppSkeleton } from '../../../../shared/ui';
+import { MenuPanel } from '../../components/menu-panel/menu-panel';
+import { OfflinePos } from '../../components/offline/offline-pos';
+import { OfflineSalesList } from '../../components/offline/offline-sales-list';
+import { OrderTicket } from '../../components/order-ticket/order-ticket';
+import { PosHeader } from '../../components/pos-header/pos-header';
+import { TableSelector } from '../../components/table-selector/table-selector';
+import { PosPaymentService } from '../../services/pos-payment.service';
+import { PosCartStore } from '../../state/pos-cart.store';
+import { PosOrderStore } from '../../state/pos-order.store';
 
 /**
  * Orders / POS page. Header on top; tables | menu | order below. On a tablet the order panel becomes a drawer
@@ -20,7 +22,7 @@ import { PosStore } from '../state/pos.store';
 @Component({
   selector: 'app-pos-page',
   imports: [AppButton, AppDialog, AppMessage, AppSkeleton, PosHeader, TableSelector, MenuPanel, OrderTicket, OfflinePos, OfflineSalesList],
-  providers: [PosStore],
+  providers: [PosOrderStore, PosCartStore, PosPaymentService],
   template: `
     <app-pos-header (openCart)="drawerOpen.set(true)" />
 
@@ -91,7 +93,7 @@ import { PosStore } from '../state/pos.store';
   `,
 })
 export class PosPage implements OnInit {
-  readonly store = inject(PosStore);
+  readonly store = inject(PosOrderStore);
   readonly offline = inject(OfflineService);
   readonly showOffline = signal(false);
   readonly drawerOpen = signal(false);

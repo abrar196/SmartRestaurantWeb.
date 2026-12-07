@@ -11,7 +11,7 @@ import { ProductCard } from '../product-card/product-card';
     <div class="grid">
       @if (loading()) {
         @for (n of skeletons; track n) {
-          <app-skeleton height="96px" borderRadius="12px" />
+          <app-skeleton height="170px" borderRadius="12px" />
         }
       } @else {
         @for (item of items(); track item.menuItemId) {

@@ -21,6 +21,9 @@
 }
 
 .bill-link {
+  border: 0;
+  cursor: pointer;
+  font: inherit;
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
@@ -33,8 +36,13 @@
   color: var(--app-primary-contrast-color);
   background: var(--app-primary-color);
 
-  &:hover {
+  &:hover:not(:disabled) {
     background: var(--app-primary-700);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
   }
 
   &:focus-visible {

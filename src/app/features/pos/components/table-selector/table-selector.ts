@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { RestaurantTable } from '../../../../core/api/api.models';
 import { Permission } from '../../../../core/auth/auth.models';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { PosStore } from '../../state/pos.store';
+import { PosOrderStore } from '../../state/pos-order.store';
 import { sessionLabel } from '../../utils/session.utils';
 import { AppButton, AppDialog, AppInput, AppNumber } from '../../../../shared/ui';
 
@@ -15,7 +15,7 @@ import { AppButton, AppDialog, AppInput, AppNumber } from '../../../../shared/ui
   styleUrl: './table-selector.scss',
 })
 export class TableSelector {
-  readonly store = inject(PosStore);
+  readonly store = inject(PosOrderStore);
   private readonly auth = inject(AuthService);
 
   readonly canOpen = computed(() => {

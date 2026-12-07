@@ -5,7 +5,7 @@ import { Permission } from '../../../../core/auth/auth.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { TakaPipe } from '../../../../shared/pipes/taka.pipe';
 import { AppButton, AppDialog, AppInput, AppTag } from '../../../../shared/ui';
-import { PosStore } from '../../state/pos.store';
+import { PosOrderStore } from '../../state/pos-order.store';
 
 type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
 
@@ -23,7 +23,7 @@ interface ReasonDialog {
   styleUrl: './session-orders.scss',
 })
 export class SessionOrders {
-  readonly store = inject(PosStore);
+  readonly store = inject(PosOrderStore);
   private readonly auth = inject(AuthService);
 
   readonly canCancel = computed(() => {

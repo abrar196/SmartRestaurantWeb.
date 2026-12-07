@@ -6,7 +6,8 @@ import { CreateOrderRequest, GuestPendingOrder, GuestSession, MenuItem, Modifier
 import { PosApiService } from '../../../core/api/pos-api.service';
 import { LiveHubService } from '../../../core/live/live-hub.service';
 import { OfflineService } from '../../../core/offline/offline.service';
-import { PosStore } from './pos.store';
+import { PosCartStore } from './pos-cart.store';
+import { PosOrderStore } from './pos-order.store';
 import { appPrice } from '../utils/pos-calculation.utils';
 import { sessionLabel } from '../utils/session.utils';
 import { ToastService } from '../../../shared/ui';
@@ -55,8 +56,8 @@ const order = (id: number, status: Order['status'] = 'Draft'): Order => ({
   lines: [],
 });
 
-describe('PosStore', () => {
-  let store: PosStore;
+describe('PosOrderStore', () => {
+  let store: PosOrderStore;
   let api: Record<string, ReturnType<typeof vi.fn>>;
   let toast: { add: ReturnType<typeof vi.fn> };
 
@@ -74,7 +75,8 @@ describe('PosStore', () => {
     toast = { add: vi.fn() };
     TestBed.configureTestingModule({
       providers: [
-        PosStore,
+        PosOrderStore,
+        PosCartStore,
         { provide: PosApiService, useValue: api },
         { provide: ToastService, useValue: toast },
         { provide: DeliveryAppsApiService, useValue: { status: () => of({ enabled: false, platforms: [] }) } },
@@ -82,7 +84,7 @@ describe('PosStore', () => {
         { provide: OfflineService, useValue: { pack: () => null } },
       ],
     });
-    store = TestBed.inject(PosStore);
+    store = TestBed.inject(PosOrderStore);
     store.load();
   });
 

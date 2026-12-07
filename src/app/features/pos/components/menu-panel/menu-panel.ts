@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MenuItem } from '../../../../core/api/api.models';
 import { AppInput } from '../../../../shared/ui';
-import { PosStore } from '../../state/pos.store';
+import { PosOrderStore } from '../../state/pos-order.store';
 import { MenuCategoryList } from '../menu-category-list/menu-category-list';
 import { MenuProductGrid } from '../menu-product-grid/menu-product-grid';
 import { ProductCustomizer } from '../product-customizer/product-customizer';
@@ -48,7 +48,7 @@ import { ProductCustomizer } from '../product-customizer/product-customizer';
   `,
 })
 export class MenuPanel {
-  readonly store = inject(PosStore);
+  readonly store = inject(PosOrderStore);
 
   readonly search = signal('');
   /** null = all categories. */

@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { EMPTY, Observable, catchError, debounceTime, finalize, forkJoin, of, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, finalize, forkJoin, of, switchMap, tap } from 'rxjs';
 import {
   CreateOrderRequest,
   DeliveryAppsStatus,
@@ -20,27 +20,18 @@ import {
 import { DeliveryAppsApiService } from '../../../core/api/delivery-apps-api.service';
 import { PosApiService } from '../../../core/api/pos-api.service';
 import { toApiError } from '../../../core/http/api-error';
-import { LiveHubService } from '../../../core/live/live-hub.service';
 import { createPoller } from '../../../core/live/poller';
 import { SoundService } from '../../../core/live/sound.service';
 import { OfflineService } from '../../../core/offline/offline.service';
 import { ToastService } from '../../../shared/ui';
-import { CartLine, EMPTY_DELIVERY, MAX_LINE_QUANTITY } from '../models/pos.models';
-import {
-  canMerge,
-  cartCount,
-  cartSubtotal,
-  chosenOptions,
-  defaultSelection,
-  estimateBill,
-  selectionProblem,
-  ticketPrice,
-  unitPrice,
-  visibleGroups,
-} from '../utils/pos-calculation.utils';
+import { CartLine, EMPTY_DELIVERY } from '../models/pos.models';
+import { PosKitchenService } from '../services/pos-kitchen.service';
+import { estimateBill, ticketPrice, visibleGroups } from '../utils/pos-calculation.utils';
+import { deliveryProblem } from '../utils/pos-validation.utils';
+import { PosCartStore } from './pos-cart.store';
 import { activeTables } from '../utils/session.utils';
 
-/** Fallback refresh; live hints from the server (LiveHubService) usually refresh sooner. */
+/** Fallback refresh; live hints from the server (PosKitchenService) usually refresh sooner. */
 const POLL_MS = 10_000;
 
 /**
@@ -48,12 +39,14 @@ const POLL_MS = 10_000;
  * The server is the source of truth: after every change the affected data is reloaded from the API.
  */
 @Injectable()
-export class PosStore {
+export class PosOrderStore {
   private readonly api = inject(PosApiService);
   private readonly toast = inject(ToastService);
   private readonly sound = inject(SoundService);
   private readonly appsApi = inject(DeliveryAppsApiService);
   private readonly offline = inject(OfflineService);
+  /** The new items; this store turns them into an order. */
+  readonly cartStore = inject(PosCartStore);
 
   // ----- Server data -----
   readonly floor = signal<Floor | null>(null);
@@ -71,14 +64,12 @@ export class PosStore {
 
   // ----- Selection & new order -----
   readonly selectedSessionId = signal<number | null>(null);
-  readonly cart = signal<CartLine[]>([]);
+  readonly cart = this.cartStore.lines;
   readonly orderType = signal<OrderType>('DineIn');
   readonly source = signal<OrderSource>('Waiter');
   readonly priority = signal<TicketPriority>('Normal');
   readonly orderNote = signal('');
   readonly delivery = signal<DeliveryInfoRequest>({ ...EMPTY_DELIVERY });
-  /** Kept until the order is created, so a retry after a timeout returns the same order instead of a duplicate. */
-  private idempotencyKey: string | null = null;
 
   readonly selectedSession = computed(() => this.sessions().find((s) => s.guestSessionId === this.selectedSessionId()) ?? null);
   /** The app (Foodpanda, Pathao) when the selected ticket is an app order: its prices are marked up. */
@@ -87,8 +78,8 @@ export class PosStore {
   /** Active sessions without a table: takeaway, delivery, phone orders. */
   readonly tablelessSessions = computed(() => this.sessions().filter((s) => activeTables(s).length === 0));
 
-  readonly cartTotal = computed(() => cartSubtotal(this.cart()));
-  readonly cartCount = computed(() => cartCount(this.cart()));
+  readonly cartTotal = this.cartStore.subtotal;
+  readonly cartCount = this.cartStore.count;
   /** VAT and service charge on the new items, from the outlet's saved rates; null when the rates are not known here. */
   readonly cartEstimate = computed(() => estimateBill(this.cart(), this.offline.pack(), this.orderType()));
 
@@ -110,9 +101,9 @@ export class PosStore {
 
   constructor() {
     // Push hints from the server: something changed on this outlet, reload now instead of waiting for the poll.
-    inject(LiveHubService)
-      .on('orders', 'kitchen', 'floor', 'payments')
-      .pipe(debounceTime(300), takeUntilDestroyed())
+    inject(PosKitchenService)
+      .changes()
+      .pipe(takeUntilDestroyed())
       .subscribe(() => {
         if (!this.loading()) this.poller.refresh();
       });
@@ -273,60 +264,24 @@ export class PosStore {
    */
   addToCart(item: MenuItem, optionIds?: readonly number[]): boolean {
     if (!item.isOrderableNow) return false;
-    const groups = visibleGroups(item.modifierGroups);
-    const ids = optionIds ? [...optionIds] : defaultSelection(groups);
-    const problem = selectionProblem(groups, ids);
-    if (problem) {
-      this.error(problem);
-      return false;
-    }
-    const app = this.selectedApp();
-    const options = chosenOptions(groups, ids, app);
-    const rawOptions = groups.flatMap((g) => g.options).filter((o) => ids.includes(o.menuModifierOptionId));
-    const chosenIds = options.map((o) => o.menuModifierOptionId);
-    this.idempotencyKey = null;
-    this.cart.update((lines) => {
-      const same = lines.find((l) => canMerge(l, item.menuItemId, chosenIds));
-      if (same) return lines.map((l) => (l === same ? { ...l, quantity: Math.min(l.quantity + 1, MAX_LINE_QUANTITY) } : l));
-      return [
-        ...lines,
-        {
-          uid: crypto.randomUUID(),
-          menuItemId: item.menuItemId,
-          name: item.name,
-          nameBn: item.nameBn,
-          unitPrice: unitPrice(item.price, rawOptions, app),
-          quantity: 1,
-          options,
-          spiceLevel: null,
-          note: '',
-          allergy: '',
-        },
-      ];
-    });
-    return true;
+    const problem = this.cartStore.add(item, optionIds, this.selectedApp());
+    if (problem) this.error(problem);
+    return problem === null;
   }
 
   updateCartLine(uid: string, patch: Partial<CartLine>): void {
-    this.idempotencyKey = null;
-    this.cart.update((lines) =>
-      lines
-        .map((l) => (l.uid === uid ? { ...l, ...patch } : l))
-        .filter((l) => l.quantity > 0),
-    );
+    this.cartStore.update(uid, patch);
   }
 
   removeCartLine(uid: string): void {
-    this.idempotencyKey = null;
-    this.cart.update((lines) => lines.filter((l) => l.uid !== uid));
+    this.cartStore.remove(uid);
   }
 
   resetNewOrder(): void {
-    this.cart.set([]);
+    this.cartStore.clear();
     this.orderNote.set('');
     this.priority.set('Normal');
     this.delivery.set({ ...EMPTY_DELIVERY });
-    this.idempotencyKey = null;
   }
 
   // ----- Send to kitchen -----
@@ -338,19 +293,18 @@ export class PosStore {
 
     const type = this.orderType();
     if (type === 'Delivery') {
-      const d = this.delivery();
-      if (!d.contactName.trim() || !d.contactPhone.trim() || !d.deliveryAddress.trim()) {
-        this.error('Enter the customer name, phone and address for delivery.');
+      const problem = deliveryProblem(this.delivery());
+      if (problem) {
+        this.error(problem);
         return;
       }
     }
 
-    this.idempotencyKey ??= crypto.randomUUID();
     const request: CreateOrderRequest = {
       guestSessionId: session.guestSessionId,
       orderType: type,
       source: this.source(),
-      idempotencyKey: this.idempotencyKey,
+      idempotencyKey: this.cartStore.orderKey(),
       specialInstruction: this.orderNote().trim() || null,
       delivery: type === 'Delivery' ? trimDelivery(this.delivery()) : null,
       lines: cart.map((l) => ({

@@ -8,7 +8,7 @@ import { Permission } from '../../../../core/auth/auth.models';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { CustomersApiService } from '../../../../core/api/customers-api.service';
 import { AppInput } from '../../../../shared/ui';
-import { PosStore } from '../../state/pos.store';
+import { PosOrderStore } from '../../state/pos-order.store';
 
 /**
  * Delivery details. Typing a phone number or name looks up saved customers (when the user may see them);
@@ -93,7 +93,7 @@ import { PosStore } from '../../state/pos.store';
   `,
 })
 export class CustomerSelector {
-  readonly store = inject(PosStore);
+  readonly store = inject(PosOrderStore);
   private readonly customers = inject(CustomersApiService);
   private readonly canSearch = inject(AuthService).hasPermission(Permission.CustomerManage);
 

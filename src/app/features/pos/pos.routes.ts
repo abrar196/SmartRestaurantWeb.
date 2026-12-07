@@ -4,6 +4,6 @@ import { Routes } from '@angular/router';
 export const POS_ROUTES: Routes = [
   {
     path: '',
-    loadComponent: () => import('./pages/pos-page').then((m) => m.PosPage),
+    loadComponent: () => import('./pages/pos-page/pos-page').then((m) => m.PosPage),
   },
 ];
