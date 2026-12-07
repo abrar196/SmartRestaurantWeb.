@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { EMPTY, filter, forkJoin, map, of, tap } from 'rxjs';
@@ -13,13 +13,23 @@ import { SoundService } from '../../core/live/sound.service';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { toApiError } from '../../core/http/api-error';
 import { ToastService } from '../../shared/ui';
-import { NAV_GROUPS } from './nav-items';
+import { NAV_GROUPS, routeMatches } from './nav-items';
 import { AppButton } from '../../shared/ui';
 import { MatBadge } from '@angular/material/badge';
 import { MatMenu, MatMenuItem, MatMenuTrigger } from '@angular/material/menu';
 import { MatTooltip } from '@angular/material/tooltip';
 
 const SIDEBAR_KEY = 'srm.sidebar';
+const GROUPS_KEY = 'srm.sidebar.closed';
+
+function readClosedGroups(): Set<string> {
+  try {
+    const ids: unknown = JSON.parse(localStorage.getItem(GROUPS_KEY) ?? '[]');
+    return new Set(Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
 
 import { OfflineIndicator } from '../../core/offline/offline-indicator';
 @Component({
@@ -92,11 +102,38 @@ export class Shell {
     { initialValue: this.router.url },
   );
 
-  readonly pageTitle = computed(() => {
-    const url = this.url().split('?')[0];
-    // Whole path segments only, so "/kitchen-stations" does not match "/kitchen".
-    return NAV_GROUPS.flatMap((g) => g.items).find((i) => url === i.route || url.startsWith(i.route + '/'))?.label ?? '';
-  });
+  readonly pageTitle = computed(() => NAV_GROUPS.flatMap((g) => g.items).find((i) => routeMatches(this.url(), i.route))?.label ?? '');
+
+  // ----- Collapsible groups -----
+  /** Groups the user closed, remembered across visits. */
+  private readonly closedGroups = signal<ReadonlySet<string>>(readClosedGroups());
+
+  /** The group holding the current page: always open, and marked so the user sees where they are. */
+  readonly activeGroupId = computed(() => NAV_GROUPS.find((g) => g.items.some((i) => routeMatches(this.url(), i.route)))?.id ?? null);
+
+  constructor() {
+    // Arriving on a page (link, history, typed URL) opens its group so the highlighted entry is visible.
+    effect(() => {
+      const id = this.activeGroupId();
+      if (id && untracked(this.closedGroups).has(id)) this.setGroupOpen(id, true);
+    });
+  }
+
+  isGroupOpen(id: string): boolean {
+    return !this.closedGroups().has(id);
+  }
+
+  toggleGroup(id: string): void {
+    this.setGroupOpen(id, !this.isGroupOpen(id));
+  }
+
+  private setGroupOpen(id: string, open: boolean): void {
+    const next = new Set(this.closedGroups());
+    if (open) next.delete(id);
+    else next.add(id);
+    this.closedGroups.set(next);
+    localStorage.setItem(GROUPS_KEY, JSON.stringify([...next]));
+  }
 
   // ----- Alerts bell -----
   readonly canSeeAlerts = this.auth.hasPermission(Permission.AlertsView);

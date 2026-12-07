@@ -10,16 +10,31 @@
     </div>
 
     <nav aria-label="Main">
-      @for (g of groups(); track g.label) {
-        <div class="group">
-          <div class="group-label">{{ g.label }}</div>
-          @for (item of g.items; track item.route) {
-            <a [routerLink]="item.route" routerLinkActive="active" class="nav-link"
-              [matTooltip]="expanded() ? '' : item.label" matTooltipPosition="right">
-              <i [class]="item.icon"></i>
-              <span>{{ item.label }}</span>
-            </a>
-          }
+      @for (g of groups(); track g.id) {
+        @let open = isGroupOpen(g.id);
+        <div class="group" [class.open]="open" [class.has-active]="g.id === activeGroupId()">
+          <button type="button" class="group-toggle" [id]="'nav-h-' + g.id" [attr.aria-expanded]="open"
+            [attr.aria-controls]="'nav-g-' + g.id" (click)="toggleGroup(g.id)">
+            <span class="group-label">{{ g.label }}</span>
+            <i class="mi mi-expand_more chevron"></i>
+          </button>
+          <!-- A closed group is hidden (and out of the tab order) by CSS; the icon rail always shows every entry. -->
+          <div class="group-body" [id]="'nav-g-' + g.id" role="group" [attr.aria-labelledby]="'nav-h-' + g.id">
+            <div class="group-items">
+              @for (item of g.items; track item.route) {
+                <a [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-link"
+                  [matTooltip]="expanded() ? '' : item.label" matTooltipPosition="right">
+                  <i [class]="item.icon"></i>
+                  <span class="nav-text">
+                    <span class="nav-label">{{ item.label }}</span>
+                    @if (item.caption) {
+                      <small class="nav-caption">{{ item.caption }}</small>
+                    }
+                  </span>
+                </a>
+              }
+            </div>
+          </div>
         </div>
       }
     </nav>

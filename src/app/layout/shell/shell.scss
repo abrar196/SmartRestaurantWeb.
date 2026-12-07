@@ -16,9 +16,20 @@ $top: 64px;
     grid-template-columns: $rail 1fr;
 
     .brand-text,
-    .group-label,
-    .nav-link span {
+    .group-toggle,
+    .nav-text {
       display: none;
+    }
+
+    // Icons only: every entry stays visible, groups are split by a thin rule instead of a header.
+    .group-body {
+      grid-template-rows: 1fr;
+      visibility: visible;
+    }
+
+    .group + .group {
+      padding-top: 0.6rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
 
     .nav-link {
@@ -98,16 +109,74 @@ nav {
 }
 
 .group {
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Group header: a button that opens and closes the group. */
+.group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: #7f9c88;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+
+  &:hover {
+    color: #c3d4c8;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .chevron {
+    margin-left: auto;
+    font-size: 1.05rem;
+    transition: transform 0.2s ease;
+  }
 }
 
 .group-label {
-  padding: 0.25rem 0.75rem 0.4rem;
+  min-width: 0;
   font-size: 0.68rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #7f9c88;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The group holding the current page.
+.group.has-active .group-toggle {
+  color: var(--app-gold-light);
+}
+
+.group:not(.open) .chevron {
+  transform: rotate(-90deg);
+}
+
+// Height animates through a 0fr -> 1fr grid row; `visibility` takes closed links out of the tab order.
+.group-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.2s ease;
+}
+
+.group:not(.open) .group-body {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.group-items {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 2px;
 }
 
 .nav-link {
@@ -115,15 +184,15 @@ nav {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.6rem 0.8rem;
+  padding: 0.45rem 0.8rem;
   margin-bottom: 2px;
   border-radius: 10px;
   color: inherit;
   text-decoration: none;
-  font-size: 0.92rem;
   transition: background 0.15s, color 0.15s;
 
-  i {
+  > i {
+    flex: none;
     font-size: 1.05rem;
     width: 1.2rem;
     text-align: center;
@@ -137,7 +206,6 @@ nav {
   &.active {
     background: linear-gradient(90deg, rgba(201, 162, 74, 0.2), rgba(201, 162, 74, 0.05));
     color: #fff;
-    font-weight: 600;
 
     &::before {
       content: '';
@@ -150,9 +218,51 @@ nav {
       background: var(--app-gold);
     }
 
-    i {
+    > i {
       color: var(--app-gold-light);
     }
+
+    .nav-label {
+      font-weight: 600;
+    }
+
+    .nav-caption {
+      color: var(--app-gold-light);
+      opacity: 0.85;
+    }
+  }
+}
+
+/* Label on top, caption underneath: one entry per row, never side by side. */
+.nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.nav-label,
+.nav-caption {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-label {
+  font-size: 0.9rem;
+}
+
+.nav-caption {
+  margin-top: 0.1rem;
+  font-size: 0.7rem;
+  color: #8fa898;
+}
+
+.nav-link,
+.group-toggle {
+  &:focus-visible {
+    outline: 2px solid var(--app-gold);
+    outline-offset: -2px;
   }
 }
 
@@ -335,10 +445,24 @@ nav {
   .shell.rail {
     grid-template-columns: 0 1fr;
 
-    .brand-text,
-    .group-label,
-    .nav-link span {
-      display: revert;
+    .brand-text {
+      display: block;
+    }
+
+    .group-toggle,
+    .nav-text {
+      display: flex;
+    }
+
+    // The rail setting is a desktop preference; on phones the groups open and close as usual.
+    .group:not(.open) .group-body {
+      grid-template-rows: 0fr;
+      visibility: hidden;
+    }
+
+    .group + .group {
+      padding-top: 0;
+      border-top: 0;
     }
 
     .nav-link {
