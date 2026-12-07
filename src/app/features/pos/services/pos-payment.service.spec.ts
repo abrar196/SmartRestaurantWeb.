@@ -21,6 +21,7 @@ describe('PosPaymentService', () => {
       takePayment: vi.fn(() => of({ paymentId: 1, amount: 1265 })),
       applyDiscount: vi.fn(() => of(bill({ discountAmount: 100 }))),
       closeSession: vi.fn(() => of({})),
+      listBillsForSession: vi.fn(() => of([])),
     };
     TestBed.configureTestingModule({ providers: [PosPaymentService, { provide: BillingApiService, useValue: api }] });
     svc = TestBed.inject(PosPaymentService);
@@ -53,6 +54,25 @@ describe('PosPaymentService', () => {
     svc.pay(emptyPaymentForm(765));
     const [a, b] = api['takePayment'].mock.calls.map((c) => c[0]);
     expect(b.idempotencyKey).not.toBe(a.idempotencyKey);
+  });
+
+  it('reloads the bill after a payment, so the paid state shows (regression: reload was skipped while busy)', () => {
+    svc.open(session(null));
+    api['getBill'].mockReturnValueOnce(of(bill({ status: 'Paid', paidAmount: 1265, balanceDue: 0 })));
+    svc.pay({ ...emptyPaymentForm(1265, 'Cash'), tendered: 1265 });
+    expect(api['getBill']).toHaveBeenCalledWith(5);
+    expect(svc.paid()).toBe(true);
+    expect(svc.busy()).toBe(false);
+  });
+
+  it('shows the paid bill when everything is already billed, so the table can be freed', () => {
+    api['createBill'].mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 422, error: { code: 'nothing_to_bill', message: 'No unbilled items.' } })));
+    api['listBillsForSession'] = vi.fn(() => of([{ billId: 3, status: 'Void' }, { billId: 7, status: 'Paid' }]));
+    api['getBill'].mockReturnValueOnce(of(bill({ billId: 7, status: 'Paid', balanceDue: 0 })));
+    svc.open(session(null));
+    expect(api['getBill']).toHaveBeenCalledWith(7);
+    expect(svc.paid()).toBe(true);
+    expect(svc.error()).toBeNull();
   });
 
   it('shows the server message when the bill cannot be made', () => {

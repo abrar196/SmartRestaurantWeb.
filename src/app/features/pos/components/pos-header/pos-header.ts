@@ -1,11 +1,10 @@
 import { Component, computed, inject, output } from '@angular/core';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { ClockService } from '../../../../core/live/clock.service';
 import { LiveHubService } from '../../../../core/live/live-hub.service';
 import { LiveIndicator } from '../../../../shared/components/live-indicator';
 import { PosOrderStore } from '../../state/pos-order.store';
 
-/** Top bar of the POS: where and who, the time, what is going on, and how fresh the screen is. */
+/** Top bar of the POS: where and who, what is going on, and how fresh the screen is. The app bar already shows the time. */
 @Component({
   selector: 'app-pos-header',
   imports: [LiveIndicator],
@@ -29,10 +28,6 @@ import { PosOrderStore } from '../../state/pos-order.store';
       </ul>
 
       <div class="right">
-        <div class="time">
-          <strong>{{ clock.dhakaTime() }}</strong>
-          <span>{{ clock.dhakaDate() }}</span>
-        </div>
         <span class="push" [class.on]="live.connected()" [title]="live.connected() ? 'Instant updates on' : 'Instant updates off: checking every few seconds'">
           <i class="mi" [class.mi-bolt]="live.connected()" [class.mi-sync]="!live.connected()"></i>
           {{ live.connected() ? 'Instant' : 'Polling' }}
@@ -91,14 +86,6 @@ import { PosOrderStore } from '../../state/pos-order.store';
       }
     }
     .right { display: flex; align-items: center; gap: 0.75rem; }
-    .time {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      line-height: 1.15;
-      strong { font-variant-numeric: tabular-nums; }
-      span { font-size: 0.75rem; color: var(--app-text-muted-color); }
-    }
     .push {
       display: inline-flex;
       align-items: center;
@@ -141,7 +128,6 @@ import { PosOrderStore } from '../../state/pos-order.store';
 })
 export class PosHeader {
   readonly store = inject(PosOrderStore);
-  readonly clock = inject(ClockService);
   readonly live = inject(LiveHubService);
   private readonly auth = inject(AuthService);
   /** Tablet: the order panel is a drawer; this opens it. */

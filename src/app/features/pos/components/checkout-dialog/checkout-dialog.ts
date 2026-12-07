@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { GuestSession, PaymentMethod } from '../../../../core/api/api.models';
@@ -64,18 +64,24 @@ export class CheckoutDialog {
   readonly showLines = signal(false);
 
   constructor() {
+    // Runs only when the session changes. Everything inside is untracked: opening a bill reads the payment
+    // service's signals (busy, bill), and tracking them would open the bill again each time a request finishes.
     effect(() => {
       const s = this.session();
-      if (!s) {
-        this.payments.reset();
-        return;
-      }
-      this.discountOpen.set(false);
-      this.showLines.set(false);
-      this.payments.open(s, (b) => {
-        this.resetForm(b.balanceDue, s.deliveryApp ? 'DeliveryApp' : 'Cash');
-        if (!s.openBillId) this.changed.emit(); // a new bill now exists
-      });
+      untracked(() => this.start(s));
+    });
+  }
+
+  private start(s: GuestSession | null): void {
+    if (!s) {
+      this.payments.reset();
+      return;
+    }
+    this.discountOpen.set(false);
+    this.showLines.set(false);
+    this.payments.open(s, (b) => {
+      this.resetForm(b.balanceDue, s.deliveryApp ? 'DeliveryApp' : 'Cash');
+      if (!s.openBillId) this.changed.emit(); // a new bill now exists
     });
   }
 

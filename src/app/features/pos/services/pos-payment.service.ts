@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, finalize } from 'rxjs';
+import { Observable, catchError, finalize, switchMap, throwError } from 'rxjs';
 import { Bill, GuestSession, Payment } from '../../../core/api/api.models';
 import { BillingApiService } from '../../../core/api/billing-api.service';
 import { toApiError } from '../../../core/http/api-error';
@@ -24,14 +24,30 @@ export class PosPaymentService {
   private paymentKey: string | null = null;
   private paymentKeyFor = '';
 
-  /** Opens the session's unpaid bill, or bills everything sent so far. */
+  /**
+   * Opens the session's unpaid bill, or bills everything sent so far. When everything is already billed and paid
+   * (a paid bill is no longer the session's open bill), shows that paid bill so the table can be freed.
+   */
   open(session: GuestSession, done?: (bill: Bill) => void): void {
     this.bill.set(null);
-    const call = session.openBillId ? this.billing.getBill(session.openBillId) : this.billing.createBill(session.guestSessionId);
+    const call = session.openBillId
+      ? this.billing.getBill(session.openBillId)
+      : this.billing.createBill(session.guestSessionId).pipe(catchError((err) => this.latestBill(session.guestSessionId, err)));
     this.run(call, (b) => {
       this.bill.set(b);
       done?.(b);
     });
+  }
+
+  /** The session's newest bill that is not void; rethrows the original error when there is none. */
+  private latestBill(guestSessionId: number, err: unknown): Observable<Bill> {
+    if (toApiError(err).code !== 'nothing_to_bill') return throwError(() => err);
+    return this.billing.listBillsForSession(guestSessionId).pipe(
+      switchMap((bills) => {
+        const last = bills.filter((b) => b.status !== 'Void').sort((a, b) => b.billId - a.billId)[0];
+        return last ? this.billing.getBill(last.billId) : throwError(() => err);
+      }),
+    );
   }
 
   reload(): void {
@@ -97,6 +113,13 @@ export class PosPaymentService {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set(null);
-    call.pipe(finalize(() => this.busy.set(false))).subscribe({ next, error: (err) => this.error.set(toApiError(err).message) });
+    // Not busy any more by the time `next` runs, so it can start a follow-up call (pay -> reload the bill).
+    call.pipe(finalize(() => this.busy.set(false))).subscribe({
+      next: (v) => {
+        this.busy.set(false);
+        next(v);
+      },
+      error: (err) => this.error.set(toApiError(err).message),
+    });
   }
 }

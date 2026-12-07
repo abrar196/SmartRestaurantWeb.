@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { ModifierGroup, SaveModifierGroupsRequest } from '../../core/api/api.models';
@@ -140,8 +140,9 @@ export class ModifierGroupsEditor {
   private saved = '[]';
 
   constructor() {
+    // Reload only when the dish changes; load() itself is untracked so its own signals never re-trigger it.
     effect(() => {
-      if (this.menuItemId() > 0) this.load();
+      if (this.menuItemId() > 0) untracked(() => this.load());
     });
   }
 
