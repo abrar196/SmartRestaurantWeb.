@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { finalize } from 'rxjs';
 import { MyAttendance, Payslip } from '../../core/api/api.models';
 import { StaffApiService } from '../../core/api/staff-api.service';
@@ -13,8 +13,38 @@ import { PayslipView } from './payslip-view';
 /** Dashboard card (attendance.self): check in / check out for today, and this month's totals. */
 @Component({
   selector: 'app-my-attendance-card',
+  host: { '[class.compact]': 'compact()' },
   imports: [AppButton, AppDialog, AppSkeleton, DhakaPipe, TakaPipe, PayslipView],
   template: `
+    @if (compact()) {
+      <!-- Compact chip for the dashboard header: today's state, shift and the one action. -->
+      <div class="chip-att" [class.loading]="!data()">
+        <i class="mi mi-badge"></i>
+        @if (data(); as d) {
+          @let rec = d.todayRecord;
+          <span class="chip-text">
+            @if (rec?.checkInAt) {
+              <strong>In {{ rec!.checkInAt | dhaka: 'h:mm a' }}</strong>
+              @if (rec!.checkOutAt) { <small>Out {{ rec!.checkOutAt | dhaka: 'h:mm a' }}</small> }
+              @else if (rec!.lateMinutes > 0) { <small class="late">{{ minutes(rec!.lateMinutes) }} late</small> }
+              @else { <small>Shift {{ timeLabel(d.shiftStartTime) }}</small> }
+            } @else {
+              <strong>Not checked in</strong>
+              <small>Shift {{ timeLabel(d.shiftStartTime) }}</small>
+            }
+          </span>
+          @if (!rec?.checkInAt) {
+            <app-button label="Check in" icon="mi mi-login" size="small" [loading]="busy()" (clicked)="checkIn()" />
+          } @else if (!rec?.checkOutAt) {
+            <app-button label="Check out" icon="mi mi-logout" size="small" severity="secondary" [outlined]="true" [loading]="busy()" (clicked)="checkOut()" />
+          }
+        } @else if (failed()) {
+          <small class="muted">Attendance unavailable</small>
+        } @else {
+          <app-skeleton width="9rem" height="1.6rem" />
+        }
+      </div>
+    } @else {
     <section class="card panel mine">
       <div class="head">
         <h2><i class="mi mi-badge"></i> My attendance</h2>
@@ -63,6 +93,7 @@ import { PayslipView } from './payslip-view';
         <app-skeleton height="4.5rem" />
       }
     </section>
+    }
 
     <app-dialog header="My payslip" width="420px" [visible]="openSlip() !== null" (visibleChange)="!$event && openSlip.set(null)">
       @if (openSlip(); as s) { <app-payslip-view [slip]="s" /> }
@@ -74,6 +105,13 @@ import { PayslipView } from './payslip-view';
   `,
   styles: `
     :host { display: block; margin-bottom: 1.1rem; }
+    :host(.compact) { margin-bottom: 0; }
+    .chip-att { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.35rem 0.4rem 0.35rem 0.8rem; border: 1px solid var(--app-surface-200); border-radius: 999px; background: var(--app-surface-0); box-shadow: var(--app-card-shadow); }
+    .chip-att > i { color: var(--app-primary-color); }
+    .chip-text { display: flex; flex-direction: column; line-height: 1.15; }
+    .chip-text strong { font-size: 0.82rem; white-space: nowrap; }
+    .chip-text small { font-size: 0.7rem; color: var(--app-text-muted-color); white-space: nowrap; }
+    .chip-text small.late { padding: 0; background: none; color: #b45309; }
     .mine { padding: 1rem 1.2rem; }
     h2 { margin: 0; font-size: 1rem; }
     .head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
@@ -89,6 +127,8 @@ import { PayslipView } from './payslip-view';
   `,
 })
 export class MyAttendanceCard {
+  /** Header chip (state, shift, check in/out) instead of the full card. */
+  readonly compact = input(false);
   private readonly api = inject(StaffApiService);
   private readonly toast = inject(ToastService);
 

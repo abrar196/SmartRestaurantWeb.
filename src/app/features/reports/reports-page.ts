@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, ParamMap } from '@angular/router';
 import { Observable, catchError, finalize, forkJoin, of } from 'rxjs';
 import {
   CashierReport, ExpenseCategory, FoodCostReport, OrderType, PaymentMethod, PaymentMethodReport, ProfitLoss, SalesReport, StockValuation, VatReport,
@@ -69,6 +70,7 @@ export class ReportsPage {
   });
 
   constructor() {
+    this.applyLink(inject(ActivatedRoute).snapshot.queryParamMap);
     effect(() => {
       const key = `${this.from()}|${this.to()}`;
       const tab = this.tab();
@@ -76,6 +78,23 @@ export class ReportsPage {
         if (this.loadedFor.get(tab) !== (tab === 'stock' ? 'snapshot' : key)) this.load(tab);
       });
     });
+  }
+
+  /** Opens on a tab and range from a link, e.g. a dashboard card: ?tab=pl&from=2026-12-01&to=2026-12-07. */
+  private applyLink(q: ParamMap): void {
+    const tab = q.get('tab');
+    if (tab === 'sales' || tab === 'pl' || tab === 'vat' || tab === 'payments' || tab === 'stock') this.tab.set(tab);
+    const from = q.get('from') ?? '';
+    const to = q.get('to') ?? '';
+    const date = /^\d{4}-\d{2}-\d{2}$/;
+    if (!date.test(from) || !date.test(to) || from > to || to > this.clock.businessDate()) return;
+    const match = this.presets.find((p) => {
+      const r = presetRange(p.id, this.clock.businessDate());
+      return r.from === from && r.to === to;
+    });
+    this.preset.set(match?.id ?? 'custom');
+    this.from.set(from);
+    this.to.set(to);
   }
 
   // ----- Range -----
