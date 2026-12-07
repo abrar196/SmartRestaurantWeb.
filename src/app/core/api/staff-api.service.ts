@@ -2,9 +2,11 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { AttendanceRecord, AttendanceRegister, MarkAttendanceRequest, MonthlyAttendance, MyAttendance } from './api.models';
+import {
+  AttendanceRecord, AttendanceRegister, EmployeeSalaryHistory, MarkAttendanceRequest, MonthlyAttendance, MyAttendance, Salary, SalaryListRow, SetSalaryRequest,
+} from './api.models';
 
-/** Staff attendance (AttendanceController). Dates are Dhaka business dates (yyyy-MM-dd), months are yyyy-MM. */
+/** Staff attendance (AttendanceController) and salaries (SalariesController). Dates are Dhaka business dates (yyyy-MM-dd), months are yyyy-MM. */
 @Injectable({ providedIn: 'root' })
 export class StaffApiService {
   private readonly http = inject(HttpClient);
@@ -35,5 +37,18 @@ export class StaffApiService {
 
   month(month: string): Observable<MonthlyAttendance> {
     return this.http.get<MonthlyAttendance>(`${this.api}/attendance/month`, { params: new HttpParams().set('month', month) });
+  }
+
+  // ----- Salaries (payroll.view to read, salary.manage + SuperAdmin to change) -----
+  salaries(): Observable<SalaryListRow[]> {
+    return this.http.get<SalaryListRow[]>(`${this.api}/salaries`);
+  }
+
+  salaryHistory(employeeId: number): Observable<EmployeeSalaryHistory> {
+    return this.http.get<EmployeeSalaryHistory>(`${this.api}/salaries/${employeeId}`);
+  }
+
+  setSalary(employeeId: number, body: SetSalaryRequest): Observable<Salary> {
+    return this.http.post<Salary>(`${this.api}/salaries/${employeeId}`, body);
   }
 }

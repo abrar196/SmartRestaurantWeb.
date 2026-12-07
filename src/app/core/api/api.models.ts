@@ -1324,3 +1324,60 @@ export interface MyAttendance {
   summary: AttendanceSummary;
   days: AttendanceRecord[];
 }
+
+// ---------- Staff: salaries (Staff/SalaryDtos.cs) ----------
+export type PayType = 'Monthly' | 'Daily';
+
+export interface Salary {
+  employeeSalaryId: number;
+  employeeId: number;
+  payType: PayType;
+  /** Monthly basic, or the rate per day for a daily wage. */
+  basicAmount: number;
+  houseRent: number;
+  medical: number;
+  conveyance: number;
+  otherAllowance: number;
+  /** Monthly: basic + allowances. Daily: the day rate. */
+  gross: number;
+  overtimeRatePerHour: number | null;
+  /** Dhaka business date, yyyy-MM-dd. */
+  effectiveFrom: string;
+  note: string | null;
+  setByName: string;
+  updatedAt: string;
+}
+
+export interface SetSalaryRequest {
+  payType: PayType;
+  basicAmount: number;
+  houseRent: number;
+  medical: number;
+  conveyance: number;
+  otherAllowance: number;
+  overtimeRatePerHour: number | null;
+  /** null = today. The same date again corrects that row. */
+  effectiveFrom: string | null;
+  note: string | null;
+}
+
+export interface SalaryListRow {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  isActive: boolean;
+  current: Salary | null;
+  upcoming: Salary | null;
+}
+
+export interface EmployeeSalaryHistory {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  current: Salary | null;
+  upcoming: Salary | null;
+  /** Newest first. */
+  history: Salary[];
+}
