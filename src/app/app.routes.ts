@@ -4,7 +4,7 @@ import { Permission } from './core/auth/auth.models';
 import { NAV_GROUPS } from './layout/shell/nav-items';
 
 /** Menu routes that already have a real page; the rest get a placeholder. */
-const BUILT = ['/dashboard', '/orders', '/kitchen', '/kitchen-stations', '/bills', '/offline-sales', '/delivery-apps', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/outlets', '/employees', '/roles', '/audit', '/settings', '/attendance', '/salaries', '/payroll'];
+const BUILT = ['/dashboard', '/orders', '/kitchen', '/kitchen-stations', '/bills', '/offline-sales', '/delivery-apps', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/outlets', '/employees', '/roles', '/audit', '/settings', '/attendance', '/salaries', '/payroll', '/cleaning'];
 
 // Every menu entry not built yet gets a placeholder page, protected by the same permissions as its menu item.
 // Replace each with a lazy-loaded feature route as the module is built.
@@ -118,6 +118,12 @@ export const routes: Routes = [
         canMatch: [permissionGuard],
         data: { permissions: [Permission.PayrollView] },
         loadComponent: () => import('./features/staff/salaries-page').then((m) => m.SalariesPage),
+      },
+      {
+        path: 'cleaning',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.CleaningLog, Permission.CleaningManage] },
+        loadComponent: () => import('./features/cleaning/cleaning-page').then((m) => m.CleaningPage),
       },
       {
         path: 'payroll',

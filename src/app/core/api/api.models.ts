@@ -1506,3 +1506,127 @@ export interface Payslip {
   latesPerAbsentDay: number;
   line: PayrollLine;
 }
+
+// ---------- Cleanliness checklist (Hygiene/CleaningDtos.cs) ----------
+export type CleaningFrequency = 'Daily' | 'Weekly' | 'Monthly';
+export type InspectionResult = 'Passed' | 'Failed';
+export type CleaningTaskState = 'Done' | 'Partly' | 'Due';
+
+export interface CleaningTask {
+  cleaningTaskId: number;
+  cleaningAreaId: number;
+  name: string;
+  instructions: string | null;
+  frequency: CleaningFrequency;
+  timesPerDay: number;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CleaningArea {
+  cleaningAreaId: number;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  tasks: CleaningTask[];
+}
+
+export interface SaveCleaningAreaRequest {
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface SaveCleaningTaskRequest {
+  name: string;
+  instructions: string | null;
+  frequency: CleaningFrequency;
+  timesPerDay: number;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CleaningStaffOption {
+  employeeId: number;
+  name: string;
+  roleName: string;
+}
+
+export interface CleaningLog {
+  cleaningLogId: number;
+  cleaningTaskId: number;
+  businessDate: string;
+  doneAt: string;
+  doneById: number;
+  doneByName: string;
+  /** Set when someone else typed it in. */
+  recordedByName: string | null;
+  note: string | null;
+  inspection: InspectionResult | null;
+  inspectedByName: string | null;
+  inspectedAt: string | null;
+  inspectionNote: string | null;
+  isVoided: boolean;
+  voidReason: string | null;
+  /** Not voided and not failed. */
+  counts: boolean;
+}
+
+export interface CreateCleaningLogRequest {
+  cleaningTaskId: number;
+  businessDate?: string | null;
+  doneByEmployeeId?: number | null;
+  note?: string | null;
+}
+
+export interface CleaningBoardTask {
+  cleaningTaskId: number;
+  name: string;
+  instructions: string | null;
+  frequency: CleaningFrequency;
+  timesPerDay: number;
+  periodFrom: string;
+  periodTo: string;
+  required: number;
+  done: number;
+  state: CleaningTaskState;
+  logs: CleaningLog[];
+}
+
+export interface CleaningBoardArea {
+  cleaningAreaId: number;
+  name: string;
+  description: string | null;
+  required: number;
+  done: number;
+  tasks: CleaningBoardTask[];
+}
+
+export interface CleaningBoard {
+  businessDate: string;
+  isToday: boolean;
+  required: number;
+  done: number;
+  scorePercent: number;
+  awaitingInspection: number;
+  areas: CleaningBoardArea[];
+}
+
+export interface CleaningScore {
+  required: number;
+  done: number;
+  scorePercent: number;
+}
+
+export interface CleaningReport {
+  from: string;
+  to: string;
+  overall: CleaningScore;
+  days: (CleaningScore & { date: string })[];
+  areas: (CleaningScore & { cleaningAreaId: number; name: string })[];
+  missed: { periodFrom: string; periodTo: string; areaName: string; taskName: string; frequency: CleaningFrequency; required: number; done: number }[];
+  failedInspections: { cleaningLogId: number; businessDate: string; areaName: string; taskName: string; doneByName: string; inspectedByName: string | null; inspectionNote: string | null }[];
+  cleaners: { employeeId: number; name: string; count: number }[];
+}

@@ -1,0 +1,330 @@
+<div class="page-head">
+  <div>
+    <h1>Cleaning</h1>
+    <p>Daily hygiene checklist · tap <b>Done</b> when a task is cleaned@if (isManager) { · inspect and see how clean the outlet keeps }</p>
+  </div>
+  <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+</div>
+
+@if (isManager) {
+  <div class="card toolbar">
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" [class.active]="tab() === 'board'" (click)="setTab('board')"><i class="mi mi-cleaning_services"></i> Checklist</button>
+      <button type="button" role="tab" [class.active]="tab() === 'report'" (click)="setTab('report')"><i class="mi mi-insights"></i> Report</button>
+      <button type="button" role="tab" [class.active]="tab() === 'setup'" (click)="setTab('setup')"><i class="mi mi-settings"></i> Set up</button>
+    </div>
+  </div>
+}
+
+@switch (tab()) {
+  <!-- ======================= Checklist ======================= -->
+  @case ('board') {
+    <div class="card summary">
+      @if (isManager) {
+        <div class="day-nav">
+          <button type="button" class="icon-btn" aria-label="Previous day" (click)="stepDay(-1)"><i class="mi mi-chevron_left"></i></button>
+          <input type="date" class="native" [max]="today()" [ngModel]="viewDate()" (ngModelChange)="setDate($event)" aria-label="Day" />
+          <button type="button" class="icon-btn" aria-label="Next day" [disabled]="viewDate() >= today()" (click)="stepDay(1)"><i class="mi mi-chevron_right"></i></button>
+          @if (date()) { <button type="button" class="link" (click)="setDate(null)">Today</button> }
+        </div>
+      } @else {
+        <b class="day">Today · {{ shortDate(today()) }}</b>
+      }
+      @if (board(); as b) {
+        <div class="score" [style.--c]="scoreColor(b.scorePercent)">
+          <div class="ring" [style.--p]="b.scorePercent"><span>{{ b.scorePercent }}%</span></div>
+          <div><b>{{ b.done }} of {{ b.required }}</b><small class="muted">cleanings done</small></div>
+        </div>
+        @if (isManager && b.awaitingInspection) {
+          <span class="chip"><i class="mi mi-visibility"></i> {{ b.awaitingInspection }} to inspect</span>
+        }
+      }
+    </div>
+
+    @if (board(); as b) {
+      @if (!b.isToday) { <div class="banner"><i class="mi mi-history"></i> {{ shortDate(b.businessDate) }}: record missed cleaning with <b>Record…</b> and a reason.</div> }
+      <div class="areas">
+        @for (a of b.areas; track a.cleaningAreaId) {
+          <section class="card area">
+            <header>
+              <div><h2>{{ a.name }}</h2>@if (a.description) { <small class="muted">{{ a.description }}</small> }</div>
+              <span class="count" [style.color]="scoreColor(a.required ? (a.done * 100) / a.required : 100)">{{ a.done }}/{{ a.required }}</span>
+            </header>
+            <ul class="tasks">
+              @for (t of a.tasks; track t.cleaningTaskId) {
+                @let meta = stateMeta[t.state];
+                <li [class.done]="t.state === 'Done'">
+                  <div class="row">
+                    <i [class]="meta.icon" [style.color]="meta.color" [title]="meta.label"></i>
+                    <button type="button" class="name" (click)="toggle(t.cleaningTaskId)" [attr.aria-expanded]="open().has(t.cleaningTaskId)">
+                      <b>{{ t.name }}</b>
+                      <small class="muted">{{ frequencyLabel(t.frequency, t.timesPerDay) }}@if (periodLabel(t.frequency, t.periodFrom, t.periodTo); as p) { · {{ p }} }@if (t.logs.length) { · {{ t.logs.length }} entr{{ t.logs.length === 1 ? 'y' : 'ies' }} }</small>
+                    </button>
+                    <span class="pips" [attr.aria-label]="t.done + ' of ' + t.required">
+                      @for (p of pips(t); track $index) { <span class="pip" [class.on]="p"></span> }
+                    </span>
+                    @if (canTick(t)) {
+                      <app-button label="Done" icon="mi mi-check" size="small" [loading]="busyTask() === t.cleaningTaskId" (clicked)="done(t)" />
+                    }
+                    @if (isManager && t.state !== 'Done') {
+                      <app-button label="Record…" size="small" [text]="true" (clicked)="openRecord(t)" />
+                    }
+                  </div>
+                  @if (open().has(t.cleaningTaskId)) {
+                    <div class="more">
+                      @if (t.instructions) { <p class="instructions"><i class="mi mi-info"></i> {{ t.instructions }}</p> }
+                      @for (l of t.logs; track l.cleaningLogId) {
+                        <div class="log" [class.void]="l.isVoided" [class.failed]="l.inspection === 'Failed'">
+                          <span>
+                            <b>{{ l.doneByName }}</b> · {{ l.doneAt | dhaka: 'h:mm a' }}@if (l.businessDate !== b.businessDate) { · for {{ shortDate(l.businessDate) }} }
+                            @if (l.recordedByName) { <small class="muted"> · recorded by {{ l.recordedByName }}</small> }
+                            @if (l.note) { <small class="muted"> · {{ l.note }}</small> }
+                          </span>
+                          <span class="status">
+                            @if (l.isVoided) { <span class="tag bad" [title]="l.voidReason ?? ''">Taken back</span> }
+                            @else if (l.inspection === 'Passed') { <span class="tag ok" [title]="'By ' + l.inspectedByName">Passed</span> }
+                            @else if (l.inspection === 'Failed') { <span class="tag bad" [title]="'By ' + l.inspectedByName">Failed: {{ l.inspectionNote }}</span> }
+                            @if (canInspect(l) && l.inspection !== 'Passed') {
+                              <button type="button" class="icon-btn ok" title="Clean: pass" [disabled]="busy()" (click)="pass(l)"><i class="mi mi-thumb_up"></i></button>
+                            }
+                            @if (canInspect(l) && l.inspection !== 'Failed') {
+                              <button type="button" class="icon-btn bad" title="Not clean: fail" [disabled]="busy()" (click)="askFail(l)"><i class="mi mi-thumb_down"></i></button>
+                            }
+                            @if (canVoid(l)) {
+                              <button type="button" class="icon-btn" title="Take back" (click)="askVoid(l)"><i class="mi mi-undo"></i></button>
+                            }
+                          </span>
+                        </div>
+                      } @empty {
+                        <small class="muted">Not cleaned yet.</small>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <section class="card placeholder muted">
+            <i class="mi mi-cleaning_services"></i>
+            @if (isManager) { No checklist yet. Add areas and tasks on <button type="button" class="link" (click)="setTab('setup')">Set up</button>. } @else { No cleaning checklist has been set up yet. }
+          </section>
+        }
+      </div>
+    } @else {
+      <section class="card"><app-skeleton height="14rem" /></section>
+    }
+  }
+
+  <!-- ======================= Report ======================= -->
+  @case ('report') {
+    <div class="card toolbar">
+      <div class="seg">
+        <button type="button" (click)="preset('7d')">7 days</button>
+        <button type="button" (click)="preset('30d')">30 days</button>
+        <button type="button" (click)="preset('month')">This month</button>
+      </div>
+      <span class="grow"></span>
+      <input type="date" class="native" [max]="today()" [ngModel]="range().from" (ngModelChange)="setRange({ from: $event, to: range().to })" aria-label="From" />
+      <span class="muted">to</span>
+      <input type="date" class="native" [max]="today()" [ngModel]="range().to" (ngModelChange)="setRange({ from: range().from, to: $event })" aria-label="To" />
+    </div>
+
+    @if (report(); as r) {
+      <div class="report">
+        <section class="card overall" [style.--c]="scoreColor(r.overall.scorePercent)">
+          <div class="ring big" [style.--p]="r.overall.scorePercent"><span>{{ r.overall.scorePercent }}%</span></div>
+          <div>
+            <b>{{ r.overall.done }} of {{ r.overall.required }} cleanings</b>
+            <small class="muted">{{ shortDate(r.from) }} – {{ shortDate(r.to) }} · failed and taken-back entries do not count; weeks and months count once they end</small>
+          </div>
+        </section>
+
+        @if (r.days.length) {
+          <section class="card">
+            <h3>Daily tasks by day</h3>
+            <div class="bars">
+              @for (d of r.days; track d.date) {
+                <div class="bar" [title]="shortDate(d.date) + ': ' + d.done + ' of ' + d.required">
+                  <span class="fill" [style.height.%]="d.scorePercent" [style.background]="scoreColor(d.scorePercent)"></span>
+                  <small>{{ d.date.slice(8) }}</small>
+                </div>
+              }
+            </div>
+          </section>
+        }
+
+        <section class="card">
+          <h3>By area <small class="muted">(worst first)</small></h3>
+          @for (a of r.areas; track a.cleaningAreaId) {
+            <div class="hbar">
+              <span class="label">{{ a.name }}</span>
+              <span class="track"><span class="fill" [style.width.%]="a.scorePercent" [style.background]="scoreColor(a.scorePercent)"></span></span>
+              <b>{{ a.scorePercent }}%</b>
+            </div>
+          } @empty { <small class="muted">Nothing was due.</small> }
+        </section>
+
+        <section class="card">
+          <h3>Who cleaned</h3>
+          @for (c of r.cleaners; track c.employeeId) {
+            <div class="hbar">
+              <span class="label">{{ c.name }}</span>
+              <span class="track"><span class="fill" [style.width.%]="(c.count * 100) / r.cleaners[0].count"></span></span>
+              <b>{{ c.count }}</b>
+            </div>
+          } @empty { <small class="muted">No cleaning recorded.</small> }
+        </section>
+
+        <section class="card wide">
+          <h3>Missed <small class="muted">({{ r.missed.length }}{{ r.missed.length === 100 ? '+' : '' }})</small></h3>
+          @if (r.missed.length) {
+            <table class="list">
+              <thead><tr><th>When</th><th>Area</th><th>Task</th><th class="num">Done</th></tr></thead>
+              <tbody>
+                @for (m of r.missed; track $index) {
+                  <tr>
+                    <td>{{ m.periodFrom === m.periodTo ? shortDate(m.periodFrom) : shortDate(m.periodFrom) + ' – ' + shortDate(m.periodTo) }}</td>
+                    <td>{{ m.areaName }}</td>
+                    <td>{{ m.taskName }}</td>
+                    <td class="num bad">{{ m.done }}/{{ m.required }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else { <small class="muted">Nothing missed. Well kept.</small> }
+        </section>
+
+        <section class="card wide">
+          <h3>Failed inspections</h3>
+          @if (r.failedInspections.length) {
+            <table class="list">
+              <thead><tr><th>Day</th><th>Area / task</th><th>Cleaned by</th><th>Inspector's note</th></tr></thead>
+              <tbody>
+                @for (f of r.failedInspections; track f.cleaningLogId) {
+                  <tr><td>{{ shortDate(f.businessDate) }}</td><td>{{ f.areaName }} · {{ f.taskName }}</td><td>{{ f.doneByName }}</td><td>{{ f.inspectionNote }} <small class="muted">· {{ f.inspectedByName }}</small></td></tr>
+                }
+              </tbody>
+            </table>
+          } @else { <small class="muted">No failed inspections.</small> }
+        </section>
+      </div>
+    } @else {
+      <section class="card"><app-skeleton height="14rem" /></section>
+    }
+  }
+
+  <!-- ======================= Set up ======================= -->
+  @case ('setup') {
+    <div class="card toolbar">
+      <span class="muted">Areas are parts of the outlet; tasks are what must be cleaned and how often. Switch off instead of deleting, so history stays.</span>
+      <span class="grow"></span>
+      <app-button label="Add area" icon="mi mi-add" (clicked)="newArea()" />
+    </div>
+    @if (areas(); as list) {
+      <div class="areas">
+        @for (a of list; track a.cleaningAreaId) {
+          <section class="card area" [class.off]="!a.isActive">
+            <header>
+              <div><h2>{{ a.name }}@if (!a.isActive) { <span class="tag">Off</span> }</h2>@if (a.description) { <small class="muted">{{ a.description }}</small> }</div>
+              <button type="button" class="icon-btn" title="Edit area" (click)="editArea(a)"><i class="mi mi-edit"></i></button>
+            </header>
+            <ul class="tasks setup">
+              @for (t of a.tasks; track t.cleaningTaskId) {
+                <li [class.off]="!t.isActive" (click)="editTask(a, t)" (keydown.enter)="editTask(a, t)" tabindex="0">
+                  <b>{{ t.name }}</b>
+                  <small class="muted">{{ frequencyLabel(t.frequency, t.timesPerDay) }}@if (!t.isActive) { · off }</small>
+                </li>
+              } @empty { <li class="muted static">No tasks yet.</li> }
+            </ul>
+            <app-button label="Add task" icon="mi mi-add" size="small" [text]="true" (clicked)="newTask(a)" />
+          </section>
+        } @empty {
+          <section class="card placeholder muted"><i class="mi mi-cleaning_services"></i> Start with an area, e.g. Kitchen, Dining hall, Washrooms, Store room.</section>
+        }
+      </div>
+    } @else {
+      <section class="card"><app-skeleton height="10rem" /></section>
+    }
+  }
+}
+
+<!-- ===== Record for someone / an earlier day ===== -->
+<app-dialog header="Record cleaning" width="420px" [visible]="recording() !== null" (visibleChange)="!$event && recording.set(null)">
+  @if (recording(); as f) {
+    <p><b>{{ f.task.name }}</b> · {{ shortDate(viewDate()) }}</p>
+    <div class="form">
+      <label>Cleaned by <app-select [options]="staff()" optionLabel="name" optionValue="employeeId" [filter]="true" [(ngModel)]="f.doneBy" ariaLabel="Cleaned by" /></label>
+      <label>Note @if (!board()?.isToday) { (why late) } <input appInput maxlength="300" [(ngModel)]="f.note" [placeholder]="board()?.isToday ? 'Optional' : 'e.g. from the paper sheet'" /></label>
+      @if (recordError(f); as e) { <small class="bad">{{ e }}</small> }
+    </div>
+  }
+  <ng-template #footer>
+    <app-button label="Cancel" [text]="true" (clicked)="recording.set(null)" />
+    <app-button label="Record" icon="mi mi-check" [disabled]="!recording() || !!recordError(recording()!)" [loading]="busy()" (clicked)="saveRecord()" />
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Fail inspection ===== -->
+<app-dialog header="Not clean" width="400px" [visible]="failing() !== null" (visibleChange)="!$event && failing.set(null)">
+  @if (failing(); as l) {
+    <p>{{ l.doneByName }} · {{ l.doneAt | dhaka: 'dd MMM, h:mm a' }}. The task becomes due again.</p>
+    <input appInput maxlength="300" [(ngModel)]="failNote" placeholder="What is not clean?" aria-label="What is not clean" (keydown.enter)="confirmFail()" />
+  }
+  <ng-template #footer>
+    <app-button label="Cancel" [text]="true" (clicked)="failing.set(null)" />
+    <app-button label="Fail" severity="danger" icon="mi mi-thumb_down" [disabled]="failNote.trim().length < 2" [loading]="busy()" (clicked)="confirmFail()" />
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Void ===== -->
+<app-dialog header="Take back entry" width="400px" [visible]="voiding() !== null" (visibleChange)="!$event && voiding.set(null)">
+  @if (voiding(); as l) {
+    <p>{{ l.doneByName }} · {{ l.doneAt | dhaka: 'dd MMM, h:mm a' }}</p>
+    <input appInput maxlength="300" [(ngModel)]="voidReason" placeholder="Reason (at least 3 letters)" aria-label="Reason" (keydown.enter)="confirmVoid()" />
+  }
+  <ng-template #footer>
+    <app-button label="Keep it" [text]="true" (clicked)="voiding.set(null)" />
+    <app-button label="Take back" severity="danger" [disabled]="voidReason.trim().length < 3" [loading]="busy()" (clicked)="confirmVoid()" />
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Area ===== -->
+<app-dialog [header]="areaForm()?.id ? 'Edit area' : 'New area'" position="right" width="400px" [visible]="areaForm() !== null" (visibleChange)="!$event && areaForm.set(null)">
+  @if (areaForm(); as f) {
+    <div class="form">
+      <label>Name <input appInput maxlength="80" [(ngModel)]="f.name" placeholder="e.g. Kitchen" /></label>
+      <label>Description <input appInput maxlength="200" [(ngModel)]="f.description" placeholder="Optional" /></label>
+      <label>Order <app-number [(ngModel)]="f.sortOrder" [min]="0" [max]="999" ariaLabel="Order" /></label>
+      <label class="switch"><mat-slide-toggle [(ngModel)]="f.isActive" /> On the checklist</label>
+    </div>
+  }
+  <ng-template #footer>
+    <app-button label="Cancel" [text]="true" (clicked)="areaForm.set(null)" />
+    <app-button label="Save" icon="mi mi-check" [disabled]="(areaForm()?.name?.trim()?.length ?? 0) < 2" [loading]="busy()" (clicked)="saveArea()" />
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Task ===== -->
+<app-dialog [header]="taskForm()?.id ? 'Edit task' : 'New task'" position="right" width="420px" [visible]="taskForm() !== null" (visibleChange)="!$event && taskForm.set(null)">
+  @if (taskForm(); as f) {
+    <p class="muted">{{ f.areaName }}</p>
+    <div class="form">
+      <label>Task <input appInput maxlength="120" [(ngModel)]="f.name" placeholder="e.g. Mop the floor" /></label>
+      <label>How to <input appInput maxlength="300" [(ngModel)]="f.instructions" placeholder="Optional: chemicals, tools, checks" /></label>
+      <div class="pair">
+        <label>How often <app-select [options]="frequencies" optionLabel="label" optionValue="value" [(ngModel)]="f.frequency" ariaLabel="How often" /></label>
+        @if (f.frequency === 'Daily') {
+          <label>Times a day <app-number [(ngModel)]="f.timesPerDay" [min]="1" [max]="12" ariaLabel="Times a day" /></label>
+        }
+      </div>
+      <label>Order <app-number [(ngModel)]="f.sortOrder" [min]="0" [max]="999" ariaLabel="Order" /></label>
+      <label class="switch"><mat-slide-toggle [(ngModel)]="f.isActive" /> On the checklist</label>
+      @if (taskError(f); as e) { <small class="bad">{{ e }}</small> }
+    </div>
+  }
+  <ng-template #footer>
+    <app-button label="Cancel" [text]="true" (clicked)="taskForm.set(null)" />
+    <app-button label="Save" icon="mi mi-check" [disabled]="!taskForm() || !!taskError(taskForm()!)" [loading]="busy()" (clicked)="saveTask()" />
+  </ng-template>
+</app-dialog>

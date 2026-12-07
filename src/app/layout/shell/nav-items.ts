@@ -17,7 +17,10 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'General',
-    items: [{ label: 'Dashboard', icon: 'mi mi-home', route: '/dashboard', permissions: [] }],
+    items: [
+      { label: 'Dashboard', icon: 'mi mi-home', route: '/dashboard', permissions: [] },
+      { label: 'Cleaning', icon: 'mi mi-cleaning_services', route: '/cleaning', permissions: [Permission.CleaningLog, Permission.CleaningManage] },
+    ],
   },
   {
     label: 'Front of house',

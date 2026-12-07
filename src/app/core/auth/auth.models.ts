@@ -130,6 +130,8 @@ export const Permission = {
   PayrollManage: 'payroll.manage',
   SalaryManage: 'salary.manage',
   PayrollApprove: 'payroll.approve',
+  CleaningLog: 'cleaning.log',
+  CleaningManage: 'cleaning.manage',
 } as const;
 
 export type PermissionCode = (typeof Permission)[keyof typeof Permission];

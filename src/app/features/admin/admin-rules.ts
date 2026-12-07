@@ -34,6 +34,7 @@ const AREA: Record<string, { label: string; icon: string }> = {
   attendance: { label: 'Staff & payroll', icon: 'mi mi-badge' },
   payroll: { label: 'Staff & payroll', icon: 'mi mi-badge' },
   salary: { label: 'Staff & payroll', icon: 'mi mi-badge' },
+  cleaning: { label: 'Cleanliness', icon: 'mi mi-cleaning_services' },
 };
 
 /** Permissions a role screen can never grant (the API refuses them). */
@@ -126,6 +127,7 @@ export const SETTINGS: SettingMeta[] = [
   { key: 'PayrollUnmarkedDaysPaid', label: 'Payroll: pay days nobody marked', hint: 'Off = a day without attendance counts as absent.', kind: 'bool', group: 'Staff', money: true },
   { key: 'PayrollOvertimeEnabled', label: 'Payroll: pay overtime', hint: 'Pays the overtime rate set on each salary for time worked beyond the standard shift.', kind: 'bool', group: 'Staff', money: true },
   { key: 'PayrollStandardShiftMinutes', label: 'Payroll: standard shift (minutes)', hint: 'Worked minutes above this count as overtime. 60–1440 (480 = 8 hours).', kind: 'minutes', group: 'Staff', money: true },
+  { key: 'CleaningBackdateDays', label: 'Cleaning: days back a manager may record', hint: 'Missed entries can be filled in up to this many days later, with a reason. 0–31.', kind: 'minutes', group: 'Staff' },
   { key: 'AttendanceLateGraceMinutes', label: 'Late after (minutes past shift start)', hint: 'A check-in later than shift start plus this many minutes counts as late. 0–240.', kind: 'minutes', group: 'Staff' },
   { key: 'ComplianceAlertDays', label: 'Licence expiry reminders (days before)', hint: 'Comma-separated, for example 30,15,7.', kind: 'days', group: 'Guests & alerts' },
 ];
