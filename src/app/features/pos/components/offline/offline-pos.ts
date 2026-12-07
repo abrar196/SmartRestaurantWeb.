@@ -1,11 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
-import { MenuItem } from '../../../core/api/api.models';
-import { offlineTotals } from '../../../core/offline/offline-bill';
-import { LocalSale, OfflineService } from '../../../core/offline/offline.service';
-import { TakaPipe } from '../../../shared/pipes/taka.pipe';
-import { AppButton, AppInput, AppMessage } from '../../../shared/ui';
+import { MenuItem } from '../../../../core/api/api.models';
+import { offlineTotals } from '../../../../core/offline/offline-bill';
+import { LocalSale, OfflineService } from '../../../../core/offline/offline.service';
+import { TakaPipe } from '../../../../shared/pipes/taka.pipe';
+import { AppButton, AppInput, AppMessage } from '../../../../shared/ui';
 import { OfflineReceipt } from './offline-receipt';
 import { OfflineSalesList } from './offline-sales-list';
 

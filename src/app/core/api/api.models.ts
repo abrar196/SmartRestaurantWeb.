@@ -35,6 +35,43 @@ export interface MenuItem {
   imageUrl: string | null;
   isOrderableNow: boolean;
   unavailableReason: string | null;
+  /** Choices for this dish (size, add-ons), active only, in display order. Missing from older API versions. */
+  modifierGroups?: ModifierGroup[];
+}
+
+/** A set of choices for a dish (Menu/ModifierDtos.cs). minSelect 1 = required (a default is pre-selected). */
+export interface ModifierGroup {
+  menuModifierGroupId: number;
+  name: string;
+  nameBn: string | null;
+  minSelect: number;
+  maxSelect: number;
+  sortOrder: number;
+  isActive: boolean;
+  options: ModifierOption[];
+}
+
+export interface ModifierOption {
+  menuModifierOptionId: number;
+  name: string;
+  nameBn: string | null;
+  /** Added to the dish price (BDT, before VAT and service charge). */
+  extraPrice: number;
+  isDefault: boolean;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+/** PUT body for a dish's modifier groups. Items without an id are added; groups/options left out are deactivated. */
+export interface SaveModifierGroupsRequest {
+  groups: {
+    menuModifierGroupId?: number | null;
+    name: string;
+    nameBn?: string | null;
+    minSelect: number;
+    maxSelect: number;
+    options: { menuModifierOptionId?: number | null; name: string; nameBn?: string | null; extraPrice: number; isDefault: boolean }[];
+  }[];
 }
 
 export interface MenuCategory {
@@ -235,6 +272,8 @@ export interface CreateOrderLineRequest {
   spiceLevel?: SpiceLevel | null;
   specialInstruction?: string | null;
   modifiers: CreateModifierRequest[];
+  /** Chosen menu options; the server checks and prices them. Required groups left out get their default. */
+  modifierOptionIds?: number[];
 }
 
 export interface DeliveryInfoRequest {

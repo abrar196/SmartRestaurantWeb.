@@ -12,6 +12,7 @@ import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatTooltip } from '@angular/material/tooltip';
+import { ModifierGroupsEditor } from './modifier-groups-editor';
 
 const HIDDEN_REASON = 'Not on the menu.';
 const TILE_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#3b82f6', '#ec4899', '#14b8a6', '#f97316'];
@@ -46,7 +47,7 @@ interface ScheduleForm {
 /** Menu management: categories, items (price, Bangla name, station, prep time), visibility and time schedules. */
 @Component({
   selector: 'app-menu-page',
-  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, LiveIndicator, TakaPipe],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, LiveIndicator, TakaPipe, ModifierGroupsEditor],
   templateUrl: './menu-page.html',
   styleUrl: './menu-page.scss',
 })

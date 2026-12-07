@@ -1,11 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
+import { debounceTime } from 'rxjs';
 import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { BankOffer, BillStatus, GuestSession, Payment, PaymentMethod } from '../../core/api/api.models';
 import { BillingApiService } from '../../core/api/billing-api.service';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ClockService } from '../../core/live/clock.service';
+import { LiveHubService } from '../../core/live/live-hub.service';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
@@ -37,6 +41,17 @@ export class Billing {
   private readonly api = inject(BillingApiService);
   private readonly auth = inject(AuthService);
   readonly clock = inject(ClockService);
+
+  constructor() {
+    // Opened from the POS "Bill & pay" button: /bills?session=123 selects that table or takeaway.
+    const session = Number(inject(ActivatedRoute).snapshot.queryParamMap.get('session'));
+    if (Number.isInteger(session) && session > 0) this.store.selectSession(session);
+    // Payments, orders and table changes elsewhere refresh this page at once (polling stays as the fallback).
+    inject(LiveHubService)
+      .on('payments', 'orders', 'floor')
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe(() => this.store.refresh());
+  }
 
   readonly can = {
     create: this.auth.hasPermission(Permission.BillCreate),

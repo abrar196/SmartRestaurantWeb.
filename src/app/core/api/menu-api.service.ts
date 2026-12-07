@@ -10,6 +10,8 @@ import {
   MenuItem,
   MenuItemRequest,
   MenuSchedule,
+  ModifierGroup,
+  SaveModifierGroupsRequest,
   MenuScheduleRequest,
   PagedResult,
   WEEK_DAYS,
@@ -55,6 +57,17 @@ export class MenuApiService {
 
   updateCategory(id: number, body: MenuCategoryRequest): Observable<MenuCategory> {
     return this.http.put<MenuCategory>(`${this.base}/categories/${id}`, body);
+  }
+
+  // ----- Options (size, add-ons) -----
+  /** The dish's active groups and options, in display order. */
+  listModifierGroups(itemId: number): Observable<ModifierGroup[]> {
+    return this.http.get<ModifierGroup[]>(`${this.base}/items/${itemId}/modifier-groups`);
+  }
+
+  /** Replaces the dish's groups: rows without an id are added, rows left out are switched off (kept for old orders). */
+  saveModifierGroups(itemId: number, body: SaveModifierGroupsRequest): Observable<ModifierGroup[]> {
+    return this.http.put<ModifierGroup[]>(`${this.base}/items/${itemId}/modifier-groups`, body);
   }
 
   // ----- Schedules -----

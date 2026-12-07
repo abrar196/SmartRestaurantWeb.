@@ -1,0 +1,72 @@
+@use '../pos-panel';
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+
+  h2 {
+    margin: 0;
+  }
+}
+
+.head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bill-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--app-primary-contrast-color);
+  background: var(--app-primary-color);
+
+  &:hover {
+    background: var(--app-primary-700);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-primary-400);
+    outline-offset: 2px;
+  }
+
+  i {
+    font-size: 1rem;
+  }
+}
+
+.new-order {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--app-surface-300);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  color: var(--app-text-muted-color);
+  text-align: center;
+
+  i {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+  }
+}

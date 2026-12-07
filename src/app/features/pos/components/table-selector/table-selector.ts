@@ -1,19 +1,20 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RestaurantTable } from '../../../core/api/api.models';
-import { Permission } from '../../../core/auth/auth.models';
-import { AuthService } from '../../../core/auth/auth.service';
-import { PosStore, sessionLabel } from './pos.store';
-import { AppButton, AppDialog, AppInput, AppNumber } from '../../../shared/ui';
+import { RestaurantTable } from '../../../../core/api/api.models';
+import { Permission } from '../../../../core/auth/auth.models';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { PosStore } from '../../state/pos.store';
+import { sessionLabel } from '../../utils/session.utils';
+import { AppButton, AppDialog, AppInput, AppNumber } from '../../../../shared/ui';
 
 /** Left panel: tables by section, plus takeaway/delivery sessions. */
 @Component({
-  selector: 'app-pos-tables',
+  selector: 'app-table-selector',
   imports: [FormsModule, AppButton, AppDialog, AppInput, AppNumber],
-  templateUrl: './pos-tables.html',
-  styleUrl: './pos-tables.scss',
+  templateUrl: './table-selector.html',
+  styleUrl: './table-selector.scss',
 })
-export class PosTables {
+export class TableSelector {
   readonly store = inject(PosStore);
   private readonly auth = inject(AuthService);
 

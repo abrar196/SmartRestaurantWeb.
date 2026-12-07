@@ -1,0 +1,49 @@
+<section class="panel">
+  @if (session(); as s) {
+    <header class="head">
+      <div>
+        <h2>{{ label() }}</h2>
+        @if (s.deliveryApp; as app) {
+          <small class="muted">{{ app.customerName ? app.customerName + ' · ' : '' }}taken {{ s.seatedAt | dhaka: 'h:mm a' }} · app prices{{ app.priceMarkupPercent ? ' +' + app.priceMarkupPercent + '%' : '' }}
+            · {{ app.pickedUpAt ? 'picked up ' + (app.pickedUpAt | dhaka: 'h:mm a') : 'waiting for rider' }}</small>
+        } @else {
+          <small class="muted">{{ s.guestCount }} guest(s) · seated {{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.elapsed(s.seatedAt) }} ago</small>
+        }
+      </div>
+      <div class="head-actions">
+        @if (s.openBillId) {
+          <app-tag severity="warn" value="Bill open" />
+        }
+        @if (s.deliveryApp && !s.deliveryApp.pickedUpAt) {
+          <app-button icon="mi mi-delivery_dining" label="Rider picked up" size="small" severity="secondary" [disabled]="store.busy()" (clicked)="store.markPickedUp()" />
+        }
+        @if (canBill() && (hasOrders() || s.openBillId)) {
+          <a class="bill-link" routerLink="/bills" [queryParams]="{ session: s.guestSessionId }">
+            <i class="mi mi-receipt_long"></i> Bill &amp; pay
+          </a>
+        }
+      </div>
+    </header>
+
+    <div class="new-order">
+      <h3>New items</h3>
+      @if (!s.deliveryApp) {
+        <app-order-type-selector />
+      }
+      @if (store.orderType() === 'Delivery') {
+        <app-customer-selector />
+      }
+      <app-order-cart />
+      @if (store.cart().length > 0) {
+        <app-order-summary />
+      }
+    </div>
+
+    <app-session-orders />
+  } @else {
+    <div class="empty">
+      <i class="mi mi-shopping_cart"></i>
+      <p>Select a table or a takeaway to see and take orders.</p>
+    </div>
+  }
+</section>

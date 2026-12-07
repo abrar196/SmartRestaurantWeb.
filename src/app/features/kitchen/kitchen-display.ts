@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Observable, tap } from 'rxjs';
+import { Observable, debounceTime, tap } from 'rxjs';
 import { KitchenStation, KitchenTicket, KitchenTicketItem, KitchenTicketStatus, TicketPriority } from '../../core/api/api.models';
 import { OpsApiService } from '../../core/api/ops-api.service';
 import { toApiError } from '../../core/http/api-error';
 import { ClockService } from '../../core/live/clock.service';
+import { LiveHubService } from '../../core/live/live-hub.service';
 import { createPoller } from '../../core/live/poller';
 import { SoundService } from '../../core/live/sound.service';
 import { LiveIndicator } from '../../shared/components/live-indicator';
@@ -50,6 +52,12 @@ export class KitchenDisplay {
   private lateSeen = new Set<number>();
 
   readonly poller = createPoller(() => this.load(), 5_000);
+
+  /** New and changed tickets arrive as server push hints; the 5-second poll is the fallback when the connection is down. */
+  private readonly liveHints = inject(LiveHubService)
+    .on('kitchen', 'orders')
+    .pipe(debounceTime(200), takeUntilDestroyed())
+    .subscribe(() => this.poller.refresh());
 
   readonly byColumn = computed(() => {
     const groups: Record<string, KitchenTicket[]> = { Received: [], Accepted: [], Preparing: [] };

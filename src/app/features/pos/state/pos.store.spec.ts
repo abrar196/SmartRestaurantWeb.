@@ -1,10 +1,14 @@
 import { DeliveryAppsApiService } from '../../../core/api/delivery-apps-api.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
-import { CreateOrderRequest, GuestPendingOrder, GuestSession, MenuItem, Order } from '../../../core/api/api.models';
+import { EMPTY, of, throwError } from 'rxjs';
+import { CreateOrderRequest, GuestPendingOrder, GuestSession, MenuItem, ModifierGroup, Order } from '../../../core/api/api.models';
 import { PosApiService } from '../../../core/api/pos-api.service';
-import { PosStore, appPrice, sessionLabel } from './pos.store';
+import { LiveHubService } from '../../../core/live/live-hub.service';
+import { OfflineService } from '../../../core/offline/offline.service';
+import { PosStore } from './pos.store';
+import { appPrice } from '../utils/pos-calculation.utils';
+import { sessionLabel } from '../utils/session.utils';
 import { ToastService } from '../../../shared/ui';
 
 const item = (id: number, price = 100, orderable = true): MenuItem => ({
@@ -74,6 +78,8 @@ describe('PosStore', () => {
         { provide: PosApiService, useValue: api },
         { provide: ToastService, useValue: toast },
         { provide: DeliveryAppsApiService, useValue: { status: () => of({ enabled: false, platforms: [] }) } },
+        { provide: LiveHubService, useValue: { on: () => EMPTY } },
+        { provide: OfflineService, useValue: { pack: () => null } },
       ],
     });
     store = TestBed.inject(PosStore);
@@ -229,6 +235,76 @@ describe('PosStore', () => {
       expect(store.source()).toBe('DeliveryApp');
       store.addToCart(item(1, 350));
       expect(store.cart()[0].unitPrice).toBe(385);
+    });
+  });
+
+  describe('menu options', () => {
+    const sized = (): MenuItem => {
+      const groups: ModifierGroup[] = [
+        {
+          menuModifierGroupId: 1, name: 'Size', nameBn: null, minSelect: 1, maxSelect: 1, sortOrder: 0, isActive: true,
+          options: [
+            { menuModifierOptionId: 10, name: 'Regular', nameBn: null, extraPrice: 0, isDefault: true, sortOrder: 0, isActive: true },
+            { menuModifierOptionId: 11, name: 'Large', nameBn: null, extraPrice: 80, isDefault: false, sortOrder: 1, isActive: true },
+          ],
+        },
+        {
+          menuModifierGroupId: 2, name: 'Add-ons', nameBn: null, minSelect: 0, maxSelect: 2, sortOrder: 1, isActive: true,
+          options: [
+            { menuModifierOptionId: 20, name: 'Egg', nameBn: null, extraPrice: 30, isDefault: false, sortOrder: 0, isActive: true },
+            { menuModifierOptionId: 21, name: 'Cheese', nameBn: null, extraPrice: 50, isDefault: false, sortOrder: 1, isActive: true },
+          ],
+        },
+      ];
+      return { ...item(5, 300), modifierGroups: groups };
+    };
+
+    it('asks for a choice only on dishes that have options', () => {
+      expect(store.needsChoice(sized())).toBe(true);
+      expect(store.needsChoice(item(1))).toBe(false);
+    });
+
+    it('uses the default size when added without a choice', () => {
+      store.selectSession(1);
+      store.addToCart(sized());
+      expect(store.cart()[0].options.map((o) => o.name)).toEqual(['Regular']);
+      expect(store.cart()[0].unitPrice).toBe(300);
+    });
+
+    it('prices the options and keeps different choices on separate lines', () => {
+      store.selectSession(1);
+      store.addToCart(sized(), [11, 21, 20]);
+      store.addToCart(sized(), [20, 11, 21]);
+      store.addToCart(sized(), [10]);
+      expect(store.cart().length).toBe(2);
+      expect(store.cart()[0].quantity).toBe(2);
+      expect(store.cart()[0].unitPrice).toBe(460);
+      expect(store.cart()[0].options.map((o) => o.name)).toEqual(['Large', 'Egg', 'Cheese']);
+      expect(store.cartTotal()).toBe(460 * 2 + 300);
+    });
+
+    it('refuses a choice the server would refuse', () => {
+      store.selectSession(1);
+      expect(store.addToCart(sized(), [10, 11])).toBe(false);
+      expect(store.addToCart(sized(), [])).toBe(false);
+      expect(store.cart().length).toBe(0);
+    });
+
+    it('sends the chosen option ids with the order', () => {
+      store.selectSession(1);
+      store.addToCart(sized(), [11, 20]);
+      store.sendOrder();
+      const req = api['createOrder'].mock.calls[0][0] as CreateOrderRequest;
+      expect(req.lines[0].modifierOptionIds).toEqual([11, 20]);
+    });
+
+    it('marks up each paid option on an app order, like the server', () => {
+      const app = { deliveryAppOrderId: 7, platformName: 'Foodpanda', platformOrderCode: 'x', customerName: null, priceMarkupPercent: 10, roundPricesToWholeTaka: false, pickedUpAt: null };
+      api['listSessions'].mockReturnValue(of({ items: [{ ...session(3, []), deliveryApp: app }], page: 1, pageSize: 100, totalCount: 1, totalPages: 1 }));
+      store.load();
+      store.selectSession(3);
+      store.addToCart(sized(), [11]);
+      expect(store.cart()[0].unitPrice).toBe(330 + 88);
     });
   });
 });

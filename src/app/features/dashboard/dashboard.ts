@@ -1,8 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import {
   Alert, AttendanceRegister, BillSummary, Floor, GuestSession, KitchenTicket, PaymentMethod, ProfitLoss, RestaurantTable, SalesReport,
 } from '../../core/api/api.models';
@@ -15,6 +15,7 @@ import { StaffApiService } from '../../core/api/staff-api.service';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ClockService } from '../../core/live/clock.service';
+import { LiveHubService } from '../../core/live/live-hub.service';
 import { createPoller } from '../../core/live/poller';
 import { addDays, formatDhaka } from '../../core/time/business-time';
 import { BarChart, BarDatum } from '../../shared/components/bar-chart';
@@ -170,6 +171,11 @@ export class Dashboard {
 
   /** Floor, kitchen, alerts and the headline sales total. */
   readonly poller = createPoller(() => this.loadLive(), 20_000);
+  /** Sales, tables and orders changing on the floor refresh the live numbers sooner than the 20-second poll. */
+  private readonly liveHints = inject(LiveHubService)
+    .on('payments', 'floor', 'orders')
+    .pipe(debounceTime(2_000), takeUntilDestroyed())
+    .subscribe(() => this.poller.refresh());
   /** Comparisons, profit, trends and staff: heavier, slower to change. */
   readonly insights = createPoller(() => this.loadInsights(), 60_000);
 

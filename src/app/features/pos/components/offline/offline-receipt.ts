@@ -1,8 +1,8 @@
 import { Component, input } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { OfflinePack } from '../../../core/api/api.models';
-import { LocalSale } from '../../../core/offline/offline.service';
-import { TakaPipe } from '../../../shared/pipes/taka.pipe';
+import { OfflinePack } from '../../../../core/api/api.models';
+import { LocalSale } from '../../../../core/offline/offline.service';
+import { TakaPipe } from '../../../../shared/pipes/taka.pipe';
 
 /**
  * What the printer gets for an offline sale: a kitchen slip (the kitchen screen cannot receive orders while the server is down)

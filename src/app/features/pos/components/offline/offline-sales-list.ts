@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { LocalSale, OfflineService } from '../../../core/offline/offline.service';
-import { TakaPipe } from '../../../shared/pipes/taka.pipe';
-import { AppButton, AppTag } from '../../../shared/ui';
+import { LocalSale, OfflineService } from '../../../../core/offline/offline.service';
+import { TakaPipe } from '../../../../shared/pipes/taka.pipe';
+import { AppButton, AppTag } from '../../../../shared/ui';
 import { OfflineReceipt } from './offline-receipt';
 
 /** Offline sales kept on this device: waiting, sent (with the official invoice number), or refused by the server. */

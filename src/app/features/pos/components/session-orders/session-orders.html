@@ -1,0 +1,74 @@
+<h3>Orders</h3>
+@for (order of store.orders(); track order.restaurantOrderId + order.status) {
+  <article class="order flash-in" [class.closed]="!orderOpen(order)" [class.ready]="order.status === 'Ready'">
+    <header>
+      <strong>{{ order.orderNumber }}</strong>
+      <app-tag [value]="order.status" [severity]="orderSeverity(order.status)" />
+      @if (order.source === 'QrTable') {
+        <span class="from-guest"><i class="mi mi-smartphone"></i> From guest phone</span>
+      }
+      <span class="spacer"></span>
+      <span>{{ order.subtotal | taka }}</span>
+    </header>
+    @if (order.specialInstruction) {
+      <p class="note">{{ order.specialInstruction }}</p>
+    }
+    @if (order.delivery; as d) {
+      <p class="note"><i class="mi mi-local_shipping"></i> {{ d.contactName }}, {{ d.contactPhone }} · {{ d.status }}</p>
+    }
+
+    <ul>
+      @for (line of order.lines; track line.orderLineId + line.status) {
+        <li [class.voided]="line.status === 'Voided'">
+          <span class="ln">
+            {{ line.quantity }} × {{ line.itemName }}
+            @for (m of line.modifiers; track $index) {
+              <small [class.allergy]="m.isAllergy">{{ m.isAllergy ? '⚠ ' : '' }}{{ m.modifierText }}</small>
+            }
+          </span>
+          <app-tag [value]="line.status" [severity]="lineSeverity(line.status)" class="small-tag" />
+          @if (orderOpen(order) && editable(line)) {
+            <span class="line-actions">
+              <app-button icon="mi mi-remove" [text]="true" size="small" ariaLabel="Less" [disabled]="store.busy() || line.quantity <= 1"
+                (clicked)="store.changeQuantity(order, line, line.quantity - 1)" />
+              <app-button icon="mi mi-add" [text]="true" size="small" ariaLabel="More" [disabled]="store.busy()"
+                (clicked)="store.changeQuantity(order, line, line.quantity + 1)" />
+              <app-button icon="mi mi-close" [text]="true" size="small" severity="danger" ariaLabel="Remove item" [disabled]="store.busy()"
+                (clicked)="askVoid(order, line)" />
+            </span>
+          }
+        </li>
+      }
+    </ul>
+
+    @if (orderOpen(order)) {
+      <footer>
+        @if (order.status === 'Draft') {
+          <app-button [label]="order.source === 'QrTable' ? 'Send to kitchen' : 'Send'" icon="mi mi-send" size="small" [disabled]="store.busy()" (clicked)="store.sendDraft(order)" />
+        }
+        @if (order.status === 'Ready') {
+          <app-button label="Mark served" icon="mi mi-check" size="small" severity="success" [disabled]="store.busy()"
+            (clicked)="store.serveOrder(order)" />
+        }
+        @if (canCancel()) {
+          <app-button label="Cancel order" size="small" severity="danger" [text]="true" [disabled]="store.busy()"
+            (clicked)="askCancel(order)" />
+        }
+      </footer>
+    }
+  </article>
+} @empty {
+  <p class="muted">No orders yet.</p>
+}
+
+<app-dialog [header]="reasonDialog()?.title ?? ''" [visible]="reasonDialog() !== null"
+  (visibleChange)="!$event && reasonDialog.set(null)" width="360px">
+  <label for="reason">Reason (required)</label>
+  <textarea appInput id="reason" rows="3" class="w-full" maxlength="300" [(ngModel)]="reason"
+    placeholder="e.g. Guest changed mind, wrong item"></textarea>
+  <ng-template #footer>
+    <app-button label="Back" severity="secondary" [text]="true" (clicked)="reasonDialog.set(null)" />
+    <app-button [label]="reasonDialog()?.confirmLabel ?? 'Confirm'" severity="danger" [disabled]="!reason.trim()"
+      (clicked)="confirmReason()" />
+  </ng-template>
+</app-dialog>

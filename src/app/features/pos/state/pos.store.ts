@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { EMPTY, Observable, catchError, finalize, forkJoin, of, switchMap, tap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Observable, catchError, debounceTime, finalize, forkJoin, of, switchMap, tap } from 'rxjs';
 import {
   CreateOrderRequest,
   DeliveryAppsStatus,
@@ -14,39 +15,32 @@ import {
   OrderSource,
   OrderType,
   OpenDeliveryAppOrderRequest,
-  SessionDeliveryApp,
-  SpiceLevel,
   TicketPriority,
 } from '../../../core/api/api.models';
 import { DeliveryAppsApiService } from '../../../core/api/delivery-apps-api.service';
 import { PosApiService } from '../../../core/api/pos-api.service';
 import { toApiError } from '../../../core/http/api-error';
+import { LiveHubService } from '../../../core/live/live-hub.service';
 import { createPoller } from '../../../core/live/poller';
 import { SoundService } from '../../../core/live/sound.service';
+import { OfflineService } from '../../../core/offline/offline.service';
 import { ToastService } from '../../../shared/ui';
+import { CartLine, EMPTY_DELIVERY, MAX_LINE_QUANTITY } from '../models/pos.models';
+import {
+  canMerge,
+  cartCount,
+  cartSubtotal,
+  chosenOptions,
+  defaultSelection,
+  estimateBill,
+  selectionProblem,
+  ticketPrice,
+  unitPrice,
+  visibleGroups,
+} from '../utils/pos-calculation.utils';
+import { activeTables } from '../utils/session.utils';
 
-/** An item in the "new items" list, before it is sent to the kitchen. */
-export interface CartLine {
-  uid: string;
-  menuItemId: number;
-  name: string;
-  nameBn: string | null;
-  unitPrice: number;
-  quantity: number;
-  spiceLevel: SpiceLevel | null;
-  note: string;
-  allergy: string;
-}
-
-export const EMPTY_DELIVERY: DeliveryInfoRequest = {
-  contactName: '',
-  contactPhone: '',
-  deliveryAddress: '',
-  area: '',
-  landmark: '',
-  isCashOnDelivery: true,
-};
-
+/** Fallback refresh; live hints from the server (LiveHubService) usually refresh sooner. */
 const POLL_MS = 10_000;
 
 /**
@@ -59,6 +53,7 @@ export class PosStore {
   private readonly toast = inject(ToastService);
   private readonly sound = inject(SoundService);
   private readonly appsApi = inject(DeliveryAppsApiService);
+  private readonly offline = inject(OfflineService);
 
   // ----- Server data -----
   readonly floor = signal<Floor | null>(null);
@@ -92,8 +87,13 @@ export class PosStore {
   /** Active sessions without a table: takeaway, delivery, phone orders. */
   readonly tablelessSessions = computed(() => this.sessions().filter((s) => activeTables(s).length === 0));
 
-  readonly cartTotal = computed(() => this.cart().reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
-  readonly cartCount = computed(() => this.cart().reduce((sum, l) => sum + l.quantity, 0));
+  readonly cartTotal = computed(() => cartSubtotal(this.cart()));
+  readonly cartCount = computed(() => cartCount(this.cart()));
+  /** VAT and service charge on the new items, from the outlet's saved rates; null when the rates are not known here. */
+  readonly cartEstimate = computed(() => estimateBill(this.cart(), this.offline.pack(), this.orderType()));
+
+  /** Sessions open now, and orders on this outlet's floor still being worked on (for the header). */
+  readonly activeOrderCount = computed(() => this.sessions().reduce((sum, s) => sum + s.orderCount, 0));
 
   /** Number of guest QR orders waiting, per guest session: drives the phone badge on tables. */
   readonly guestPendingBySession = computed(() => {
@@ -107,6 +107,16 @@ export class PosStore {
 
   /** Keeps floor, sessions and orders live; paused while the tab is hidden or a change is being saved. */
   readonly poller = createPoller(() => (this.busy() || this.loading() ? EMPTY : this.refresh$()), POLL_MS);
+
+  constructor() {
+    // Push hints from the server: something changed on this outlet, reload now instead of waiting for the poll.
+    inject(LiveHubService)
+      .on('orders', 'kitchen', 'floor', 'payments')
+      .pipe(debounceTime(300), takeUntilDestroyed())
+      .subscribe(() => {
+        if (!this.loading()) this.poller.refresh();
+      });
+  }
 
   // ----- Loading -----
   load(): void {
@@ -248,17 +258,36 @@ export class PosStore {
 
   /** Price shown and added for an item on the selected ticket: the app's price on an app order, else the menu price. */
   priceFor(menuPrice: number): number {
-    const app = this.selectedApp();
-    return app ? appPrice(menuPrice, app) : menuPrice;
+    return ticketPrice(menuPrice, this.selectedApp());
+  }
+
+  /** True when tapping the dish should open the option picker instead of adding it straight away. */
+  needsChoice(item: MenuItem): boolean {
+    return visibleGroups(item.modifierGroups).length > 0;
   }
 
   // ----- Cart -----
-  addToCart(item: MenuItem): void {
-    if (!item.isOrderableNow) return;
+  /**
+   * Adds one of the dish. optionIds = the options picked in the customizer; when left out, each required group gets
+   * its default (what the server would do too). Refuses a choice the server would refuse.
+   */
+  addToCart(item: MenuItem, optionIds?: readonly number[]): boolean {
+    if (!item.isOrderableNow) return false;
+    const groups = visibleGroups(item.modifierGroups);
+    const ids = optionIds ? [...optionIds] : defaultSelection(groups);
+    const problem = selectionProblem(groups, ids);
+    if (problem) {
+      this.error(problem);
+      return false;
+    }
+    const app = this.selectedApp();
+    const options = chosenOptions(groups, ids, app);
+    const rawOptions = groups.flatMap((g) => g.options).filter((o) => ids.includes(o.menuModifierOptionId));
+    const chosenIds = options.map((o) => o.menuModifierOptionId);
     this.idempotencyKey = null;
     this.cart.update((lines) => {
-      const same = lines.find((l) => l.menuItemId === item.menuItemId && !l.note && !l.allergy && l.spiceLevel === null);
-      if (same) return lines.map((l) => (l === same ? { ...l, quantity: Math.min(l.quantity + 1, 100) } : l));
+      const same = lines.find((l) => canMerge(l, item.menuItemId, chosenIds));
+      if (same) return lines.map((l) => (l === same ? { ...l, quantity: Math.min(l.quantity + 1, MAX_LINE_QUANTITY) } : l));
       return [
         ...lines,
         {
@@ -266,14 +295,16 @@ export class PosStore {
           menuItemId: item.menuItemId,
           name: item.name,
           nameBn: item.nameBn,
-          unitPrice: this.priceFor(item.price),
+          unitPrice: unitPrice(item.price, rawOptions, app),
           quantity: 1,
+          options,
           spiceLevel: null,
           note: '',
           allergy: '',
         },
       ];
     });
+    return true;
   }
 
   updateCartLine(uid: string, patch: Partial<CartLine>): void {
@@ -329,6 +360,7 @@ export class PosStore {
         spiceLevel: l.spiceLevel,
         specialInstruction: l.note.trim() || null,
         modifiers: l.allergy.trim() ? [{ modifierText: l.allergy.trim(), isAllergy: true }] : [],
+        modifierOptionIds: l.options.map((o) => o.menuModifierOptionId),
       })),
     };
 
@@ -416,23 +448,6 @@ export class PosStore {
   private error(detail: string): void {
     this.toast.add({ severity: 'error', summary: 'Could not complete', detail, life: 6000 });
   }
-}
-
-export function activeTables(session: GuestSession) {
-  return session.tables.filter((t) => t.releasedAt === null);
-}
-
-/** Same rule as the server (OrderPricing.AppPrice): menu price x (1 + markup %), to poisha or to the whole taka. */
-export function appPrice(menuPrice: number, app: Pick<SessionDeliveryApp, 'priceMarkupPercent' | 'roundPricesToWholeTaka'>): number {
-  const raw = menuPrice * (1 + app.priceMarkupPercent / 100);
-  // half away from zero, like the server; the small epsilon absorbs binary floating-point error (313.5 stored as 313.4999…)
-  return app.roundPricesToWholeTaka ? Math.round(raw + 1e-9) : Math.round(raw * 100 + 1e-7) / 100;
-}
-
-export function sessionLabel(session: GuestSession): string {
-  if (session.deliveryApp) return `${session.deliveryApp.platformName} #${session.deliveryApp.platformOrderCode}`;
-  const tables = activeTables(session);
-  return tables.length > 0 ? `Table ${tables.map((t) => t.tableNumber).join(', ')}` : `Takeaway #${session.guestSessionId}`;
 }
 
 function trimDelivery(d: DeliveryInfoRequest): DeliveryInfoRequest {
