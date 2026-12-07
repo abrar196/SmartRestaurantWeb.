@@ -1,17 +1,19 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs';
-import { MyAttendance } from '../../core/api/api.models';
+import { MyAttendance, Payslip } from '../../core/api/api.models';
 import { StaffApiService } from '../../core/api/staff-api.service';
 import { toApiError } from '../../core/http/api-error';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
-import { AppButton, AppSkeleton, ToastService } from '../../shared/ui';
+import { AppButton, AppDialog, AppSkeleton, ToastService } from '../../shared/ui';
+import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { timeLabel } from '../admin/admin-rules';
-import { STATUS_META, minutesLabel } from './attendance-rules';
+import { STATUS_META, minutesLabel, monthLabel } from './attendance-rules';
+import { PayslipView } from './payslip-view';
 
 /** Dashboard card (attendance.self): check in / check out for today, and this month's totals. */
 @Component({
   selector: 'app-my-attendance-card',
-  imports: [AppButton, AppSkeleton, DhakaPipe],
+  imports: [AppButton, AppDialog, AppSkeleton, DhakaPipe, TakaPipe, PayslipView],
   template: `
     <section class="card panel mine">
       <div class="head">
@@ -47,12 +49,28 @@ import { STATUS_META, minutesLabel } from './attendance-rules';
           <span><b>{{ d.summary.leave }}</b> leave</span>
           <small class="muted">this month</small>
         </div>
+        @if (payslips().length) {
+          <div class="slips">
+            <span class="muted">Payslips</span>
+            @for (p of payslips().slice(0, 3); track p.payrollRunId) {
+              <button type="button" class="slip-link" (click)="openSlip.set(p)">{{ monthLabel(p.month) }} · <b>{{ p.line.netPay | taka }}</b></button>
+            }
+          </div>
+        }
       } @else if (failed()) {
         <p class="muted">Could not load your attendance.</p>
       } @else {
         <app-skeleton height="4.5rem" />
       }
     </section>
+
+    <app-dialog header="My payslip" width="420px" [visible]="openSlip() !== null" (visibleChange)="!$event && openSlip.set(null)">
+      @if (openSlip(); as s) { <app-payslip-view [slip]="s" /> }
+      <ng-template #footer>
+        <app-button label="Close" [text]="true" (clicked)="openSlip.set(null)" />
+        <app-button label="Print" icon="mi mi-print" (clicked)="print()" />
+      </ng-template>
+    </app-dialog>
   `,
   styles: `
     :host { display: block; margin-bottom: 1.1rem; }
@@ -65,6 +83,8 @@ import { STATUS_META, minutesLabel } from './attendance-rules';
     .state { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.8rem; font-size: 0.9rem; }
     .badge { --c: #64748b; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-weight: 700; font-size: 0.82rem; color: #fff; background: var(--c); }
     .late { padding: 0.1rem 0.45rem; border-radius: 6px; font-size: 0.76rem; font-weight: 700; color: #b45309; background: #fef3c7; }
+    .slips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; margin-top: 0.6rem; font-size: 0.85rem; }
+    .slip-link { border: 0; background: none; padding: 0; font: inherit; color: #2563eb; cursor: pointer; }
     .month { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1rem; padding-top: 0.6rem; border-top: 1px solid var(--app-surface-100); font-size: 0.85rem; }
   `,
 })
@@ -80,9 +100,18 @@ export class MyAttendanceCard {
   readonly failed = signal(false);
   readonly busy = signal(false);
   readonly checkedIn = computed(() => !!this.data()?.todayRecord?.checkInAt);
+  readonly monthLabel = monthLabel;
+  readonly payslips = signal<Payslip[]>([]);
+  readonly openSlip = signal<Payslip | null>(null);
 
   constructor() {
     this.reload();
+    // Own payslips from approved payrolls; nothing to show is not an error.
+    this.api.myPayslips().subscribe({ next: (p) => this.payslips.set(p), error: () => this.payslips.set([]) });
+  }
+
+  print(): void {
+    window.print();
   }
 
   private reload(): void {

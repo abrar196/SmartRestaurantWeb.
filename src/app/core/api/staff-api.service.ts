@@ -3,10 +3,11 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AttendanceRecord, AttendanceRegister, EmployeeSalaryHistory, MarkAttendanceRequest, MonthlyAttendance, MyAttendance, Salary, SalaryListRow, SetSalaryRequest,
+  AttendanceRecord, AttendanceRegister, CreateAdvanceRequest, EmployeeSalaryHistory, MarkAttendanceRequest, MonthlyAttendance, MyAttendance, Payslip,
+  PayrollRun, PayrollRunSummary, Salary, SalaryAdvance, SalaryListRow, SetSalaryRequest, UpdatePayrollLineRequest,
 } from './api.models';
 
-/** Staff attendance (AttendanceController) and salaries (SalariesController). Dates are Dhaka business dates (yyyy-MM-dd), months are yyyy-MM. */
+/** Staff attendance, salaries, salary advances and payroll. Dates are Dhaka business dates (yyyy-MM-dd), months are yyyy-MM. */
 @Injectable({ providedIn: 'root' })
 export class StaffApiService {
   private readonly http = inject(HttpClient);
@@ -50,5 +51,62 @@ export class StaffApiService {
 
   setSalary(employeeId: number, body: SetSalaryRequest): Observable<Salary> {
     return this.http.post<Salary>(`${this.api}/salaries/${employeeId}`, body);
+  }
+
+  // ----- Salary advances (payroll.view to read, payroll.manage to give or void) -----
+  advances(opts: { employeeId?: number; outstandingOnly?: boolean } = {}): Observable<SalaryAdvance[]> {
+    let params = new HttpParams().set('outstandingOnly', !!opts.outstandingOnly);
+    if (opts.employeeId) params = params.set('employeeId', opts.employeeId);
+    return this.http.get<SalaryAdvance[]>(`${this.api}/salary-advances`, { params });
+  }
+
+  giveAdvance(body: CreateAdvanceRequest): Observable<SalaryAdvance> {
+    return this.http.post<SalaryAdvance>(`${this.api}/salary-advances`, body);
+  }
+
+  voidAdvance(id: number, reason: string): Observable<SalaryAdvance> {
+    return this.http.post<SalaryAdvance>(`${this.api}/salary-advances/${id}/void`, { reason });
+  }
+
+  // ----- Payroll (payroll.view / payroll.manage; approve and pay: SuperAdmin) -----
+  payrolls(): Observable<PayrollRunSummary[]> {
+    return this.http.get<PayrollRunSummary[]>(`${this.api}/payroll`);
+  }
+
+  payroll(id: number): Observable<PayrollRun> {
+    return this.http.get<PayrollRun>(`${this.api}/payroll/${id}`);
+  }
+
+  createPayroll(month: string): Observable<PayrollRun> {
+    return this.http.post<PayrollRun>(`${this.api}/payroll`, { month });
+  }
+
+  recalculatePayroll(id: number): Observable<PayrollRun> {
+    return this.http.post<PayrollRun>(`${this.api}/payroll/${id}/recalculate`, {});
+  }
+
+  updatePayrollLine(id: number, lineId: number, body: UpdatePayrollLineRequest): Observable<PayrollRun> {
+    return this.http.put<PayrollRun>(`${this.api}/payroll/${id}/lines/${lineId}`, body);
+  }
+
+  approvePayroll(id: number): Observable<PayrollRun> {
+    return this.http.post<PayrollRun>(`${this.api}/payroll/${id}/approve`, {});
+  }
+
+  /** Send the same key again on a retry: the API never pays twice. */
+  payPayroll(id: number, idempotencyKey: string, cashFromDrawer: boolean): Observable<PayrollRun> {
+    return this.http.post<PayrollRun>(`${this.api}/payroll/${id}/pay`, { idempotencyKey, cashFromDrawer });
+  }
+
+  cancelPayroll(id: number, reason: string): Observable<PayrollRun> {
+    return this.http.post<PayrollRun>(`${this.api}/payroll/${id}/cancel`, { reason });
+  }
+
+  payslip(id: number, employeeId: number): Observable<Payslip> {
+    return this.http.get<Payslip>(`${this.api}/payroll/${id}/payslips/${employeeId}`);
+  }
+
+  myPayslips(): Observable<Payslip[]> {
+    return this.http.get<Payslip[]>(`${this.api}/payroll/my-payslips`);
   }
 }

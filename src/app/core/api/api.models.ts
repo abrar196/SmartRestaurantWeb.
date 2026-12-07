@@ -1381,3 +1381,128 @@ export interface EmployeeSalaryHistory {
   /** Newest first. */
   history: Salary[];
 }
+
+// ---------- Staff: payroll and salary advances (Staff/PayrollDtos.cs) ----------
+export type PayrollStatus = 'Draft' | 'Approved' | 'Paid' | 'Cancelled';
+
+export interface SalaryAdvance {
+  salaryAdvanceId: number;
+  employeeId: number;
+  employeeName: string;
+  amount: number;
+  givenOn: string;
+  reason: string;
+  paymentMethod: PaymentMethod;
+  paidFromCashDrawer: boolean;
+  recoveredInPayrollRunId: number | null;
+  recoveredInMonth: string | null;
+  givenByName: string;
+  isVoided: boolean;
+  voidReason: string | null;
+  createdAt: string;
+}
+
+export interface CreateAdvanceRequest {
+  employeeId: number;
+  amount: number;
+  reason: string;
+  paymentMethod: PaymentMethod;
+  paidFromCashDrawer: boolean;
+}
+
+export interface PayrollLine {
+  payrollLineId: number;
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  payType: PayType;
+  basicAmount: number;
+  houseRent: number;
+  medical: number;
+  conveyance: number;
+  otherAllowance: number;
+  salaryGross: number;
+  overtimeRatePerHour: number | null;
+  daysInPeriod: number;
+  present: number;
+  late: number;
+  halfDay: number;
+  absent: number;
+  leave: number;
+  weeklyOff: number;
+  holiday: number;
+  unmarked: number;
+  notEmployedDays: number;
+  deductedDays: number;
+  paidDays: number;
+  latePenaltyDays: number;
+  overtimeMinutes: number;
+  earnedGross: number;
+  absenceDeduction: number;
+  overtimePay: number;
+  bonus: number;
+  otherDeduction: number;
+  otherDeductionReason: string | null;
+  advanceDeduction: number;
+  netPay: number;
+  paymentMethod: PaymentMethod;
+  paymentReference: string | null;
+  note: string | null;
+}
+
+export interface PayrollRunSummary {
+  payrollRunId: number;
+  month: string;
+  periodFrom: string;
+  periodTo: string;
+  status: PayrollStatus;
+  employeeCount: number;
+  totalGross: number;
+  totalDeductions: number;
+  totalNet: number;
+  preparedByName: string;
+  preparedAt: string;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  paidByName: string | null;
+  paidAt: string | null;
+  paidOn: string | null;
+  cancelReason: string | null;
+}
+
+export interface PayrollRun extends PayrollRunSummary {
+  daysPerMonth: number;
+  latesPerAbsentDay: number;
+  unmarkedDaysPaid: boolean;
+  overtimeEnabled: boolean;
+  standardShiftMinutes: number;
+  calculatedAt: string;
+  /** Draft only: inputs changed after the calculation; recalculate before approving. */
+  isStale: boolean;
+  /** Draft only: staff who are not on the run because they have no salary. */
+  missingSalary: string[];
+  lines: PayrollLine[];
+}
+
+export interface UpdatePayrollLineRequest {
+  bonus: number;
+  otherDeduction: number;
+  otherDeductionReason: string | null;
+  paymentMethod: PaymentMethod;
+  paymentReference: string | null;
+  note: string | null;
+}
+
+export interface Payslip {
+  payrollRunId: number;
+  month: string;
+  periodFrom: string;
+  periodTo: string;
+  status: PayrollStatus;
+  paidOn: string | null;
+  outletName: string;
+  daysPerMonth: number;
+  latesPerAbsentDay: number;
+  line: PayrollLine;
+}

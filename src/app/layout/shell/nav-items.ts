@@ -64,6 +64,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { label: 'Employees', icon: 'mi mi-badge', route: '/employees', permissions: [Permission.EmployeeManage] },
       { label: 'Attendance', icon: 'mi mi-event_available', route: '/attendance', permissions: [Permission.AttendanceManage] },
       { label: 'Salaries', icon: 'mi mi-payments', route: '/salaries', permissions: [Permission.PayrollView] },
+      { label: 'Payroll', icon: 'mi mi-receipt_long', route: '/payroll', permissions: [Permission.PayrollView] },
       { label: 'Roles', icon: 'mi mi-shield', route: '/roles', permissions: [Permission.RoleManage] },
       { label: 'Audit log', icon: 'mi mi-history', route: '/audit', permissions: [Permission.AuditView] },
       { label: 'Settings', icon: 'mi mi-settings', route: '/settings', permissions: [Permission.SettingsManage, Permission.OutletManage, Permission.FeaturesManage] },
