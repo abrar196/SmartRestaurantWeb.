@@ -8,7 +8,7 @@ import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { BD_MOBILE } from '../../core/time/business-time';
-import { isSuperAdmin, usesTwoStep } from './admin-rules';
+import { isSuperAdmin, isSuperAdminOnlyRole, usesTwoStep } from './admin-rules';
 import { AppButton, AppDialog, AppInput, AppSelect, ToastService } from '../../shared/ui';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 
@@ -75,7 +75,7 @@ export class EmployeesPage {
     const fromApi = this.roles().map((r) => ({ id: r.roleId, name: r.name }));
     const seen = new Map(this.all().map((e) => [e.roleId, e.roleName]));
     const list = fromApi.length ? fromApi : [...seen].map(([id, name]) => ({ id, name }));
-    return list.filter((r) => this.iAmSuper() || !isSuperAdmin(r.name)).sort((a, b) => a.name.localeCompare(b.name));
+    return list.filter((r) => this.iAmSuper() || !isSuperAdminOnlyRole(r.name)).sort((a, b) => a.name.localeCompare(b.name));
   });
   readonly filterRoles = computed(() => [...new Map(this.all().map((e) => [e.roleId, { id: e.roleId, name: e.roleName }])).values()].sort((a, b) => a.name.localeCompare(b.name)));
 
@@ -198,15 +198,15 @@ export class EmployeesPage {
     return this.current()?.employeeId === this.me()?.employeeId;
   }
 
-  /** Only a SuperAdmin may edit a SuperAdmin account. */
+  /** Only a SuperAdmin may edit a SuperAdmin or Admin account. */
   locked(): boolean {
     const e = this.current();
-    return !!e && isSuperAdmin(e.roleName) && !this.iAmSuper();
+    return !!e && isSuperAdminOnlyRole(e.roleName) && !this.iAmSuper();
   }
 
   canResetTwoStep(): boolean {
     const e = this.current();
-    // Only a SuperAdmin may reset it for SuperAdmin and Manager accounts (API rule).
+    // Only a SuperAdmin may reset it for SuperAdmin, Admin and Manager accounts (API rule).
     if (!e || !e.hasLogin || this.isSelf()) return false;
     return this.iAmSuper() || !usesTwoStep(e.roleName);
   }

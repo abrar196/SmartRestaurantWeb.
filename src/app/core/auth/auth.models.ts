@@ -124,6 +124,12 @@ export const Permission = {
   ExpenseVoid: 'expense.void',
   CashClose: 'cash.close',
   CashCloseView: 'cash.view',
+  AttendanceSelf: 'attendance.self',
+  AttendanceManage: 'attendance.manage',
+  PayrollView: 'payroll.view',
+  PayrollManage: 'payroll.manage',
+  SalaryManage: 'salary.manage',
+  PayrollApprove: 'payroll.approve',
 } as const;
 
 export type PermissionCode = (typeof Permission)[keyof typeof Permission];

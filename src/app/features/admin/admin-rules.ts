@@ -31,14 +31,18 @@ const AREA: Record<string, { label: string; icon: string }> = {
   outlet: { label: 'Administration', icon: 'mi mi-shield' },
   compliance: { label: 'Administration', icon: 'mi mi-shield' },
   alerts: { label: 'Administration', icon: 'mi mi-shield' },
+  attendance: { label: 'Staff & payroll', icon: 'mi mi-badge' },
+  payroll: { label: 'Staff & payroll', icon: 'mi mi-badge' },
+  salary: { label: 'Staff & payroll', icon: 'mi mi-badge' },
 };
 
 /** Permissions a role screen can never grant (the API refuses them). */
-export const RESERVED_PERMISSIONS = ['role.manage'];
+export const RESERVED_PERMISSIONS = ['role.manage', 'salary.manage', 'payroll.approve'];
 
 /** Permissions that let someone hand out money, change prices or see everything: flagged in the UI. */
 export const SENSITIVE_PERMISSIONS = new Set([
   'bill.discount_any', 'bill.void', 'payment.refund', 'order.cancel_any', 'employee.manage', 'settings.manage', 'outlet.manage', 'stock.adjust', 'expense.void', 'cash.close',
+  'payroll.view', 'payroll.manage',
 ]);
 
 export interface PermissionGroup {
@@ -71,9 +75,19 @@ export function isSuperAdmin(roleName: string | null | undefined): boolean {
   return (roleName ?? '').toLowerCase() === 'superadmin';
 }
 
+/** The Admin works under the SuperAdmin. */
+export function isAdmin(roleName: string | null | undefined): boolean {
+  return (roleName ?? '').toLowerCase() === 'admin';
+}
+
+/** Roles only a SuperAdmin may assign, and whose accounts only a SuperAdmin may edit (API rule). */
+export function isSuperAdminOnlyRole(roleName: string | null | undefined): boolean {
+  return isSuperAdmin(roleName) || isAdmin(roleName);
+}
+
 /** Roles whose members must use two-step verification when it is switched on. */
 export function usesTwoStep(roleName: string): boolean {
-  return ['superadmin', 'manager'].includes(roleName.toLowerCase());
+  return ['superadmin', 'admin', 'manager'].includes(roleName.toLowerCase());
 }
 
 // ---------- Settings ----------
