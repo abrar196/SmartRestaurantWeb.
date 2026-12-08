@@ -45,8 +45,7 @@ export class Login {
 
     this.auth.login({ userName: userName.trim(), password, mfaCode: this.needCode() ? mfaCode.trim() : null }).subscribe({
       next: () => {
-        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') || '/';
-        void this.router.navigateByUrl(returnUrl);
+        void this.router.navigateByUrl(safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl')));
       },
       error: (err) => {
         this.loading.set(false);
@@ -81,4 +80,14 @@ export class Login {
     this.error.set(null);
     this.form.controls.mfaCode.reset('');
   }
+}
+
+/**
+ * Only a path inside this app is accepted after sign-in. Anything else (a full URL, a protocol-relative "//host",
+ * a backslash trick or the login page itself) goes to the home page, so a crafted link cannot send a user elsewhere.
+ */
+export function safeReturnUrl(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\') || /[\u0000-\u001f]/.test(raw)) return '/';
+  if (raw === '/login' || raw.startsWith('/login?') || raw.startsWith('/login/')) return '/';
+  return raw;
 }
