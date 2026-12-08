@@ -1,0 +1,59 @@
+@use '../dash-panel' as *;
+
+@include panel-host;
+@include progress-bar;
+
+.pills {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.ticket {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.15rem 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: var(--app-surface-50);
+  border: 1px solid var(--app-surface-100);
+
+  & + .ticket {
+    margin-top: 0.45rem;
+  }
+
+  small {
+    color: var(--app-text-muted-color);
+  }
+
+  .bar {
+    grid-column: 1 / -1;
+  }
+
+  &.late {
+    background: #fef2f2;
+    border-color: #fecaca;
+
+    .timer { color: var(--app-accent); }
+    .bar span { background: var(--app-accent); }
+  }
+}
+
+.t-main {
+  min-width: 0;
+
+  strong { display: block; }
+}
+
+.t-side {
+  text-align: right;
+
+  .timer {
+    display: block;
+    font-weight: 700;
+  }
+
+  .status {
+    font-size: 0.72rem;
+    color: var(--app-text-muted-color);
+  }
+}

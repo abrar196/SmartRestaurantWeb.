@@ -1,0 +1,43 @@
+@use '../dash-panel' as *;
+
+@include panel-host;
+
+.channels {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--app-surface-200);
+  font-size: 0.78rem;
+}
+
+.chan-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 0.4rem 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--app-surface-100);
+}
+
+/* Fixed order Dine-in → Takeaway → Delivery → Room service; validated as adjacent pairs. */
+.c-DineIn { background: #008a17; }
+.c-Takeaway { background: #f2a600; }
+.c-Delivery { background: #6a4ce2; }
+.c-RoomService { background: #ec4647; }
+
+.chan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  color: var(--app-text-muted-color);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  b {
+    color: var(--app-text-color);
+  }
+}

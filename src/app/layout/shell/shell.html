@@ -124,23 +124,5 @@
 </mat-menu>
 
 <mat-menu #alertsPanel="matMenu" class="alerts-popover" xPosition="before">
-  <div class="alerts" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
-    <header>
-      <strong>Alerts</strong>
-      @if (canManageAlerts && unread() > 0) {
-        <app-button label="Mark all read" [text]="true" size="small" (clicked)="markAllRead()" />
-      }
-    </header>
-    @for (a of alerts(); track a.alertId) {
-      <div [class]="'alert sev-' + a.severity + (a.isRead ? '' : ' unread')">
-        <i [class]="alertIcon(a)"></i>
-        <div>
-          <p>{{ a.message }}</p>
-          <small>{{ a.createdAt | dhaka }}</small>
-        </div>
-      </div>
-    } @empty {
-      <p class="muted empty"><i class="mi mi-check_circle"></i> All clear</p>
-    }
-  </div>
+  <app-alerts-list [alerts]="alerts()" [canMarkAllRead]="canManageAlerts && unread() > 0" (markAllRead)="markAllRead()" />
 </mat-menu>

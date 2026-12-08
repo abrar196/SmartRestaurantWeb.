@@ -1,0 +1,111 @@
+@use '../dash-panel' as *;
+
+@include panel-host;
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.3rem 0.8rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--app-text-color);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 0.55rem;
+}
+
+.tbl {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.05rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  font: inherit;
+  cursor: default;
+  transition: transform 0.15s, box-shadow 0.15s;
+
+  strong {
+    font-size: 1.05rem;
+    line-height: 1.1;
+  }
+
+  small {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.7rem;
+    font-weight: 600;
+
+    i {
+      font-size: 0.75rem;
+    }
+  }
+
+  &.clickable {
+    cursor: pointer;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.15);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-gold);
+    outline-offset: 2px;
+  }
+
+  &.Available { background: #e9f9ef; color: #166534; box-shadow: inset 0 0 0 2px $free; }
+  &.Occupied { background: $occupied; color: #fff; }
+  &.Reserved { background: $reserved; color: #fff; }
+  &.Cleaning { background: $cleaning; color: #3b2503; }
+  &.OutOfService { background: var(--app-surface-100); color: var(--app-surface-500); box-shadow: inset 0 0 0 2px var(--app-surface-200); }
+
+  // Seated over an hour: dark ring plus a corner badge, so it is not colour alone.
+  &.long {
+    box-shadow: 0 0 0 3px var(--app-surface-0), 0 0 0 5px $long;
+
+    &::after {
+      content: '!';
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: $long;
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      box-shadow: 0 0 0 2px var(--app-surface-0);
+    }
+  }
+}
+
+.links {
+  display: flex;
+  gap: 1.2rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tbl {
+    transition: none;
+  }
+}

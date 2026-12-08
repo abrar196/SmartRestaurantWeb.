@@ -1,0 +1,95 @@
+@use '../dash-panel' as *;
+
+@include panel-host;
+
+// The whole card is a link: same hover as the KPI cards.
+a.panel {
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: box-shadow 0.2s, border-color 0.2s, transform 0.2s;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--app-card-shadow-hover);
+    border-color: rgba(201, 162, 74, 0.45);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-gold);
+    outline-offset: 2px;
+  }
+}
+
+.go-icon {
+  color: var(--app-text-muted-color);
+  transition: transform 0.15s, color 0.15s;
+}
+
+a.panel:hover .go-icon {
+  color: var(--app-primary-color);
+  transform: translateX(3px);
+}
+
+.staff-big {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+
+  strong {
+    font-size: 1.6rem;
+    color: var(--app-surface-900);
+  }
+
+  .of {
+    font-size: 0.95rem;
+    color: var(--app-text-muted-color);
+    font-weight: 500;
+  }
+
+  small {
+    color: var(--app-text-muted-color);
+    font-size: 0.8rem;
+  }
+}
+
+.staff-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin: 0.55rem 0 0.4rem;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--app-surface-100);
+}
+
+.b-present { background: $free; }
+.b-late { background: $cleaning; }
+.b-away { background: #ef4444; }
+.b-none { background: var(--app-surface-300); }
+
+.staff-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--app-text-muted-color);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+}
+
+.holiday {
+  margin: 0 0 0.5rem;
+  font-size: 0.82rem;
+  color: var(--app-gold-dark);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.panel {
+    transition: none;
+  }
+}
