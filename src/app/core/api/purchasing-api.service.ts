@@ -85,7 +85,7 @@ export class PurchasingApiService {
   }
 
   /** Wallet/online methods need a TrxID. The key makes a retry safe. */
-  pay(id: number, body: { amount: number; method: PaymentMethod; referenceNumber: string | null; idempotencyKey: string; notes: string | null }): Observable<PurchaseOrder> {
+  pay(id: number, body: { amount: number; method: PaymentMethod; referenceNumber: string | null; idempotencyKey: string; notes: string | null; paidFromCashDrawer: boolean }): Observable<PurchaseOrder> {
     return this.http.post<PurchaseOrder>(`${this.api}/purchase-orders/${id}/pay`, body);
   }
 }

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, permissionGuard } from './core/auth/auth.guards';
+import { authGuard, guestGuard, permissionGuard, permissionMatch } from './core/auth/auth.guards';
 import { Permission } from './core/auth/auth.models';
 import { NAV_GROUPS } from './layout/shell/nav-items';
 
@@ -43,9 +43,16 @@ export const routes: Routes = [
       { path: 'dashboard', loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
       {
         path: 'orders',
-        canMatch: [permissionGuard],
+        canMatch: [permissionMatch],
         data: { permissions: [Permission.OrderCreate] },
         loadChildren: () => import('./features/pos/pos.routes').then((m) => m.POS_ROUTES),
+      },
+      {
+        // Cashiers (offline.sell without order.create): only the offline till, for when the server cannot be reached.
+        path: 'orders',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.OfflineSell] },
+        loadComponent: () => import('./features/pos/pages/offline-till/offline-till-page').then((m) => m.OfflineTillPage),
       },
       {
         path: 'kitchen',

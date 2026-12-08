@@ -4,6 +4,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { EMPTY, filter, forkJoin, map, of, tap } from 'rxjs';
 import { Alert } from '../../core/api/api.models';
 import { OpsApiService } from '../../core/api/ops-api.service';
+import { canMarkAlertsRead, canSeeAlerts } from '../../core/auth/alert-scope';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { BRAND } from '../../core/brand';
@@ -145,8 +146,9 @@ export class Shell {
   }
 
   // ----- Alerts bell -----
-  readonly canSeeAlerts = this.auth.hasPermission(Permission.AlertsView);
-  readonly canManageAlerts = this.auth.hasPermission(Permission.AlertsManage);
+  // Managers see every alert; waiters, chefs and storekeepers see the alerts of their own work (the API filters them).
+  readonly canSeeAlerts = canSeeAlerts(this.auth.user()?.permissions ?? []);
+  readonly canManageAlerts = canMarkAlertsRead(this.auth.user()?.permissions ?? []);
   readonly unread = signal(0);
   readonly alerts = signal<Alert[]>([]);
 

@@ -62,7 +62,15 @@ const COUNTER_KEY = 'srm.offline.counter';
 const TICK_MS = 15_000;
 const PACK_REFRESH_MS = 5 * 60_000;
 const KEEP_SYNCED_MS = 3 * 24 * 3600_000;
-const REQUIRED = [Permission.OrderCreate, Permission.BillCreate, Permission.PaymentTake];
+
+/**
+ * Offline sales need bills and payments, plus order.create or offline.sell (the API's rule: offline.sell lets a cashier
+ * sell offline without being allowed to take table orders online).
+ */
+export function canSellOffline(permissions: readonly string[]): boolean {
+  return (permissions.includes(Permission.OrderCreate) || permissions.includes(Permission.OfflineSell))
+    && permissions.includes(Permission.BillCreate) && permissions.includes(Permission.PaymentTake);
+}
 
 /**
  * Offline billing on this device (docs/implementation-plans/OFFLINE_BILLING_PLAN.md in the API repo).
@@ -97,7 +105,7 @@ export class OfflineService {
   readonly blockedReason = computed<string | null>(() => {
     const user = this.auth.user();
     if (!user) return 'Sign in first.';
-    if (!REQUIRED.every((p) => user.permissions.includes(p))) return 'Your role cannot take orders, make bills and take payments, which offline sales need.';
+    if (!canSellOffline(user.permissions)) return 'Your role cannot sell offline. It needs bills and payments, and offline selling or order taking.';
     const pack = this._pack();
     if (!pack || pack.outletId !== user.outletId) return 'This device has no saved menu yet. Open the POS once while online.';
     if (pack.vatRate === null || pack.serviceChargeRate === null) return 'VAT and service charge are not set in Settings, so bills cannot be made.';
@@ -191,7 +199,8 @@ export class OfflineService {
   async tick(): Promise<void> {
     await this.loaded;
     const user = this.auth.user();
-    if (!user || !user.permissions.includes(Permission.OrderCreate)) return;
+    // The pack also gives waiters the POS bill estimate, so anyone who takes orders keeps it fresh.
+    if (!user || !(user.permissions.includes(Permission.OrderCreate) || user.permissions.includes(Permission.OfflineSell))) return;
     if (!this.connectivity.reachable() || Date.now() - this.packFetchedAt > PACK_REFRESH_MS) await this.refreshPack();
     if (this.connectivity.reachable()) await this.sync();
   }
@@ -212,7 +221,7 @@ export class OfflineService {
     await this.loaded;
     if (this._syncing() || !this.connectivity.reachable()) return;
     const user = this.auth.user();
-    if (!user || !REQUIRED.every((p) => user.permissions.includes(p))) return;
+    if (!user || !canSellOffline(user.permissions)) return;
 
     this._syncing.set(true);
     try {

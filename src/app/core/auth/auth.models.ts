@@ -116,6 +116,7 @@ export const Permission = {
   BillVoid: 'bill.void',
   PaymentTake: 'payment.take',
   PaymentRefund: 'payment.refund',
+  OfflineSell: 'offline.sell',
   OffersManage: 'offers.manage',
   FeedbackManage: 'feedback.manage',
   ServiceChargeManage: 'servicecharge.manage',

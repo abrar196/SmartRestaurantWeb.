@@ -35,7 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
     id: 'foh',
     label: 'Front of house',
     items: [
-      { label: 'Orders', caption: 'POS & order taking', icon: 'mi mi-shopping_cart', route: '/orders', permissions: [Permission.OrderCreate] },
+      { label: 'Orders', caption: 'POS & order taking', icon: 'mi mi-shopping_cart', route: '/orders', permissions: [Permission.OrderCreate, Permission.OfflineSell] },
       { label: 'Floor', caption: 'Tables & seating', icon: 'mi mi-grid_view', route: '/floor', permissions: [Permission.FloorManage, Permission.TableChangeStatus, Permission.SessionManage] },
       { label: 'Reservations', caption: 'Bookings & walk-ins', icon: 'mi mi-calendar_month', route: '/reservations', permissions: [Permission.ReservationManage] },
       { label: 'Customers', caption: 'Guests & history', icon: 'mi mi-group', route: '/customers', permissions: [Permission.CustomerManage] },

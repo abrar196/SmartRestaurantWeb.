@@ -22,3 +22,7 @@ export const permissionGuard: CanMatchFn = (route) => {
   const required = (route.data?.['permissions'] as string[] | undefined) ?? [];
   return inject(AuthService).hasAnyPermission(required) ? true : inject(Router).createUrlTree(['/forbidden']);
 };
+
+/** Like permissionGuard, but a user without the permissions falls through to the next route with the same path. */
+export const permissionMatch: CanMatchFn = (route) =>
+  inject(AuthService).hasAnyPermission((route.data?.['permissions'] as string[] | undefined) ?? []);

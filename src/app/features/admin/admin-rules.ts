@@ -9,6 +9,7 @@ const AREA: Record<string, { label: string; icon: string }> = {
   payment: { label: 'Payments', icon: 'mi mi-account_balance_wallet' },
   servicecharge: { label: 'Bills', icon: 'mi mi-receipt_long' },
   offers: { label: 'Bills', icon: 'mi mi-receipt_long' },
+  offline: { label: 'Bills', icon: 'mi mi-receipt_long' },
   floor: { label: 'Floor & tables', icon: 'mi mi-grid_view' },
   table: { label: 'Floor & tables', icon: 'mi mi-grid_view' },
   session: { label: 'Floor & tables', icon: 'mi mi-grid_view' },

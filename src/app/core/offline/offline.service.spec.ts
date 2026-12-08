@@ -7,7 +7,7 @@ import { OfflineApiService } from '../api/offline-api.service';
 import { CurrentUser, Permission } from '../auth/auth.models';
 import { AuthService } from '../auth/auth.service';
 import { ConnectivityService } from './connectivity';
-import { OFFLINE_STORE, OfflineService } from './offline.service';
+import { OFFLINE_STORE, OfflineService, canSellOffline } from './offline.service';
 import { OfflineStore, memoryStore } from './offline-store';
 
 const pack: OfflinePack = {
@@ -196,5 +196,17 @@ describe('OfflineService', () => {
     await Promise.resolve();
     expect(service.pack()).toBeNull();
     expect((await store.allSales()).length).toBe(1);
+  });
+});
+
+describe('canSellOffline', () => {
+  it('lets a cashier with offline selling sell, without order taking', () => {
+    expect(canSellOffline([Permission.BillCreate, Permission.PaymentTake, Permission.OfflineSell])).toBe(true);
+    expect(canSellOffline([Permission.OrderCreate, Permission.BillCreate, Permission.PaymentTake])).toBe(true);
+  });
+
+  it('still needs bills and payments', () => {
+    expect(canSellOffline([Permission.OfflineSell, Permission.BillCreate])).toBe(false);
+    expect(canSellOffline([Permission.OrderCreate, Permission.SessionManage])).toBe(false);
   });
 });

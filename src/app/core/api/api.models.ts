@@ -680,6 +680,8 @@ export interface CashClosePreview {
   cashSales: number;
   cashRefunds: number;
   cashExpenses: number;
+  /** Cash paid to suppliers out of the till (supplier payments and market purchases marked "from the cash drawer"). */
+  cashSupplierPayments: number;
   nonCashSales: number;
   paidBillCount: number;
   openBillCount: number;
@@ -693,6 +695,7 @@ export interface DailyCashClose {
   cashSales: number;
   cashRefunds: number;
   cashExpenses: number;
+  cashSupplierPayments: number;
   expectedCash: number;
   countedCash: number;
   /** counted − expected: negative = short, positive = over. */
@@ -867,6 +870,8 @@ export interface CreatePurchaseOrderRequest {
   supplierId: number;
   expectedDeliveryDate: string | null;
   isCashMarketPurchase: boolean;
+  /** Market purchase only: the cash came out of the till, so the cash close subtracts it. */
+  paidFromCashDrawer?: boolean;
   supplierInvoiceNumber: string | null;
   notes: string | null;
   /** unit empty = the ingredient's own unit; the server converts. */
