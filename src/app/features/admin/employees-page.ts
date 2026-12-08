@@ -2,13 +2,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
-import { Employee, OutletListItem, Role } from '../../core/api/api.models';
+import { Employee, EmployeeDepartment, OutletListItem, Role } from '../../core/api/api.models';
 import { fetchAllPages } from '../../core/api/paging';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { BD_MOBILE } from '../../core/time/business-time';
-import { fromTimeInput, isSuperAdmin, isSuperAdminOnlyRole, toTimeInput, usesTwoStep } from './admin-rules';
+import { DEPARTMENTS, departmentInfo, fromTimeInput, isSuperAdmin, isSuperAdminOnlyRole, jobLine, toTimeInput, usesTwoStep } from './admin-rules';
 import { AppButton, AppDialog, AppInput, AppSelect, ToastService } from '../../shared/ui';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 
@@ -27,6 +27,8 @@ interface Form {
   otherOutletIds: number[];
   /** "HH:mm"; empty = the outlet's opening time. */
   shiftStart: string;
+  department: EmployeeDepartment | null;
+  jobTitle: string;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -41,7 +43,10 @@ export function generatePassword(length = 12): string {
   return s + extra[bytes[length - 2] % extra.length] + String(bytes[length - 1] % 10);
 }
 
-/** Staff list: add people, change role, mark as left, reset two-step verification. */
+/**
+ * Staff list: add people, their department and job, change role, mark as left, set a password, reset two-step verification.
+ * The department and job say what someone does; the role only says what they may open in the system.
+ */
 @Component({
   selector: 'app-employees-page',
   imports: [FormsModule, AppButton, AppDialog, AppInput, AppSelect, MatSlideToggle],
@@ -61,6 +66,15 @@ export class EmployeesPage {
   readonly loading = signal(true);
   readonly search = signal('');
   readonly roleFilter = signal<number | null>(null);
+  /** A department, 'none' for staff without one yet, or null for everyone. */
+  readonly deptFilter = signal<EmployeeDepartment | 'none' | null>(null);
+  readonly departments = DEPARTMENTS;
+  readonly departmentOptions = DEPARTMENTS.map((d) => ({ id: d.value, name: d.label }));
+
+  /** The "Set password" box in the edit dialog. */
+  readonly passwordOpen = signal(false);
+  readonly settingPassword = signal(false);
+  newPassword = '';
   readonly status = signal<Status>('active');
 
   readonly editing = signal<Employee | 'new' | null>(null);
@@ -87,6 +101,7 @@ export class EmployeesPage {
     return this.all()
       .filter((e) => (this.status() === 'all' ? true : this.status() === 'active' ? e.isActive : !e.isActive))
       .filter((e) => this.roleFilter() === null || e.roleId === this.roleFilter())
+      .filter((e) => this.deptFilter() === null || (this.deptFilter() === 'none' ? !e.department : e.department === this.deptFilter()))
       .filter((e) => !q || e.fullName.toLowerCase().includes(q) || e.employeeCode.toLowerCase().includes(q) || (digits.length >= 3 && (e.phone ?? '').includes(digits)))
       .sort((a, b) => Number(b.isActive) - Number(a.isActive) || a.fullName.localeCompare(b.fullName));
   });
@@ -96,10 +111,15 @@ export class EmployeesPage {
     return { active: a.filter((e) => e.isActive).length, left: a.filter((e) => !e.isActive).length, logins: a.filter((e) => e.isActive && e.hasLogin).length };
   });
 
-  readonly byRole = computed(() => {
-    const m = new Map<string, number>();
-    for (const e of this.all()) if (e.isActive) m.set(e.roleName, (m.get(e.roleName) ?? 0) + 1);
-    return [...m].sort((a, b) => b[1] - a[1]);
+  /** Working staff per department, in the list's order; "No department" last, only if anyone lacks one. */
+  readonly byDepartment = computed(() => {
+    const working = this.all().filter((e) => e.isActive);
+    const rows: { id: EmployeeDepartment | 'none'; label: string; icon: string; count: number }[] = DEPARTMENTS
+      .map((d) => ({ id: d.value, label: d.label, icon: d.icon, count: working.filter((e) => e.department === d.value).length }))
+      .filter((r) => r.count > 0);
+    const none = working.filter((e) => !e.department).length;
+    if (none) rows.push({ id: 'none', label: 'No department', icon: 'mi mi-help', count: none });
+    return rows;
   });
 
   constructor() {
@@ -126,7 +146,10 @@ export class EmployeesPage {
 
   // ----- Edit dialog -----
   private blank(): Form {
-    return { roleId: null, employeeCode: '', fullName: '', phone: '', email: '', canLogin: true, password: '', isActive: true, otherOutletIds: [], shiftStart: '' };
+    return {
+      roleId: null, employeeCode: '', fullName: '', phone: '', email: '', canLogin: true, password: '', isActive: true, otherOutletIds: [], shiftStart: '',
+      department: null, jobTitle: '',
+    };
   }
 
   // ----- Multi-outlet access -----
@@ -160,6 +183,7 @@ export class EmployeesPage {
     this.form = { ...this.blank(), employeeCode: this.nextCode() };
     this.showPassword.set(false);
     this.confirmReset.set(false);
+    this.passwordOpen.set(false);
     this.editing.set('new');
   }
 
@@ -167,8 +191,12 @@ export class EmployeesPage {
     this.form = {
       roleId: e.roleId, employeeCode: e.employeeCode, fullName: e.fullName, phone: e.phone ?? '', email: e.email ?? '', canLogin: e.hasLogin,
       password: '', isActive: e.isActive, otherOutletIds: [...(e.otherOutletIds ?? [])], shiftStart: toTimeInput(e.shiftStartTime),
+      department: e.department ?? null, jobTitle: e.jobTitle ?? '',
     };
     this.confirmReset.set(false);
+    this.passwordOpen.set(false);
+    this.newPassword = '';
+    this.showPassword.set(false);
     this.editing.set(e);
   }
 
@@ -222,6 +250,7 @@ export class EmployeesPage {
     if (f.phone.trim() && !BD_MOBILE.test(f.phone.replace(/[\s-]/g, ''))) e.phone = 'Use a Bangladesh mobile number, e.g. 01712345678.';
     if (f.email.trim() && !EMAIL.test(f.email.trim())) e.email = 'Enter a valid email.';
     if (this.editing() === 'new' && f.canLogin && f.password.length < 8) e.password = 'At least 8 characters.';
+    if (f.jobTitle.trim().length > 60) e.jobTitle = 'Keep it to 60 characters or fewer.';
     return e;
   }
 
@@ -234,8 +263,51 @@ export class EmployeesPage {
     this.showPassword.set(true);
   }
 
-  copyPassword(): void {
-    navigator.clipboard?.writeText(this.form.password).then(() => this.toast.add({ severity: 'info', summary: 'Password copied', life: 2000 }));
+  copyPassword(text = this.form.password): void {
+    navigator.clipboard?.writeText(text).then(() => this.toast.add({ severity: 'info', summary: 'Password copied', life: 2000 }));
+  }
+
+  /** Job titles suggested for the chosen department (any title can be typed). */
+  titleSuggestions(): string[] {
+    return departmentInfo(this.form.department)?.titles ?? DEPARTMENTS.flatMap((d) => d.titles);
+  }
+
+  // ----- Set password (existing employees) -----
+  /** Not for yourself (use My password), not for accounts you cannot edit, not for someone who left. */
+  canSetPassword(): boolean {
+    const e = this.current();
+    return !!e && e.isActive && !this.isSelf() && !this.locked();
+  }
+
+  generateNew(): void {
+    this.newPassword = generatePassword();
+    this.showPassword.set(true);
+  }
+
+  savePassword(): void {
+    const e = this.current();
+    if (!e || this.newPassword.length < 8 || this.settingPassword()) return;
+    const hadLogin = e.hasLogin;
+    this.settingPassword.set(true);
+    this.api
+      .setEmployeePassword(e.employeeId, this.newPassword)
+      .pipe(finalize(() => this.settingPassword.set(false)))
+      .subscribe({
+        next: (saved) => {
+          this.all.update((list) => list.map((x) => (x.employeeId === saved.employeeId ? { ...x, hasLogin: saved.hasLogin } : x)));
+          this.editing.set({ ...e, hasLogin: saved.hasLogin });
+          this.form.canLogin = saved.hasLogin;
+          this.passwordOpen.set(false);
+          this.newPassword = '';
+          this.toast.add({
+            severity: 'success',
+            summary: hadLogin ? 'Password changed' : `${saved.fullName} can now sign in`,
+            detail: `They sign in with staff code ${saved.employeeCode}. Give them the password in person.${hadLogin ? ' Anyone signed in with the old one was signed out.' : ''}`,
+            life: 8000,
+          });
+        },
+        error: (err) => this.toast.add({ severity: 'error', summary: 'Password not set', detail: toApiError(err).message, life: 7000 }),
+      });
   }
 
   save(): void {
@@ -244,12 +316,17 @@ export class EmployeesPage {
     const phone = f.phone.replace(/[\s-]/g, '') || null;
     const email = f.email.trim() || null;
     const shiftStartTime = f.shiftStart ? fromTimeInput(f.shiftStart) : null;
+    const department = f.department;
+    const jobTitle = f.jobTitle.trim().replace(/\s+/g, ' ') || null;
     const existing = this.current();
     this.saving.set(true);
     const grant = this.canGrantOutlets && f.otherOutletIds.length > 0;
     const call = (existing
-      ? this.api.updateEmployee(existing.employeeId, { roleId: f.roleId!, fullName: f.fullName.trim(), phone, email, isActive: f.isActive, shiftStartTime })
-      : this.api.createEmployee({ roleId: f.roleId!, employeeCode: f.employeeCode.trim(), fullName: f.fullName.trim(), phone, email, initialPassword: f.canLogin ? f.password : null, shiftStartTime })
+      ? this.api.updateEmployee(existing.employeeId, { roleId: f.roleId!, fullName: f.fullName.trim(), phone, email, isActive: f.isActive, shiftStartTime, department, jobTitle })
+      : this.api.createEmployee({
+          roleId: f.roleId!, employeeCode: f.employeeCode.trim(), fullName: f.fullName.trim(), phone, email,
+          initialPassword: f.canLogin ? f.password : null, shiftStartTime, department, jobTitle,
+        })
     ).pipe(
       // Multi-outlet: outlet access is its own call, made only when it changed.
       switchMap((saved) =>
@@ -289,6 +366,18 @@ export class EmployeesPage {
   }
 
   // ----- View helpers -----
+  job(e: Employee): string | null {
+    return jobLine(e.department, e.jobTitle);
+  }
+
+  deptIcon(e: Employee): string {
+    return departmentInfo(e.department)?.icon ?? 'mi mi-badge';
+  }
+
+  toggleDept(id: EmployeeDepartment | 'none'): void {
+    this.deptFilter.set(this.deptFilter() === id ? null : id);
+  }
+
   initials(e: Employee): string {
     return e.fullName.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
   }

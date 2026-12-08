@@ -1,3 +1,4 @@
+import { RetryKey } from '../../core/http/retry-key';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize, of, tap } from 'rxjs';
@@ -35,6 +36,8 @@ const TX_META: Record<StockTransactionType, { label: string; icon: string }> = {
   styleUrl: './stock-page.scss',
 })
 export class StockPage {
+  /** A retried count is not applied again, even if stock moved in between. */
+  private readonly adjustKey = new RetryKey();
   private readonly api = inject(InventoryApiService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -136,7 +139,7 @@ export class StockPage {
     if (!l || this.adjustError() || this.busy()) return;
     this.busy.set(true);
     this.api
-      .adjust(l.ingredientId, this.counted!, this.reason.trim())
+      .adjust(l.ingredientId, this.counted!, this.reason.trim(), this.adjustKey.for([l.ingredientId, this.counted, this.reason.trim()]))
       .pipe(
         finalize(() => {
           this.busy.set(false);
@@ -145,6 +148,7 @@ export class StockPage {
       )
       .subscribe({
         next: (s) => {
+          this.adjustKey.done();
           this.adjusting.set(null);
           this.toast.add({ severity: 'success', summary: 'Stock updated', detail: `${s.ingredientName}: ${formatQty(s.quantityOnHand, s.unit)}`, life: 3500 });
         },

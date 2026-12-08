@@ -50,6 +50,7 @@ describe('BillingStore', () => {
       takePayment: vi.fn(() => of({ paymentId: 1, billId: 7, method: 'Cash', status: 'Completed', amount: 1050, paidAt: '' })),
       createBill: vi.fn(() => of(bill())),
       closeSession: vi.fn(() => of({})),
+      refund: vi.fn(() => of({})),
     };
     toast = { add: vi.fn() };
     TestBed.configureTestingModule({
@@ -119,5 +120,33 @@ describe('BillingStore', () => {
     api['getBill'].mockReturnValueOnce(of(bill({ status: 'Paid', paidAmount: 1050, balanceDue: 0 })));
     store.openBill(7);
     expect(store.canPay()).toBe(false);
+  });
+
+  describe('refunds', () => {
+    const payment = { paymentId: 3, billId: 7, method: 'Cash', status: 'Completed', amount: 1050, paidAt: '' } as never;
+    const keys = () => api['refund'].mock.calls.map((c) => c[3] as string);
+
+    it('reuses the refund key after a network failure so a retry cannot refund twice', () => {
+      api['refund'].mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })));
+      store.refund(payment, 200, 'Cold food');
+      store.refund(payment, 200, 'Cold food');
+      const [a, b] = keys();
+      expect(b).toBe(a);
+    });
+
+    it('uses a new key for a different amount', () => {
+      api['refund'].mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 0 })));
+      store.refund(payment, 200, 'Cold food');
+      store.refund(payment, 150, 'Cold food');
+      const [a, b] = keys();
+      expect(b).not.toBe(a);
+    });
+
+    it('uses a new key for the next refund after one succeeds', () => {
+      store.refund(payment, 200, 'Cold food');
+      store.refund(payment, 200, 'Cold food');
+      const [a, b] = keys();
+      expect(b).not.toBe(a);
+    });
   });
 });

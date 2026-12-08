@@ -1,3 +1,4 @@
+import { RetryKey } from '../../core/http/retry-key';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize, tap } from 'rxjs';
@@ -40,6 +41,8 @@ type Range = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
   styleUrl: './expenses-page.scss',
 })
 export class ExpensesPage {
+  /** Retrying the same expense after a timeout cannot save it twice. */
+  private readonly expenseKey = new RetryKey();
   private readonly api = inject(FinanceApiService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -169,16 +172,17 @@ export class ExpensesPage {
     if (this.formError() || this.busy()) return;
     const f = this.form;
     this.busy.set(true);
+    const request = {
+      category: f.category,
+      description: f.description.trim(),
+      amount: f.amount!,
+      expenseDate: f.expenseDate,
+      paymentMethod: f.paymentMethod,
+      paidFromCashDrawer: f.paymentMethod === 'Cash' && f.paidFromCashDrawer,
+      referenceNumber: f.referenceNumber.trim() || null,
+    };
     this.api
-      .createExpense({
-        category: f.category,
-        description: f.description.trim(),
-        amount: f.amount!,
-        expenseDate: f.expenseDate,
-        paymentMethod: f.paymentMethod,
-        paidFromCashDrawer: f.paymentMethod === 'Cash' && f.paidFromCashDrawer,
-        referenceNumber: f.referenceNumber.trim() || null,
-      })
+      .createExpense({ ...request, idempotencyKey: this.expenseKey.for(request) })
       .pipe(
         finalize(() => {
           this.busy.set(false);
@@ -187,6 +191,7 @@ export class ExpensesPage {
       )
       .subscribe({
         next: (e) => {
+          this.expenseKey.done();
           this.lastAddedId.set(e.expenseId);
           this.toast.add({ severity: 'success', summary: 'Expense recorded', detail: `${e.description} · ${e.amount.toLocaleString('en-IN')} BDT`, life: 3000 });
           // Keep category, method and date for fast repeated entry.

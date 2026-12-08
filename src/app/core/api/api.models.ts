@@ -35,6 +35,43 @@ export interface MenuItem {
   imageUrl: string | null;
   isOrderableNow: boolean;
   unavailableReason: string | null;
+  /** Choices for this dish (size, add-ons), active only, in display order. Missing from older API versions. */
+  modifierGroups?: ModifierGroup[];
+}
+
+/** A set of choices for a dish (Menu/ModifierDtos.cs). minSelect 1 = required (a default is pre-selected). */
+export interface ModifierGroup {
+  menuModifierGroupId: number;
+  name: string;
+  nameBn: string | null;
+  minSelect: number;
+  maxSelect: number;
+  sortOrder: number;
+  isActive: boolean;
+  options: ModifierOption[];
+}
+
+export interface ModifierOption {
+  menuModifierOptionId: number;
+  name: string;
+  nameBn: string | null;
+  /** Added to the dish price (BDT, before VAT and service charge). */
+  extraPrice: number;
+  isDefault: boolean;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+/** PUT body for a dish's modifier groups. Items without an id are added; groups/options left out are deactivated. */
+export interface SaveModifierGroupsRequest {
+  groups: {
+    menuModifierGroupId?: number | null;
+    name: string;
+    nameBn?: string | null;
+    minSelect: number;
+    maxSelect: number;
+    options: { menuModifierOptionId?: number | null; name: string; nameBn?: string | null; extraPrice: number; isDefault: boolean }[];
+  }[];
 }
 
 export interface MenuCategory {
@@ -189,6 +226,8 @@ export interface RecordDeliveryPayoutRequest {
   amountReceived: number;
   reference: string | null;
   note: string | null;
+  /** Same value on a retry: the server returns the first result instead of saving twice. */
+  idempotencyKey?: string | null;
 }
 export interface DeliveryPayout {
   deliveryPayoutId: number;
@@ -235,6 +274,8 @@ export interface CreateOrderLineRequest {
   spiceLevel?: SpiceLevel | null;
   specialInstruction?: string | null;
   modifiers: CreateModifierRequest[];
+  /** Chosen menu options; the server checks and prices them. Required groups left out get their default. */
+  modifierOptionIds?: number[];
 }
 
 export interface DeliveryInfoRequest {
@@ -628,6 +669,8 @@ export interface CreateExpenseRequest {
   /** Cash only: came out of the till, so the cash close subtracts it. */
   paidFromCashDrawer: boolean;
   referenceNumber: string | null;
+  /** Same value on a retry: the server returns the first result instead of saving twice. */
+  idempotencyKey?: string | null;
 }
 
 export interface CashClosePreview {
@@ -668,6 +711,8 @@ export interface CloseDayRequest {
   openingCash: number | null;
   countedCash: number;
   notes: string | null;
+  /** Same value on a retry: the server returns the first result instead of saving twice. */
+  idempotencyKey?: string | null;
 }
 
 // ---------- Inventory (Inventory/IngredientDtos.cs, StockDtos.cs) ----------
@@ -981,6 +1026,9 @@ export interface StockValuation {
 }
 
 // ---------- Admin (Security/EmployeeDtos, RoleDtos, Core/OutletDtos, SettingDtos, HolidayDtos) ----------
+/** Where an employee works. Separate from the role, which only controls what they may open in the system. */
+export type EmployeeDepartment = 'Management' | 'FrontOfHouse' | 'Kitchen' | 'Bar' | 'Cleaning' | 'Store' | 'Delivery' | 'Security';
+
 export interface Employee {
   employeeId: number;
   employeeCode: string;
@@ -991,6 +1039,10 @@ export interface Employee {
   email: string | null;
   hasLogin: boolean;
   isActive: boolean;
+  /** Null for staff added before departments existed. */
+  department?: EmployeeDepartment | null;
+  /** Their job: "Head chef", "Tandoor cook", "Cleaner". */
+  jobTitle?: string | null;
   /** Multi-outlet: where the employee belongs, and the other outlets they may work in. */
   homeOutletId?: number;
   otherOutletIds?: number[];
@@ -1007,6 +1059,8 @@ export interface CreateEmployeeRequest {
   /** Empty = this person does not log in. Min 8 characters. */
   initialPassword: string | null;
   shiftStartTime: string | null;
+  department: EmployeeDepartment | null;
+  jobTitle: string | null;
 }
 
 export interface UpdateEmployeeRequest {
@@ -1016,6 +1070,8 @@ export interface UpdateEmployeeRequest {
   email: string | null;
   isActive: boolean;
   shiftStartTime: string | null;
+  department: EmployeeDepartment | null;
+  jobTitle: string | null;
 }
 
 export interface PermissionInfo {
@@ -1028,7 +1084,18 @@ export interface Role {
   roleId: number;
   name: string;
   description: string | null;
+  /** Made by the system (SuperAdmin, Admin, Manager, Cashier, Waiter, Chef, Storekeeper): cannot be renamed or deleted. */
+  isBuiltIn: boolean;
+  /** Staff who have this role, active or not. A role in use cannot be deleted. */
+  employeeCount: number;
   permissions: PermissionInfo[];
+}
+
+export interface SaveRoleRequest {
+  name: string;
+  description: string | null;
+  /** Only when creating. */
+  permissionIds?: number[];
 }
 
 export interface AuditEntry {

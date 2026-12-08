@@ -405,19 +405,23 @@ $long: #b91c1c;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1rem;
-  align-items: start;
+  // Cards in one row share its height, so a short card never leaves an empty gap under it.
+  align-items: stretch;
 
   > .w8 { grid-column: span 8; }
   > .w4 { grid-column: span 4; }
+  > .w6 { grid-column: span 6; }
 
   @media (max-width: 1200px) {
     > .w8 { grid-column: span 12; }
-    > .w4 { grid-column: span 6; }
+    > .w4,
+    > .w6 { grid-column: span 6; }
   }
 
   @media (max-width: 760px) {
     > .w8,
-    > .w4 { grid-column: span 12; }
+    > .w4,
+    > .w6 { grid-column: span 12; }
   }
 }
 
@@ -426,6 +430,9 @@ $long: #b91c1c;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
+
+  // The last card grows so the column ends level with the card beside it.
+  > :last-child { flex: 1; }
 }
 
 .panel {
@@ -984,51 +991,37 @@ a.panel:hover .go-icon {
 }
 
 /* ---------- Profit snapshot ---------- */
-.pl-row {
-  & + .pl-row {
-    margin-top: 0.6rem;
-  }
-
-  small {
-    font-size: 0.7rem;
-  }
-
-  &.result {
-    padding-top: 0.5rem;
-    border-top: 1px dashed var(--app-surface-200);
-
-    .pl-line {
-      font-weight: 700;
-    }
-  }
-}
-
-.pl-line {
+.profit-tools {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 0.5rem;
+}
+
+.pl-foot {
+  margin-top: 0.8rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--app-surface-100);
   font-size: 0.86rem;
-}
 
-.pl-bar {
-  height: 6px;
-  margin: 0.25rem 0 0.15rem;
-  border-radius: 3px;
-  background: var(--app-surface-100);
-  overflow: hidden;
-
-  span {
-    display: block;
-    height: 100%;
-    border-radius: 3px;
-    transition: width 0.6s ease;
+  > div {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.15rem 0;
   }
+
+  span { color: var(--app-text-muted-color); }
+  b.neg { color: var(--app-red-600); }
 }
 
-.pl-row.in .pl-bar span { background: var(--app-primary-500); }
-.pl-row.out .pl-bar span { background: #e8a089; }
-.pl-row.result .pl-bar span { background: linear-gradient(90deg, var(--app-gold-light), var(--app-gold-dark)); }
-.pl-row.neg .pl-line strong { color: var(--app-red-600); }
+.pl-note {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+
+  &.bad { color: var(--app-red-600); }
+}
 
 /* ---------- Kitchen ---------- */
 .ticket {

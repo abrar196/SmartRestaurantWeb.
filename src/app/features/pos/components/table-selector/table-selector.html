@@ -1,0 +1,66 @@
+<section class="panel">
+  <header class="head">
+    <div>
+      <h2>Tables</h2>
+      <p class="muted">
+        @if (store.cart().length && !store.selectedSession()) {
+          Pick a table for the {{ store.cartCount() }} item(s) in the order.
+        } @else {
+          Tap a busy table to open its order, or a free table to seat guests.
+        }
+      </p>
+    </div>
+    <ul class="legend" aria-label="Table colours">
+      @for (l of legend; track l.status) {
+        <li><span class="dot" [class]="'dot status-' + l.status"></span>{{ l.label }}</li>
+      }
+    </ul>
+  </header>
+
+  @for (section of sections(); track section.sectionId) {
+    <h3>{{ section.name }}</h3>
+    <div class="table-grid">
+      @for (t of section.tables; track t.restaurantTableId + t.status) {
+        <button
+          type="button"
+          [class]="'table flash-in status-' + t.status"
+          [class.selected]="t.currentSessionId !== null && t.currentSessionId === store.selectedSessionId()"
+          [disabled]="!t.currentSessionId && (t.status !== 'Available' || !canOpen())"
+          [title]="t.status === 'Available' && !canOpen() ? 'You cannot open tables' : ''"
+          (click)="click(t)"
+        >
+          <span class="num">{{ t.tableNumber }}</span>
+          @if (guestOrders(t); as n) {
+            <span class="guest-badge" [title]="n + ' order(s) from a guest phone waiting'"><i class="mi mi-smartphone"></i>{{ n }}</span>
+          }
+          <span class="meta">{{ statusText(t) }}</span>
+          <span class="cap">
+            <i class="mi mi-person"></i> {{ t.capacity }}
+            @if (seatedFor(t); as time) { <span class="time"><i class="mi mi-schedule"></i> {{ time }}</span> }
+          </span>
+        </button>
+      }
+    </div>
+  } @empty {
+    <p class="muted">No tables set up yet. Add them on the Floor page, or take takeaway orders from the Menu.</p>
+  }
+</section>
+
+<app-dialog header="Seat guests at {{ dialogTable()?.tableNumber }}" [visible]="dialogTable() !== null"
+  (visibleChange)="!$event && dialogTable.set(null)" width="340px">
+  <label for="guests">Number of guests</label>
+  <app-number inputId="guests" [(ngModel)]="guestCount" [showButtons]="true" [min]="1" [max]="200"
+    buttonLayout="horizontal" class="w-full" />
+  @if (dialogTable(); as t) {
+    @if (guestCount > t.capacity) {
+      <p class="warn">This table seats {{ t.capacity }}. Add another table from Floor if needed.</p>
+    }
+  }
+  @if (store.cart().length) {
+    <p class="muted">The {{ store.cartCount() }} item(s) in the order go to this table.</p>
+  }
+  <ng-template #footer>
+    <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="dialogTable.set(null)" />
+    <app-button label="Seat guests" [loading]="store.busy()" (clicked)="openTable()" />
+  </ng-template>
+</app-dialog>

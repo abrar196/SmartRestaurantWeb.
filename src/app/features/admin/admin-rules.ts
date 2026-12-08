@@ -1,4 +1,4 @@
-import { PermissionInfo } from '../../core/api/api.models';
+import { EmployeeDepartment, PermissionInfo, Role } from '../../core/api/api.models';
 import { addDays } from '../../core/time/business-time';
 
 // ---------- Permissions ----------
@@ -84,6 +84,51 @@ export function isAdmin(roleName: string | null | undefined): boolean {
 /** Roles only a SuperAdmin may assign, and whose accounts only a SuperAdmin may edit (API rule). */
 export function isSuperAdminOnlyRole(roleName: string | null | undefined): boolean {
   return isSuperAdmin(roleName) || isAdmin(roleName);
+}
+
+// ---------- Departments ----------
+export interface DepartmentInfo {
+  value: EmployeeDepartment;
+  label: string;
+  icon: string;
+  /** Common job titles, offered as suggestions; any title can be typed. */
+  titles: string[];
+}
+
+/** Where staff work. Separate from the role, which only controls what they may open in the system. */
+export const DEPARTMENTS: readonly DepartmentInfo[] = [
+  { value: 'Management', label: 'Management', icon: 'mi mi-manage_accounts', titles: ['Owner', 'General manager', 'Outlet manager', 'Accountant', 'Supervisor'] },
+  { value: 'FrontOfHouse', label: 'Front of house', icon: 'mi mi-room_service', titles: ['Waiter', 'Senior waiter', 'Host', 'Cashier', 'Runner'] },
+  { value: 'Kitchen', label: 'Kitchen', icon: 'mi mi-restaurant', titles: ['Head chef', 'Chef', 'Tandoor cook', 'Biryani cook', 'Kitchen helper', 'Dishwasher'] },
+  { value: 'Bar', label: 'Bar', icon: 'mi mi-local_bar', titles: ['Juice maker', 'Tea maker', 'Barista'] },
+  { value: 'Cleaning', label: 'Cleaning', icon: 'mi mi-cleaning_services', titles: ['Cleaner', 'Cleaning supervisor'] },
+  { value: 'Store', label: 'Store', icon: 'mi mi-inventory_2', titles: ['Storekeeper', 'Purchaser'] },
+  { value: 'Delivery', label: 'Delivery', icon: 'mi mi-delivery_dining', titles: ['Delivery rider', 'Driver'] },
+  { value: 'Security', label: 'Security', icon: 'mi mi-shield', titles: ['Security guard', 'Gatekeeper'] },
+];
+
+export function departmentInfo(d: EmployeeDepartment | null | undefined): DepartmentInfo | null {
+  return DEPARTMENTS.find((x) => x.value === d) ?? null;
+}
+
+/** "Kitchen · Tandoor cook", "Kitchen", "Tandoor cook", or null when neither is set. */
+export function jobLine(department: EmployeeDepartment | null | undefined, jobTitle: string | null | undefined): string | null {
+  const parts = [departmentInfo(department)?.label, jobTitle?.trim()].filter((x): x is string => !!x);
+  return parts.length ? parts.join(' · ') : null;
+}
+
+/** A role name with extra spaces removed, as the API stores it. */
+export function cleanRoleName(raw: string): string {
+  return raw.trim().replace(/\s+/g, ' ');
+}
+
+/** Why this role name cannot be used, or null. Names are unique ignoring case (the built-in roles are in the list too). */
+export function roleNameProblem(raw: string, roles: readonly Role[], exceptRoleId: number | null = null): string | null {
+  const name = cleanRoleName(raw);
+  if (name.length < 2) return 'Give the role a name (at least 2 letters).';
+  if (name.length > 50) return 'Keep the name to 50 characters or fewer.';
+  const taken = roles.find((r) => r.roleId !== exceptRoleId && r.name.toLowerCase() === name.toLowerCase());
+  return taken ? `A role named ${taken.name} already exists.` : null;
 }
 
 /** Roles whose members must use two-step verification when it is switched on. */

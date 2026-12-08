@@ -321,8 +321,8 @@
   </div>
 
   @if (can.sales) {
-    <!-- Best sellers -->
-    <section class="card panel w4">
+    <!-- Best sellers (half width each with Profit when there is no Kitchen panel to fill the row) -->
+    <section class="card panel w4" [class.w6]="!can.kitchen">
       <header>
         <h2><i class="mi mi-star"></i> Best sellers</h2>
         <div class="seg sm" role="group" aria-label="Rank best sellers by">
@@ -357,32 +357,38 @@
       }
     </section>
 
-    <!-- Profit snapshot -->
-    <a class="card panel w4 profit" [routerLink]="'/reports'" [queryParams]="reportLink('pl')" aria-label="Profit snapshot: open profit and loss">
+    <!-- Profit / loss pie -->
+    <section class="card panel w4 profit" [class.w6]="!can.kitchen">
       <header>
         <div>
-          <h2><i class="mi mi-insights"></i> Profit snapshot</h2>
+          <h2><i class="mi mi-pie_chart"></i> Profit &amp; loss</h2>
           <small class="sub">{{ rangeLabel() }}</small>
         </div>
-        @if (foodCostPct() !== null) {
-          <span class="pill" [class.amber]="foodCostPct()! > 35" [class.green]="foodCostPct()! <= 35" matTooltip="Cost of goods ÷ net revenue. 28–35% is typical.">
-            Food cost {{ foodCostPct()!.toFixed(0) }}%
-          </span>
-        }
-      </header>
-      @for (r of profitRows(); track r.label) {
-        <div class="pl-row" [class]="'pl-row ' + r.kind" [class.neg]="r.value < 0">
-          <div class="pl-line">
-            <span>{{ r.kind === 'out' ? '−' : r.kind === 'result' ? '=' : '' }} {{ r.label }}</span>
-            <strong class="tabular">{{ r.value | taka }}</strong>
-          </div>
-          <div class="pl-bar"><span [style.width.%]="r.pct"></span></div>
-          @if (r.hint) { <small class="muted">{{ r.hint }}</small> }
+        <div class="profit-tools">
+          @if (foodCostPct() !== null) {
+            <span class="pill" [class.amber]="foodCostPct()! > 35" [class.green]="foodCostPct()! <= 35" matTooltip="Cost of goods ÷ net revenue. 28–35% is typical.">
+              Food cost {{ foodCostPct()!.toFixed(0) }}%
+            </span>
+          }
+          <a class="go-sm" [routerLink]="'/reports'" [queryParams]="reportLink('pl')" aria-label="Open the profit and loss report">P&amp;L <i class="mi mi-arrow_forward"></i></a>
         </div>
-      } @empty {
+      </header>
+      @if (pl() === null) {
         <app-skeleton height="10rem" />
+      } @else if (profitChart(); as c) {
+        <app-payment-donut [items]="c.items" [centerLabel]="c.centerLabel" [centerValue]="c.centerValue" [centerSub]="c.centerSub"
+          [centerTone]="c.tone" [ariaLabel]="c.loss ? 'Costs, which exceed revenue' : 'Where net revenue went'" />
+        <div class="pl-foot">
+          @if (c.loss) {
+            <p class="pl-note bad"><i class="mi mi-trending_down"></i> Costs exceed revenue by {{ c.centerValue | taka }}; the ring shows what they were made of.</p>
+          }
+          <div><span>Net revenue</span><b class="tabular">{{ c.netRevenue | taka }}</b></div>
+          <div><span>Gross profit · {{ c.grossMarginPct.toFixed(1) }}%</span><b class="tabular" [class.neg]="c.grossProfit < 0">{{ c.grossProfit | taka }}</b></div>
+        </div>
+      } @else {
+        <div class="calm"><i class="mi mi-pie_chart"></i><p>No sales or costs in this period yet</p></div>
       }
-    </a>
+    </section>
   }
 
   <!-- Kitchen -->

@@ -1,0 +1,136 @@
+<app-dialog [header]="title()" [visible]="session() !== null" (visibleChange)="!$event && closed.emit()" width="min(560px, 100vw)">
+  @if (payments.error(); as err) {
+    <p class="error" role="alert"><i class="mi mi-error"></i> {{ err }}</p>
+  }
+
+  @if (!bill() && payments.busy()) {
+    <app-skeleton height="220px" borderRadius="12px" />
+  }
+
+  @if (bill(); as b) {
+    <section class="bill" aria-label="Bill">
+      <header>
+        <span>Invoice <strong>{{ b.invoiceNumber }}</strong></span>
+        <button type="button" class="link" (click)="showLines.set(!showLines())" [attr.aria-expanded]="showLines()">
+          {{ b.lines.length }} item(s) <i class="mi" [class.mi-expand_more]="!showLines()" [class.mi-expand_less]="showLines()"></i>
+        </button>
+      </header>
+      @if (showLines()) {
+        <ul class="lines">
+          @for (l of b.lines; track l.billLineId) {
+            <li><span>{{ l.quantity }} × {{ l.description }}</span><span>{{ l.amount | taka }}</span></li>
+          }
+        </ul>
+      }
+      <dl class="sums">
+        <div><dt>Subtotal</dt><dd>{{ b.subtotal | taka }}</dd></div>
+        @if (b.discountAmount) {
+          <div class="discount">
+            <dt>
+              Discount{{ b.bankOfferName ? ' · ' + b.bankOfferName : '' }}{{ b.discountReason ? ' · ' + b.discountReason : '' }}
+              @if (canDiscount()) {
+                <button type="button" class="link" (click)="removeDiscount()" [disabled]="payments.busy()">remove</button>
+              }
+            </dt>
+            <dd>−{{ b.discountAmount | taka }}</dd>
+          </div>
+        }
+        @if (b.serviceChargeAmount) {
+          <div class="minor"><dt>Service charge {{ b.serviceChargeRate }}%</dt><dd>{{ b.serviceChargeAmount | taka }}</dd></div>
+        }
+        <div class="minor"><dt>VAT {{ b.vatRate }}%</dt><dd>{{ b.vatAmount | taka }}</dd></div>
+        @if (b.roundingAmount) {
+          <div class="minor"><dt>Rounding</dt><dd>{{ b.roundingAmount | taka }}</dd></div>
+        }
+        <div class="total"><dt>Total</dt><dd>{{ b.totalAmount | taka }}</dd></div>
+        @if (b.paidAmount) {
+          <div class="minor"><dt>Paid</dt><dd>{{ b.paidAmount | taka }}</dd></div>
+          <div class="due"><dt>Balance due</dt><dd>{{ b.balanceDue | taka }}</dd></div>
+        }
+      </dl>
+      @if (canDiscount() && !b.discountAmount) {
+        <app-button label="Add discount" icon="mi mi-sell" size="small" [text]="true" (clicked)="discountOpen.set(true)" />
+      }
+    </section>
+
+    @if (b.status === 'Paid') {
+      <div class="paid" role="status">
+        <i class="mi mi-check_circle"></i>
+        <div>
+          <strong>Paid in full</strong>
+          <p>{{ can().close ? 'Free the table when the guests leave.' : 'A manager can close the session on the Bills page.' }}</p>
+        </div>
+      </div>
+    } @else if (canPayNow()) {
+      <section class="pay" aria-label="Payment">
+        <h3>How is the guest paying?</h3>
+        <app-payment-method-selector [value]="form.method" [appOrder]="appOrder()" (valueChange)="setMethod($event)" />
+
+        <div class="fields">
+          <label>
+            Amount
+            <app-number [(ngModel)]="form.amount" mode="currency" [min]="0" [max]="b.balanceDue" ariaLabel="Amount to pay" />
+          </label>
+          @if (form.method === 'Cash') {
+            <label>
+              Cash received
+              <app-number [(ngModel)]="form.tendered" mode="currency" [min]="0" ariaLabel="Cash received" />
+            </label>
+          }
+        </div>
+
+        @if (form.method === 'Cash') {
+          <div class="quick" aria-label="Quick cash amounts">
+            @for (n of suggestions(); track n) {
+              <button type="button" (click)="form.tendered = n">৳{{ n }}</button>
+            }
+          </div>
+          @if (change() > 0) {
+            <p class="change">Give back <strong>{{ change() | taka }}</strong></p>
+          }
+        }
+        @if (wallet()) {
+          <input appInput placeholder="Transaction ID (TrxID) *" maxlength="50" autocomplete="off" [(ngModel)]="form.referenceNumber"
+            aria-label="Transaction ID" />
+        }
+        @if (form.method === 'Card') {
+          <div class="fields">
+            <input appInput placeholder="Bank *" maxlength="60" [(ngModel)]="form.bankName" aria-label="Card bank" />
+            <input appInput placeholder="Last 4 digits *" maxlength="4" inputmode="numeric" [(ngModel)]="form.cardLast4" aria-label="Last 4 digits of the card" />
+          </div>
+          <input appInput placeholder="Approval code (optional)" maxlength="50" [(ngModel)]="form.referenceNumber" aria-label="Approval code" />
+        }
+        @if (form.amount && form.amount < b.balanceDue) {
+          <small class="muted">Part payment: the rest ({{ b.balanceDue - form.amount | taka }}) can be paid next, by any method.</small>
+        }
+      </section>
+    } @else if (!can().pay) {
+      <p class="muted">You can see the bill, but taking payment needs the "take payment" permission.</p>
+    }
+  }
+
+  <ng-template #footer>
+    <a class="bills-link" routerLink="/bills" [queryParams]="{ session: session()?.guestSessionId }" (click)="closed.emit()">
+      Open on Bills page
+    </a>
+    <span class="spacer"></span>
+    @if (bill()?.status === 'Paid') {
+      @if (can().close) {
+        <app-button label="Free the table" icon="mi mi-check" [loading]="payments.busy()" (clicked)="freeTable()" />
+      } @else {
+        <app-button label="Done" (clicked)="closed.emit()" />
+      }
+    } @else if (canPayNow()) {
+      <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="closed.emit()" />
+      <app-button [label]="'Pay ' + ((form.amount ?? 0) | taka)" icon="mi mi-payments" [disabled]="problem() !== null"
+        [loading]="payments.busy()" (clicked)="pay()" />
+    } @else {
+      <app-button label="Close" severity="secondary" [text]="true" (clicked)="closed.emit()" />
+    }
+  </ng-template>
+</app-dialog>
+
+@if (bill(); as b) {
+  <app-discount-dialog [visible]="discountOpen()" [subtotal]="b.subtotal" [busy]="payments.busy()" (applied)="applyDiscount($event)"
+    (closed)="discountOpen.set(false)" />
+}

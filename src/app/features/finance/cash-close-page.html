@@ -55,7 +55,7 @@
       <div class="kpi card"><span>Cash sales</span><strong><app-count-up [value]="p.cashSales" format="taka" /></strong></div>
       <div class="kpi card"><span>Non-cash</span><strong><app-count-up [value]="p.nonCashSales" format="taka" /></strong></div>
       <div class="kpi card"><span>Paid bills</span><strong><app-count-up [value]="p.paidBillCount" /></strong></div>
-      <a class="kpi card" [class.alert]="p.openBillCount > 0" routerLink="/bills">
+      <a id="cc-open-bills" class="kpi card" [class.alert]="p.openBillCount > 0" routerLink="/bills">
         <span>Open bills</span><strong><app-count-up [value]="p.openBillCount" /></strong>
         @if (p.openBillCount > 0) { <small>Settle before closing →</small> }
       </a>
@@ -98,7 +98,7 @@
       </section>
 
       <!-- ===== Count ===== -->
-      <section class="card counter">
+      <section id="cc-count" class="card counter">
         <div class="counter-head">
           <h3>Count the drawer</h3>
           <div>
@@ -144,11 +144,12 @@
         <textarea appInput id="cn" rows="2" class="w-full" maxlength="500" [ngModel]="notes()" (ngModelChange)="notes.set($event)" placeholder="e.g. ৳50 change given from personal cash"></textarea>
 
         @if (blockers().length) {
-          <ul class="blockers">
-            @for (b of blockers(); track b) { <li><i class="mi mi-circle"></i> {{ b }}</li> }
+          <ul class="blockers" [class.flash]="flashBlockers()">
+            @for (b of blockers(); track b.text) { <li><i class="mi mi-circle"></i> {{ b.text }}</li> }
           </ul>
         }
-        <app-button label="Close the day" icon="mi mi-lock" styleClass="w-full close-btn" [disabled]="blockers().length > 0" (clicked)="askClose()" />
+        <app-button [label]="closeLabel()" [icon]="blockers().length ? 'mi mi-warning' : 'mi mi-lock'" styleClass="w-full close-btn"
+          [severity]="blockers().length ? 'warn' : 'primary'" [outlined]="blockers().length > 0" (clicked)="askClose()" />
       </section>
     </div>
   } @else {

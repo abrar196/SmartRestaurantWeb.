@@ -39,4 +39,14 @@ export class ClockService {
     const ss = String(s).padStart(2, '0');
     return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
   }
+
+  /** Short age for lists: "just now", "25m", "2h 05m", "14d 23h". Readable even for tickets left open for days. */
+  since(iso: string): string {
+    const mins = this.minutesSince(iso);
+    if (mins < 1) return 'just now';
+    if (mins < 60) return `${mins}m`;
+    const h = Math.floor(mins / 60);
+    if (h < 24) return `${h}h ${String(mins % 60).padStart(2, '0')}m`;
+    return `${Math.floor(h / 24)}d ${h % 24}h`;
+  }
 }

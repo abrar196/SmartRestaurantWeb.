@@ -1,3 +1,4 @@
+import { RetryKey } from '../../core/http/retry-key';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { EMPTY, Observable, catchError, finalize, forkJoin, map, of, tap } from 'rxjs';
 import { Bill, BillSummary, GuestSession, Payment, PaymentMethod } from '../../core/api/api.models';
@@ -45,6 +46,8 @@ export class BillingStore {
   // ----- Payment form -----
   readonly form = signal<PaymentForm>(emptyForm());
   private paymentKey: string | null = null;
+  /** Key of the refund being tried, kept for a retry of the very same refund (same payment, amount and reason). */
+  private readonly refundKey = new RetryKey();
 
   readonly selectedSession = computed(() => this.sessions().find((s) => s.guestSessionId === this.selectedSessionId()) ?? null);
   readonly canPay = computed(() => {
@@ -213,8 +216,14 @@ export class BillingStore {
     );
   }
 
+  /**
+   * A retry of the same refund (e.g. after a timeout) reuses its key, so the server returns the refund it already
+   * made instead of paying the guest back twice. A different payment, amount or reason is a new refund with a new key.
+   */
   refund(payment: Payment, amount: number, reason: string): void {
-    this.run(this.billing.refund(payment.paymentId, amount, reason, crypto.randomUUID()), () => {
+    const key = this.refundKey.for([payment.paymentId, amount, reason]);
+    this.run(this.billing.refund(payment.paymentId, amount, reason, key), () => {
+      this.refundKey.done();
       this.success('Refund recorded.');
       this.reloadBill();
     });

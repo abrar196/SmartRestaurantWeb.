@@ -45,7 +45,7 @@ export const routes: Routes = [
         path: 'orders',
         canMatch: [permissionGuard],
         data: { permissions: [Permission.OrderCreate] },
-        loadComponent: () => import('./features/orders/pos/pos').then((m) => m.Pos),
+        loadChildren: () => import('./features/pos/pos.routes').then((m) => m.POS_ROUTES),
       },
       {
         path: 'kitchen',

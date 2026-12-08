@@ -3,8 +3,8 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
-  AuditEntry, AuditQuery, CreateEmployeeRequest, CreateOutletRequest, Employee, Feature, Holiday, HolidayRequest, Outlet, OutletListItem,
-  OutletSalesSummary, PagedResult, PermissionInfo, Role, Setting, UpdateEmployeeRequest, UpdateOutletRequest,
+  AuditEntry, AuditQuery, CreateEmployeeRequest, CreateOutletRequest, Employee, EmployeeDepartment, Feature, Holiday, HolidayRequest, Outlet, OutletListItem,
+  OutletSalesSummary, PagedResult, PermissionInfo, Role, SaveRoleRequest, Setting, UpdateEmployeeRequest, UpdateOutletRequest,
 } from './api.models';
 
 function params(o: object): HttpParams {
@@ -20,7 +20,7 @@ export class AdminApiService {
   private readonly base = environment.apiBaseUrl;
 
   // employee.manage
-  employees(q: { search?: string; roleId?: number; isActive?: boolean; page?: number; pageSize?: number }): Observable<PagedResult<Employee>> {
+  employees(q: { search?: string; roleId?: number; department?: EmployeeDepartment; isActive?: boolean; page?: number; pageSize?: number }): Observable<PagedResult<Employee>> {
     return this.http.get<PagedResult<Employee>>(`${this.base}/employees`, { params: params(q) });
   }
   createEmployee(body: CreateEmployeeRequest): Observable<Employee> {
@@ -31,6 +31,10 @@ export class AdminApiService {
   }
   resetMfa(id: number): Observable<void> {
     return this.http.post<void>(`${this.base}/employees/${id}/mfa/reset`, {});
+  }
+  /** Gives sign-in to someone added without it, or replaces a forgotten password. They sign in with their staff code. */
+  setEmployeePassword(id: number, newPassword: string): Observable<Employee> {
+    return this.http.put<Employee>(`${this.base}/employees/${id}/password`, { newPassword });
   }
   /** employee.manage + outlet.admin. Replaces the extra outlets (home outlet is implied). */
   setEmployeeOutlets(id: number, outletIds: number[]): Observable<Employee> {
@@ -73,6 +77,15 @@ export class AdminApiService {
   }
   permissions(): Observable<PermissionInfo[]> {
     return this.http.get<PermissionInfo[]>(`${this.base}/roles/permissions`);
+  }
+  createRole(body: SaveRoleRequest): Observable<Role> {
+    return this.http.post<Role>(`${this.base}/roles`, body);
+  }
+  updateRole(roleId: number, body: SaveRoleRequest): Observable<Role> {
+    return this.http.put<Role>(`${this.base}/roles/${roleId}`, { name: body.name, description: body.description });
+  }
+  deleteRole(roleId: number): Observable<void> {
+    return this.http.delete<void>(`${this.base}/roles/${roleId}`);
   }
   setRolePermissions(roleId: number, permissionIds: number[]): Observable<Role> {
     return this.http.put<Role>(`${this.base}/roles/${roleId}/permissions`, { permissionIds });

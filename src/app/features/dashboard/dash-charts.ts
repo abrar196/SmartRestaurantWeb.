@@ -135,7 +135,7 @@ export interface DonutItem {
   template: `
     <div class="wrap">
       <div class="ring">
-        <svg viewBox="-60 -60 120 120" role="img" [attr.aria-label]="'Payments by method, total ' + total()">
+        <svg viewBox="-60 -60 120 120" role="img" [attr.aria-label]="ariaLabel() + ', total ' + total()">
           @for (s of slices(); track s.item.key) {
             <path [attr.d]="s.d" [style.fill]="s.item.color" [class.dim]="active() !== null && active() !== s.item.key"
               (mouseenter)="active.set(s.item.key)" (mouseleave)="active.set(null)" />
@@ -147,9 +147,9 @@ export interface DonutItem {
             <strong>{{ f.amount | taka }}</strong>
             <small>{{ pctOf(f) }}%</small>
           } @else {
-            <small>Total</small>
-            <strong>{{ total() | taka }}</strong>
-            <small>{{ count() }} payments</small>
+            <small>{{ centerLabel() }}</small>
+            <strong [class]="'tone-' + centerTone()">{{ centerValue() ?? total() | taka }}</strong>
+            <small>{{ centerSub() ?? count() + ' payments' }}</small>
           }
         </div>
       </div>
@@ -176,6 +176,8 @@ export interface DonutItem {
     path.dim { opacity: 0.3; }
     .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; line-height: 1.2; }
     .center strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+    .center strong.tone-good { color: #047857; }
+    .center strong.tone-bad { color: var(--app-red-600); }
     .center small { font-size: 0.7rem; color: var(--app-text-muted-color); max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     ul { list-style: none; margin: 0; padding: 0; width: 100%; }
     li { display: grid; grid-template-columns: 12px 1fr auto auto; gap: 0.6rem; align-items: center; padding: 0.38rem 0.5rem; border-radius: 8px; font-size: 0.86rem; outline: none; }
@@ -187,6 +189,12 @@ export interface DonutItem {
 })
 export class PaymentDonut {
   readonly items = input.required<DonutItem[]>();
+  /** What the ring shows in its centre when nothing is hovered. Defaults suit the payments chart. */
+  readonly centerLabel = input('Total');
+  readonly centerValue = input<number | null>(null);
+  readonly centerSub = input<string | null>(null);
+  readonly centerTone = input<'neutral' | 'good' | 'bad'>('neutral');
+  readonly ariaLabel = input('Payments by method');
   readonly active = signal<string | null>(null);
 
   readonly total = computed(() => this.items().reduce((s, i) => s + i.amount, 0));

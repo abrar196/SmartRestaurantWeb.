@@ -1,8 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { catchError, debounceTime, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import {
   Alert, AttendanceRegister, BillSummary, Floor, GuestSession, KitchenTicket, PaymentMethod, ProfitLoss, RestaurantTable, SalesReport,
 } from '../../core/api/api.models';
@@ -15,6 +15,7 @@ import { StaffApiService } from '../../core/api/staff-api.service';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { ClockService } from '../../core/live/clock.service';
+import { LiveHubService } from '../../core/live/live-hub.service';
 import { createPoller } from '../../core/live/poller';
 import { addDays, formatDhaka } from '../../core/time/business-time';
 import { BarChart, BarDatum } from '../../shared/components/bar-chart';
@@ -27,7 +28,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { DonutItem, HourlyChart, PaymentDonut, Sparkline } from './dash-charts';
 import {
   ALERT_ACTION, AlertAction, AlertGroup, DashRange, MAX_CUSTOM_DAYS, RangeState, billsUpTo, comparisonLabel, currentSlot, delta,
-  groupAlerts, hourlySales, parseRange, previousRange, sparkDays,
+  groupAlerts, hourlySales, parseRange, previousRange, profitPie, sparkDays,
 } from './dashboard-utils';
 
 const PAYMENT_LABEL: Record<PaymentMethod, string> = {
@@ -170,6 +171,11 @@ export class Dashboard {
 
   /** Floor, kitchen, alerts and the headline sales total. */
   readonly poller = createPoller(() => this.loadLive(), 20_000);
+  /** Sales, tables and orders changing on the floor refresh the live numbers sooner than the 20-second poll. */
+  private readonly liveHints = inject(LiveHubService)
+    .on('payments', 'floor', 'orders')
+    .pipe(debounceTime(2_000), takeUntilDestroyed())
+    .subscribe(() => this.poller.refresh());
   /** Comparisons, profit, trends and staff: heavier, slower to change. */
   readonly insights = createPoller(() => this.loadInsights(), 60_000);
 
@@ -398,18 +404,24 @@ export class Dashboard {
   });
 
   // ----- Profit -----
-  readonly profitRows = computed(() => {
+  /** Profit / loss as a pie: where net revenue went, or (on a loss) what the costs were made of. */
+  readonly profitChart = computed(() => {
     const p = this.pl();
-    if (!p) return [];
-    const base = Math.max(1, p.netRevenue);
-    const row = (label: string, value: number, kind: 'in' | 'out' | 'result', hint?: string) => ({ label, value, kind, hint, pct: Math.min(100, (Math.abs(value) / base) * 100) });
-    return [
-      row('Net revenue', p.netRevenue, 'in', 'after discounts & refunds, before VAT'),
-      row('Cost of goods', p.costOfGoods, 'out', `ingredients ${Math.round(p.ingredientCost)} + waste ${Math.round(p.wasteCost)}`),
-      row('Gross profit', p.grossProfit, 'result', `${p.grossMarginPercent.toFixed(1)}% margin`),
-      row('Operating expenses', p.operatingExpenses, 'out'),
-      row('Net profit', p.netProfit, 'result', `${p.netMarginPercent.toFixed(1)}% margin`),
-    ];
+    const pie = p ? profitPie(p) : null;
+    if (!p || !pie) return null;
+    const items: DonutItem[] = pie.slices.map((s) => ({ ...s, count: 0 }));
+    const margin = pie.marginPct === null ? 'no revenue' : `${pie.marginPct.toFixed(1)}% of revenue`;
+    return {
+      items,
+      loss: pie.loss,
+      centerLabel: pie.loss ? 'Net loss' : 'Net profit',
+      centerValue: Math.abs(p.netProfit),
+      centerSub: margin,
+      tone: (pie.loss ? 'bad' : 'good') as 'bad' | 'good',
+      netRevenue: p.netRevenue,
+      grossProfit: p.grossProfit,
+      grossMarginPct: p.grossMarginPercent,
+    };
   });
   readonly foodCostPct = computed(() => {
     const p = this.pl();

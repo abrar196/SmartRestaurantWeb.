@@ -3,7 +3,10 @@
     <h1>Roles &amp; permissions</h1>
     <p>What each role may do. The API checks these on every request.</p>
   </div>
-  <app-button icon="mi mi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (clicked)="load()" />
+  <span class="head-acts">
+    <app-button icon="mi mi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (clicked)="load()" />
+    <app-button label="New role" icon="mi mi-add" [disabled]="loading()" (clicked)="openCreate()" />
+  </span>
 </div>
 
 <div class="layout">
@@ -11,7 +14,10 @@
     @for (r of roles(); track r.roleId) {
       <button type="button" [class.active]="r.roleId === selectedId()" (click)="select(r)">
         <i [class]="r.name.toLowerCase() === 'superadmin' ? 'mi mi-lock' : 'mi mi-shield'"></i>
-        <span class="nm"><strong>{{ r.name }}</strong> @if (r.description) { <small>{{ r.description }}</small> }</span>
+        <span class="nm">
+          <strong>{{ r.name }} @if (!r.isBuiltIn) { <em class="custom">Custom</em> }</strong>
+          @if (r.description) { <small>{{ r.description }}</small> }
+        </span>
         <span class="n">{{ count(r) }}</span>
       </button>
     } @empty {
@@ -24,8 +30,19 @@
       <div class="bar card">
         <div>
           <h2>{{ r.name }}</h2>
-          <small class="muted">{{ draft().size }} of {{ allPermissions().length }} permissions</small>
+          <small class="muted">
+            {{ draft().size }} of {{ allPermissions().length }} permissions · {{ r.employeeCount }} staff
+            @if (r.isBuiltIn) { · built-in }
+          </small>
         </div>
+        @if (!r.isBuiltIn) {
+          <span class="role-acts">
+            <app-button label="Rename" icon="mi mi-edit" [text]="true" severity="secondary" (clicked)="openRename()" />
+            <span [matTooltip]="r.employeeCount ? 'Give its ' + r.employeeCount + ' staff another role first (Employees page)' : ''">
+              <app-button label="Delete" icon="mi mi-delete" [text]="true" severity="danger" [disabled]="r.employeeCount > 0" [loading]="roleBusy()" (clicked)="deleteRole()" />
+            </span>
+          </span>
+        }
         <input type="search" class="native" placeholder="Find a permission" [ngModel]="filter()" (ngModelChange)="filter.set($event)" aria-label="Find a permission" />
       </div>
 
@@ -78,3 +95,32 @@
     }
   </section>
 </div>
+
+<app-dialog [header]="roleDialog() === 'rename' ? 'Rename role' : 'New role'" [visible]="roleDialog() !== null" (visibleChange)="!$event && roleDialog.set(null)" width="480px">
+  @if (roleDialog(); as mode) {
+    <div class="form one">
+      <label>
+        Role name
+        <input appInput [(ngModel)]="roleForm.name" maxlength="50" placeholder="Example: Host, Delivery rider" autocomplete="off" (keydown.enter)="saveRole()" />
+        @if (roleForm.name !== '' && roleProblem(); as p) { <small class="err">{{ p }}</small> }
+      </label>
+      <label>
+        What this person does <small>(optional)</small>
+        <input appInput [(ngModel)]="roleForm.description" maxlength="200" placeholder="Example: Greets and seats guests" autocomplete="off" />
+      </label>
+      @if (mode === 'create') {
+        <label>
+          Start with the permissions of <small>(optional)</small>
+          <app-select [options]="copyOptions()" optionLabel="name" optionValue="id" [(ngModel)]="roleForm.copyFrom" placeholder="None: start empty" [showClear]="true" />
+          <small>You can change every permission after creating it.</small>
+        </label>
+      }
+    </div>
+  }
+  <ng-template #footer>
+    <div class="dialog-actions">
+      <app-button label="Cancel" [text]="true" severity="secondary" (clicked)="roleDialog.set(null)" />
+      <app-button [label]="roleDialog() === 'rename' ? 'Save' : 'Create role'" icon="mi mi-check" [disabled]="!!roleProblem()" [loading]="roleBusy()" (clicked)="saveRole()" />
+    </div>
+  </ng-template>
+</app-dialog>

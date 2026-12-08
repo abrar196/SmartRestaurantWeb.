@@ -1,8 +1,27 @@
 import {
-  auditChanges, businessDayStartUtc, fromTimeInput, groupPermissions, openHours, permissionLabel, timeLabel, toTimeInput, validateSetting,
+  DEPARTMENTS, auditChanges, businessDayStartUtc, cleanRoleName, departmentInfo, jobLine, roleNameProblem, fromTimeInput, groupPermissions, openHours, permissionLabel, timeLabel, toTimeInput, validateSetting,
 } from './admin-rules';
 
 describe('admin rules', () => {
+  it('describes where someone works from department and job title', () => {
+    expect(jobLine('Kitchen', ' Tandoor cook ')).toBe('Kitchen · Tandoor cook');
+    expect(jobLine('FrontOfHouse', null)).toBe('Front of house');
+    expect(jobLine(null, 'Cleaner')).toBe('Cleaner');
+    expect(jobLine(null, '  ')).toBeNull();
+    expect(departmentInfo('Cleaning')?.icon).toContain('cleaning_services');
+    expect(new Set(DEPARTMENTS.map((d) => d.value)).size).toBe(8);
+  });
+
+  it('checks new role names: length, spaces and duplicates ignoring case', () => {
+    const roles = [{ roleId: 1, name: 'Waiter' }, { roleId: 2, name: 'Host' }] as never[];
+    expect(cleanRoleName('  Delivery    rider ')).toBe('Delivery rider');
+    expect(roleNameProblem(' x ', roles)).toContain('at least 2');
+    expect(roleNameProblem('a'.repeat(51), roles)).toContain('50');
+    expect(roleNameProblem('waiter', roles)).toContain('Waiter already exists');
+    expect(roleNameProblem('Delivery rider', roles)).toBeNull();
+    expect(roleNameProblem('host', roles, 2)).toBeNull(); // renaming a role to itself
+  });
+
   it('groups permissions by area and labels them', () => {
     const g = groupPermissions([
       { permissionId: 1, code: 'bill.void', description: null },

@@ -72,7 +72,8 @@ export class Shell {
     });
   }
   /** Wide sidebar with labels, or a slim icon rail. */
-  readonly expanded = signal(localStorage.getItem(SIDEBAR_KEY) !== 'rail');
+  // Starts collapsed when the first page is the POS, so a refresh there does not show it wide and then slide it shut.
+  readonly expanded = signal(!routeMatches(this.router.url, '/orders') && localStorage.getItem(SIDEBAR_KEY) !== 'rail');
   /** Phone/tablet: sidebar slides over the page. */
   readonly mobileOpen = signal(false);
 
@@ -102,6 +103,9 @@ export class Shell {
     { initialValue: this.router.url },
   );
 
+  /** The POS needs the width: the sidebar starts as an icon rail there, without changing the saved preference. */
+  private readonly onPos = computed(() => routeMatches(this.url(), '/orders'));
+
   readonly pageTitle = computed(() => NAV_GROUPS.flatMap((g) => g.items).find((i) => routeMatches(this.url(), i.route))?.label ?? '');
 
   // ----- Collapsible groups -----
@@ -116,6 +120,11 @@ export class Shell {
     effect(() => {
       const id = this.activeGroupId();
       if (id && untracked(this.closedGroups).has(id)) this.setGroupOpen(id, true);
+    });
+    // Entering the POS collapses the sidebar; leaving it brings back the user's saved choice.
+    effect(() => {
+      const onPos = this.onPos();
+      untracked(() => this.expanded.set(onPos ? false : localStorage.getItem(SIDEBAR_KEY) !== 'rail'));
     });
   }
 
@@ -158,7 +167,8 @@ export class Shell {
       return;
     }
     this.expanded.update((v) => !v);
-    localStorage.setItem(SIDEBAR_KEY, this.expanded() ? 'wide' : 'rail');
+    // Opening it on the POS is for this visit only; the saved choice is for every other page.
+    if (!this.onPos()) localStorage.setItem(SIDEBAR_KEY, this.expanded() ? 'wide' : 'rail');
   }
 
   markAllRead(): void {

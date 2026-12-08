@@ -1,3 +1,4 @@
+import { RetryKey } from '../../core/http/retry-key';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, catchError, finalize, forkJoin, map, of, tap } from 'rxjs';
@@ -44,6 +45,8 @@ interface PickItem {
   styleUrl: './waste-page.scss',
 })
 export class WastePage {
+  /** Retrying the same waste entry cannot take the stock out twice. */
+  private readonly wasteKey = new RetryKey();
   private readonly api = inject(InventoryApiService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -139,7 +142,8 @@ export class WastePage {
     if (this.formError() || this.busy()) return;
     this.busy.set(true);
     this.api
-      .recordWaste(this.ingredientId!, this.quantity!, this.reason!, this.notes.trim() || null)
+      .recordWaste(this.ingredientId!, this.quantity!, this.reason!, this.notes.trim() || null,
+        this.wasteKey.for([this.ingredientId, this.quantity, this.reason, this.notes.trim()]))
       .pipe(
         finalize(() => {
           this.busy.set(false);
@@ -148,6 +152,7 @@ export class WastePage {
       )
       .subscribe({
         next: (w) => {
+          this.wasteKey.done();
           this.lastId.set(w.wasteRecordId);
           this.toast.add({
             severity: 'success',
