@@ -84,13 +84,23 @@ export class CashClosePage {
   });
 
   readonly blockers = computed(() => {
-    const out: string[] = [];
+    /** text: the full line in the list; short: what the button says when it is the only thing left; target: where to fix it. */
+    const out: { text: string; short: string; target: string }[] = [];
     const p = this.preview();
     if (!p) return out;
-    if (p.openBillCount > 0) out.push(`${p.openBillCount} bill(s) still open or partly paid`);
-    if (!this.hasCounted()) out.push('Count the cash in the drawer');
-    if (this.variance().kind !== 'balanced' && !this.notes().trim()) out.push('Explain the difference in the notes');
+    if (p.openBillCount > 0)
+      out.push({ text: `${p.openBillCount} bill(s) still open or partly paid`, short: `Settle ${p.openBillCount} open bill(s) first`, target: 'cc-open-bills' });
+    if (!this.hasCounted()) out.push({ text: 'Count the cash in the drawer', short: 'Count the cash first', target: 'cc-count' });
+    if (this.variance().kind !== 'balanced' && !this.notes().trim())
+      out.push({ text: 'Explain the difference in the notes', short: 'Explain the difference first', target: 'cn' });
     return out;
+  });
+  /** The button says what is still missing, so a greyed-out button never looks like a locked page. */
+  readonly closeLabel = computed(() => {
+    const b = this.blockers();
+    if (b.length === 0) return 'Close the day';
+    if (b.length === 1) return b[0]!.short;
+    return `${b.length} things to fix before closing`;
   });
 
   constructor() {
@@ -176,10 +186,31 @@ export class CashClosePage {
 
   // ----- Close -----
   readonly confirmOpen = signal(false);
+  /** Briefly highlights the list of what is missing after a tap that could not close the day. */
+  readonly flashBlockers = signal(false);
+  private flashTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Always answers a tap: opens the confirm when ready, otherwise says what is missing and goes to the first thing to fix. */
   askClose(): void {
-    if (this.blockers().length) return;
-    this.confirmOpen.set(true);
+    const b = this.blockers();
+    if (!b.length) {
+      this.confirmOpen.set(true);
+      return;
+    }
+    this.toast.add({
+      severity: 'warn',
+      summary: b.length === 1 ? 'One thing left before closing' : `${b.length} things left before closing`,
+      detail: b.map((x) => x.text).join(' · '),
+      life: 5000,
+    });
+    const el = document.getElementById(b[0]!.target);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (el instanceof HTMLTextAreaElement) el.focus({ preventScroll: true });
+    clearTimeout(this.flashTimer);
+    this.flashBlockers.set(false);
+    // Next frame, so a second tap restarts the animation.
+    requestAnimationFrame(() => this.flashBlockers.set(true));
+    this.flashTimer = setTimeout(() => this.flashBlockers.set(false), 1600);
   }
 
   closeDay(): void {

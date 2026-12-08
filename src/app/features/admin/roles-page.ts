@@ -5,15 +5,20 @@ import { AdminApiService } from '../../core/api/admin-api.service';
 import { PermissionInfo, Role } from '../../core/api/api.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
-import { PermissionGroup, RESERVED_PERMISSIONS, SENSITIVE_PERMISSIONS, groupPermissions, isSuperAdmin, permissionLabel } from './admin-rules';
-import { AppButton, ToastService } from '../../shared/ui';
+import {
+  PermissionGroup, RESERVED_PERMISSIONS, SENSITIVE_PERMISSIONS, cleanRoleName, groupPermissions, isSuperAdmin, permissionLabel, roleNameProblem,
+} from './admin-rules';
+import { AppButton, AppDialog, AppInput, AppSelect, ToastService } from '../../shared/ui';
 import { MatCheckbox } from '@angular/material/checkbox';
 import { MatTooltip } from '@angular/material/tooltip';
 
-/** Role permissions: pick a role, tick what it may do, save. SuperAdmin is fixed. */
+/**
+ * Role permissions: pick a role, tick what it may do, save. SuperAdmin is fixed.
+ * New roles can be added for jobs the built-in roles do not cover; only those can be renamed or deleted.
+ */
 @Component({
   selector: 'app-roles-page',
-  imports: [FormsModule, AppButton, MatCheckbox, MatTooltip],
+  imports: [FormsModule, AppButton, AppDialog, AppInput, AppSelect, MatCheckbox, MatTooltip],
   templateUrl: './roles-page.html',
   styleUrls: ['./admin-shared.scss', './roles-page.scss'],
 })
@@ -55,6 +60,13 @@ export class RolesPage {
   readonly dirty = computed(() => this.changes().added.length + this.changes().removed.length > 0);
   readonly isMyRole = computed(() => this.selected()?.name === this.auth.user()?.roleName);
 
+  /** The New role / Rename dialog: null when closed. */
+  readonly roleDialog = signal<'create' | 'rename' | null>(null);
+  readonly roleBusy = signal(false);
+  roleForm = { name: '', description: '', copyFrom: null as number | null };
+  /** Roles whose permissions a new role can start from (SuperAdmin's cannot be copied: some are reserved). */
+  readonly copyOptions = computed(() => this.roles().filter((r) => !isSuperAdmin(r.name)).map((r) => ({ id: r.roleId, name: r.name })));
+
   constructor() {
     this.load();
   }
@@ -65,7 +77,7 @@ export class RolesPage {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ roles, permissions }) => {
-          this.roles.set([...roles].sort((a, b) => Number(isSuperAdmin(b.name)) - Number(isSuperAdmin(a.name)) || a.name.localeCompare(b.name)));
+          this.roles.set(this.sorted(roles));
           this.allPermissions.set(permissions);
           const keep = this.roles().find((r) => r.roleId === this.selectedId()) ?? this.roles().find((r) => !isSuperAdmin(r.name)) ?? this.roles()[0];
           if (keep) this.select(keep, true);
@@ -137,6 +149,78 @@ export class RolesPage {
         },
         error: (e) => this.toast.add({ severity: 'error', summary: 'Not saved', detail: toApiError(e).message, life: 7000 }),
       });
+  }
+
+  openCreate(): void {
+    if (this.dirty() && !confirm('Discard unsaved changes to this role?')) return;
+    this.discard();
+    this.roleForm = { name: '', description: '', copyFrom: null };
+    this.roleDialog.set('create');
+  }
+
+  openRename(): void {
+    const r = this.selected();
+    if (!r || r.isBuiltIn) return;
+    this.roleForm = { name: r.name, description: r.description ?? '', copyFrom: null };
+    this.roleDialog.set('rename');
+  }
+
+  roleProblem(): string | null {
+    return roleNameProblem(this.roleForm.name, this.roles(), this.roleDialog() === 'rename' ? this.selectedId() : null);
+  }
+
+  /** Permissions the new role starts with: those of the role picked in "Start from", without the reserved ones. */
+  private startingPermissions(): number[] {
+    const from = this.roles().find((r) => r.roleId === this.roleForm.copyFrom);
+    return (from?.permissions ?? []).filter((p) => !RESERVED_PERMISSIONS.includes(p.code)).map((p) => p.permissionId);
+  }
+
+  saveRole(): void {
+    const mode = this.roleDialog();
+    if (!mode || this.roleProblem() || this.roleBusy()) return;
+    const body = { name: cleanRoleName(this.roleForm.name), description: this.roleForm.description.trim() || null };
+    const call = mode === 'create'
+      ? this.api.createRole({ ...body, permissionIds: this.startingPermissions() })
+      : this.api.updateRole(this.selectedId()!, body);
+    this.roleBusy.set(true);
+    call.pipe(finalize(() => this.roleBusy.set(false))).subscribe({
+      next: (saved) => {
+        this.roles.update((list) => this.sorted([...list.filter((x) => x.roleId !== saved.roleId), saved]));
+        this.select(saved, true);
+        this.roleDialog.set(null);
+        this.toast.add({
+          severity: 'success',
+          summary: mode === 'create' ? `${saved.name} created` : `Renamed to ${saved.name}`,
+          detail: mode === 'create' ? 'Tick what this role may do, then save. You can give it to staff on the Employees page.' : undefined,
+          life: 6000,
+        });
+      },
+      error: (e) => this.toast.add({ severity: 'error', summary: 'Not saved', detail: toApiError(e).message, life: 7000 }),
+    });
+  }
+
+  deleteRole(): void {
+    const r = this.selected();
+    if (!r || r.isBuiltIn || r.employeeCount > 0 || this.roleBusy()) return;
+    if (!confirm(`Delete the ${r.name} role? This cannot be undone.`)) return;
+    this.roleBusy.set(true);
+    this.api
+      .deleteRole(r.roleId)
+      .pipe(finalize(() => this.roleBusy.set(false)))
+      .subscribe({
+        next: () => {
+          this.roles.update((list) => list.filter((x) => x.roleId !== r.roleId));
+          const next = this.roles().find((x) => !isSuperAdmin(x.name)) ?? this.roles()[0];
+          if (next) this.select(next, true);
+          this.toast.add({ severity: 'success', summary: `${r.name} deleted` });
+        },
+        error: (e) => this.toast.add({ severity: 'error', summary: 'Not deleted', detail: toApiError(e).message, life: 7000 }),
+      });
+  }
+
+  /** SuperAdmin first, then by name. */
+  private sorted(list: Role[]): Role[] {
+    return [...list].sort((a, b) => Number(isSuperAdmin(b.name)) - Number(isSuperAdmin(a.name)) || a.name.localeCompare(b.name));
   }
 
   label = permissionLabel;

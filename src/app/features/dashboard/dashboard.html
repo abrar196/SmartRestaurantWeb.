@@ -321,8 +321,8 @@
   </div>
 
   @if (can.sales) {
-    <!-- Best sellers -->
-    <section class="card panel w4">
+    <!-- Best sellers (half width each with Profit when there is no Kitchen panel to fill the row) -->
+    <section class="card panel w4" [class.w6]="!can.kitchen">
       <header>
         <h2><i class="mi mi-star"></i> Best sellers</h2>
         <div class="seg sm" role="group" aria-label="Rank best sellers by">
@@ -358,7 +358,7 @@
     </section>
 
     <!-- Profit snapshot -->
-    <a class="card panel w4 profit" [routerLink]="'/reports'" [queryParams]="reportLink('pl')" aria-label="Profit snapshot: open profit and loss">
+    <a class="card panel w4 profit" [class.w6]="!can.kitchen" [routerLink]="'/reports'" [queryParams]="reportLink('pl')" aria-label="Profit snapshot: open profit and loss">
       <header>
         <div>
           <h2><i class="mi mi-insights"></i> Profit snapshot</h2>

@@ -1,31 +1,43 @@
 import { Component, computed, inject, output } from '@angular/core';
-import { AuthService } from '../../../../core/auth/auth.service';
 import { LiveHubService } from '../../../../core/live/live-hub.service';
 import { LiveIndicator } from '../../../../shared/components/live-indicator';
-import { PosOrderStore } from '../../state/pos-order.store';
+import { PosOrderStore, PosView } from '../../state/pos-order.store';
 
-/** Top bar of the POS: where and who, what is going on, and how fresh the screen is. The app bar already shows the time. */
+interface Tab {
+  view: PosView;
+  label: string;
+  icon: string;
+}
+
+/**
+ * Top bar of the POS: Menu, Tables and Orders tabs with live counts, and how fresh the screen is.
+ * The app bar already shows the outlet, the user and the time.
+ */
 @Component({
   selector: 'app-pos-header',
   imports: [LiveIndicator],
   template: `
     <header class="bar">
-      <div class="who">
-        <h1>Point of sale</h1>
-        <p>
-          <span><i class="mi mi-storefront"></i> {{ outlet() }}</span>
-          <span><i class="mi mi-person"></i> {{ cashier() }}</span>
-        </p>
-      </div>
-
-      <ul class="stats" aria-label="Right now">
-        <li><strong>{{ occupied() }}</strong><span>tables in use</span></li>
-        <li><strong>{{ store.tablelessSessions().length }}</strong><span>takeaway open</span></li>
-        <li><strong>{{ store.activeOrderCount() }}</strong><span>orders open</span></li>
-        @if (guestWaiting(); as n) {
-          <li class="alert" role="status"><strong><i class="mi mi-smartphone"></i> {{ n }}</strong><span>guest order{{ n === 1 ? '' : 's' }} waiting</span></li>
+      <nav class="tabs" role="tablist" aria-label="Point of sale">
+        @for (t of tabs; track t.view) {
+          <button type="button" role="tab" class="tab" [class.active]="store.view() === t.view" [attr.aria-selected]="store.view() === t.view"
+            (click)="store.view.set(t.view)">
+            <i [class]="t.icon"></i>
+            <span>{{ t.label }}</span>
+            @switch (t.view) {
+              @case ('tables') {
+                @if (store.tableCounts().total) { <span class="count">{{ store.tableCounts().occupied }}/{{ store.tableCounts().total }}</span> }
+              }
+              @case ('orders') {
+                @if (store.openSessionCount()) { <span class="count">{{ store.openSessionCount() }}</span> }
+                @if (guestWaiting(); as n) {
+                  <span class="alert" [title]="n + ' order(s) from a guest phone waiting'"><i class="mi mi-smartphone"></i>{{ n }}</span>
+                }
+              }
+            }
+          </button>
         }
-      </ul>
+      </nav>
 
       <div class="right">
         <span class="push" [class.on]="live.connected()" [title]="live.connected() ? 'Instant updates on' : 'Instant updates off: checking every few seconds'">
@@ -45,45 +57,59 @@ import { PosOrderStore } from '../../state/pos-order.store';
       display: flex;
       flex-wrap: wrap;
       align-items: center;
+      justify-content: space-between;
       gap: 0.75rem 1.5rem;
       margin-bottom: 0.9rem;
     }
-    h1 { margin: 0; font-size: 1.35rem; }
-    .who p {
-      margin: 0.15rem 0 0;
-      display: flex;
-      gap: 0.9rem;
-      font-size: 0.85rem;
-      color: var(--app-text-muted-color);
-      i { font-size: 1rem; vertical-align: -3px; }
+    .tabs {
+      display: inline-flex;
+      gap: 0.25rem;
+      padding: 0.3rem;
+      border-radius: 14px;
+      background: var(--app-surface-0);
+      box-shadow: var(--app-card-shadow);
+      border: 1px solid rgba(15, 23, 42, 0.05);
     }
-    .stats {
-      flex: 1;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      li {
-        display: flex;
-        align-items: baseline;
-        gap: 0.35rem;
-        padding: 0.35rem 0.75rem;
-        border-radius: 999px;
-        background: var(--app-surface-0);
-        border: 1px solid var(--app-surface-200);
-        font-size: 0.8rem;
-        color: var(--app-text-muted-color);
-        strong { font-size: 1rem; color: var(--app-text-color); }
-        &.alert {
-          background: #f3e6c4;
-          border-color: #e6c879;
-          color: #4a3510;
-          strong { color: #4a3510; }
-          i { font-size: 0.95rem; vertical-align: -2px; }
-        }
-      }
+    .tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-height: 46px;
+      padding: 0 1.1rem;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--app-text-muted-color);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      i { font-size: 1.25rem; }
+      &:hover:not(.active) { background: var(--app-surface-50); color: var(--app-text-color); }
+      &.active { background: var(--app-primary-color); color: var(--app-primary-contrast-color); }
+      &:focus-visible { outline: 2px solid var(--app-primary-400); outline-offset: 2px; }
+    }
+    .count {
+      min-width: 1.6rem;
+      padding: 0.05rem 0.45rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      background: var(--app-surface-100);
+      color: var(--app-text-color);
+    }
+    .tab.active .count { background: rgba(255, 255, 255, 0.22); color: inherit; }
+    .alert {
+      display: inline-flex;
+      align-items: center;
+      gap: 1px;
+      padding: 0.05rem 0.45rem 0.05rem 0.3rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #2f2208;
+      background: linear-gradient(135deg, var(--app-gold-light), var(--app-gold));
+      i { font-size: 0.9rem; }
     }
     .right { display: flex; align-items: center; gap: 0.75rem; }
     .push {
@@ -98,8 +124,8 @@ import { PosOrderStore } from '../../state/pos-order.store';
     .cart-toggle {
       display: none;
       position: relative;
-      width: 44px;
-      height: 44px;
+      width: 46px;
+      height: 46px;
       border-radius: 50%;
       border: 0;
       background: var(--app-primary-color);
@@ -124,19 +150,23 @@ import { PosOrderStore } from '../../state/pos-order.store';
     @media (max-width: 1100px) {
       .cart-toggle { display: inline-block; }
     }
+    @media (max-width: 560px) {
+      .tab { padding: 0 0.7rem; }
+      .tab span:not(.count):not(.alert) { display: none; }
+    }
   `,
 })
 export class PosHeader {
   readonly store = inject(PosOrderStore);
   readonly live = inject(LiveHubService);
-  private readonly auth = inject(AuthService);
   /** Tablet: the order panel is a drawer; this opens it. */
   readonly openCart = output<void>();
 
-  readonly outlet = computed(() => this.auth.user()?.outletName ?? 'This outlet');
-  readonly cashier = computed(() => this.auth.user()?.fullName ?? '');
-  readonly occupied = computed(
-    () => (this.store.floor()?.sections ?? []).flatMap((s) => s.tables).filter((t) => t.status === 'Occupied').length,
-  );
+  readonly tabs: Tab[] = [
+    { view: 'menu', label: 'Menu', icon: 'mi mi-restaurant_menu' },
+    { view: 'tables', label: 'Tables', icon: 'mi mi-table_restaurant' },
+    { view: 'orders', label: 'Orders', icon: 'mi mi-receipt_long' },
+  ];
+
   readonly guestWaiting = computed(() => this.store.guestPending().length);
 }

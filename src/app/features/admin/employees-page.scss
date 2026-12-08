@@ -129,3 +129,36 @@
   &.on { border-color: var(--app-gold); background: rgba(201, 162, 74, 0.08); }
   input { width: auto; accent-color: var(--app-primary-color); }
 }
+
+.job {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--app-primary-800);
+  i { color: var(--app-primary-600); }
+  &.none { font-weight: 400; font-style: italic; color: var(--app-text-muted-color); }
+}
+
+.roles-strip .dept {
+  border: 1px solid transparent;
+  font: inherit;
+  cursor: pointer;
+  &:hover { border-color: var(--app-primary-200); }
+  &.on { background: var(--app-primary-600); color: #fff; i { color: #fff; } }
+}
+
+.setpw {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  background: var(--app-surface-50);
+  > span:first-child { display: flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; }
+  .grow { flex: 1 1 100%; }
+  .confirm { display: flex; gap: 0.3rem; margin-left: auto; }
+}

@@ -171,6 +171,65 @@ describe('PosOrderStore', () => {
     expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', detail: expect.stringContaining('ORD-10 was saved but not sent') }));
   });
 
+  describe('menu first', () => {
+    /** The server's list of open tickets after the change (the store reloads it after every save). */
+    const withSessions = (...items: GuestSession[]) =>
+      api['listSessions'].mockReturnValue(of({ items, page: 1, pageSize: 100, totalCount: items.length, totalPages: 1 }));
+
+    it('lets dishes be added before any table or ticket is chosen', () => {
+      expect(store.selectedSession()).toBeNull();
+      expect(store.addToCart(item(1))).toBe(true);
+      expect(store.addToCart(item(1))).toBe(true);
+      expect(store.countInCart(1)).toBe(2);
+    });
+
+    it('asks for a table before sending a dine-in order, and shows the tables', () => {
+      store.orderType.set('DineIn');
+      store.addToCart(item(1));
+      expect(store.needsTable()).toBe(true);
+      expect(store.canSend()).toBe(false);
+      store.sendOrder();
+      expect(api['createOrder']).not.toHaveBeenCalled();
+      expect(store.view()).toBe('tables');
+    });
+
+    it('opens a takeaway ticket when a new takeaway order is sent', () => {
+      api['openSession'].mockReturnValueOnce(of(session(7, [])));
+      withSessions(session(1), session(2, []), session(7, []));
+      store.orderType.set('Takeaway');
+      store.addToCart(item(1));
+      expect(store.canSend()).toBe(true);
+      store.sendOrder();
+      expect(api['openSession']).toHaveBeenCalledWith({ guestCount: 1, tableIds: [] });
+      const req = api['createOrder'].mock.calls[0][0] as CreateOrderRequest;
+      expect(req.guestSessionId).toBe(7);
+      expect(req.orderType).toBe('Takeaway');
+      expect(store.selectedSessionId()).toBe(7);
+      expect(store.cart().length).toBe(0);
+    });
+
+    it('keeps the tapped items when a table is then picked or seated', () => {
+      store.addToCart(item(1));
+      store.selectSession(1);
+      expect(store.cart().length).toBe(1);
+      expect(store.view()).toBe('menu');
+
+      api['openSession'].mockReturnValueOnce(of(session(8, ['T8'])));
+      withSessions(session(1), session(2, []), session(8, ['T8']));
+      store.newOrder();
+      store.openSession([8], 2);
+      expect(store.selectedSessionId()).toBe(8);
+      expect(store.cart().length).toBe(1);
+    });
+
+    it('starts a new order without a ticket', () => {
+      store.selectSession(2);
+      store.newOrder();
+      expect(store.selectedSession()).toBeNull();
+      expect(store.orders()).toEqual([]);
+    });
+  });
+
   const pending = (orderId: number, sessionId: number): GuestPendingOrder => ({
     restaurantOrderId: orderId,
     orderNumber: `ORD-${orderId}`,

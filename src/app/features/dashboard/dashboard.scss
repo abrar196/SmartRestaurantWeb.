@@ -405,19 +405,23 @@ $long: #b91c1c;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 1rem;
-  align-items: start;
+  // Cards in one row share its height, so a short card never leaves an empty gap under it.
+  align-items: stretch;
 
   > .w8 { grid-column: span 8; }
   > .w4 { grid-column: span 4; }
+  > .w6 { grid-column: span 6; }
 
   @media (max-width: 1200px) {
     > .w8 { grid-column: span 12; }
-    > .w4 { grid-column: span 6; }
+    > .w4,
+    > .w6 { grid-column: span 6; }
   }
 
   @media (max-width: 760px) {
     > .w8,
-    > .w4 { grid-column: span 12; }
+    > .w4,
+    > .w6 { grid-column: span 12; }
   }
 }
 
@@ -426,6 +430,9 @@ $long: #b91c1c;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
+
+  // The last card grows so the column ends level with the card beside it.
+  > :last-child { flex: 1; }
 }
 
 .panel {

@@ -1,80 +1,125 @@
-@use '../pos-panel';
+:host {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--app-surface-0);
+  border-radius: var(--app-radius);
+  box-shadow: var(--app-card-shadow);
+  border: 1px solid rgba(15, 23, 42, 0.05);
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  // On a short screen the whole panel scrolls instead of cutting off the items and the send button.
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  > * { flex-shrink: 0; }
+}
 
 .head {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-
-  h2 {
-    margin: 0;
-  }
-}
-
-.head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.7rem;
+  padding: 0.7rem 0.9rem 0.55rem;
+
+  h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+  small { color: var(--app-text-muted-color); font-size: 0.8rem; }
 }
 
-.bill-link {
-  border: 0;
-  cursor: pointer;
-  font: inherit;
+.icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  min-height: 36px;
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
-  color: var(--app-primary-contrast-color);
-  background: var(--app-primary-color);
-
-  &:hover:not(:disabled) {
-    background: var(--app-primary-700);
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--app-primary-400);
-    outline-offset: 2px;
-  }
-
-  i {
-    font-size: 1rem;
-  }
-}
-
-.new-order {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding-bottom: 0.75rem;
-  margin-bottom: 0.5rem;
-  border-bottom: 1px dashed var(--app-surface-300);
-}
-
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  min-height: 300px;
-  color: var(--app-text-muted-color);
-  text-align: center;
+  background: var(--app-primary-50);
+  color: var(--app-primary-700);
+  i { font-size: 1.4rem; }
+  &.app { background: #fdf2f8; color: #be185d; }
+}
 
-  i {
-    font-size: 2.5rem;
-    margin-bottom: 0.5rem;
+.title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 1rem 0.6rem;
+  app-button:last-child { margin-left: auto; }
+}
+
+.type-row { padding: 0 1rem 0.6rem; }
+
+.choose-table {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0 1rem 0.6rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  border: 1.5px dashed var(--app-primary-300);
+  background: var(--app-primary-50);
+  color: var(--app-primary-800);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  > i:first-child { font-size: 1.5rem; }
+  span { flex: 1; display: flex; flex-direction: column; }
+  small { font-size: 0.78rem; opacity: 0.8; }
+  &:hover { background: var(--app-primary-100); }
+  &:focus-visible { outline: 3px solid var(--app-primary-400); outline-offset: 2px; }
+}
+
+.body {
+  // Takes the room that is left and scrolls on its own; never squeezed below a few rows, so the items stay visible.
+  flex: 1 1 auto;
+  min-height: 150px;
+  overflow-y: auto;
+  padding: 0.25rem 0.9rem 0.75rem;
+  border-top: 1px solid var(--app-surface-100);
+}
+
+.sent { margin-top: 0.75rem; }
+
+.sent-toggle {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.25rem;
+  border: 0;
+  border-top: 1px dashed var(--app-surface-300);
+  background: none;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--app-text-muted-color);
+  cursor: pointer;
+  b {
+    margin-left: 0.3rem;
+    padding: 0 0.4rem;
+    border-radius: 999px;
+    background: var(--app-surface-100);
+    color: var(--app-text-color);
   }
+}
+
+.foot {
+  // Totals and "Send to kitchen" stay in view at the bottom, even while the panel scrolls.
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 0.6rem 0.9rem 0.75rem;
+  box-shadow: 0 -6px 12px -10px rgba(15, 23, 42, 0.35);
+  border-top: 1px solid var(--app-surface-200);
+  background: var(--app-surface-50);
 }

@@ -34,9 +34,15 @@ import { activeTables } from '../utils/session.utils';
 /** Fallback refresh; live hints from the server (PosKitchenService) usually refresh sooner. */
 const POLL_MS = 10_000;
 
+/** What the main area of the POS shows. The order panel is always beside it. */
+export type PosView = 'menu' | 'tables' | 'orders';
+
 /**
  * State for one POS screen. Provided by the Pos page, so it lives as long as the page.
  * The server is the source of truth: after every change the affected data is reloaded from the API.
+ *
+ * Menu first: dishes can be added before a table or ticket exists. A takeaway or delivery ticket is opened when the
+ * order is sent; a dine-in order needs a table, which is seated from the Tables view (the items stay in the cart).
  */
 @Injectable()
 export class PosOrderStore {
@@ -63,6 +69,7 @@ export class PosOrderStore {
   readonly busy = signal(false);
 
   // ----- Selection & new order -----
+  readonly view = signal<PosView>('menu');
   readonly selectedSessionId = signal<number | null>(null);
   readonly cart = this.cartStore.lines;
   readonly orderType = signal<OrderType>('DineIn');
@@ -92,6 +99,24 @@ export class PosOrderStore {
     for (const g of this.guestPending()) map.set(g.guestSessionId, (map.get(g.guestSessionId) ?? 0) + 1);
     return map;
   });
+
+  /** All tables on the floor, and how many are in use (for the Tables tab). */
+  readonly tableCounts = computed(() => {
+    const tables = (this.floor()?.sections ?? []).filter((s) => s.isActive).flatMap((s) => s.tables);
+    return { total: tables.length, occupied: tables.filter((t) => t.status === 'Occupied').length };
+  });
+
+  /** Sessions open now: occupied tables, takeaways and app orders (for the Orders tab). */
+  readonly openSessionCount = computed(() => this.sessions().length);
+
+  /** Without a ticket, a dine-in order still needs a table before it can be sent. */
+  readonly needsTable = computed(() => this.selectedSession() === null && this.orderType() === 'DineIn');
+  readonly canSend = computed(() => this.cart().length > 0 && !this.needsTable() && !this.busy());
+
+  /** How many of this dish are in the cart (shown on its tile). */
+  countInCart(menuItemId: number): number {
+    return this.cart().reduce((n, l) => (l.menuItemId === menuItemId ? n + l.quantity : n), 0);
+  }
 
   /** Orders not yet sent to the kitchen (create succeeded, submit failed or not pressed). */
   readonly hasDraftOrders = computed(() => this.orders().some((o) => o.status === 'Draft'));
@@ -123,6 +148,8 @@ export class PosOrderStore {
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ floor, menu, sessions, guest, apps }) => {
+          // A restaurant without tables starts on takeaway; otherwise dine-in.
+          if (this.selectedSessionId() === null) this.orderType.set(defaultType(floor));
           this.apps.set(apps);
           this.floor.set(floor);
           this.menu.set(menu);
@@ -206,24 +233,44 @@ export class PosOrderStore {
   }
 
   // ----- Session selection -----
+  /**
+   * Shows a table or ticket and its orders. Items already tapped stay in the cart and are added to it, except when
+   * moving to or from a delivery-app ticket: app prices differ, so those items must be added again.
+   */
   selectSession(id: number): void {
+    this.view.set('menu');
     if (this.selectedSessionId() === id) return;
-    if (this.cart().length > 0 && !confirm('Discard the items not sent yet?')) return;
+    const session = this.sessions().find((s) => s.guestSessionId === id);
+    const priceChanges = (session?.deliveryApp?.deliveryAppOrderId ?? null) !== (this.selectedApp()?.deliveryAppOrderId ?? null);
+    if (this.cart().length > 0 && priceChanges) {
+      if (!confirm('This ticket has different prices. Remove the items not sent yet?')) return;
+      this.resetNewOrder();
+    }
     this.selectedSessionId.set(id);
     this.orders.set([]);
-    this.resetNewOrder();
-    const session = this.sessions().find((s) => s.guestSessionId === id);
     this.orderType.set(session && activeTables(session).length > 0 ? 'DineIn' : 'Takeaway');
     this.source.set(session?.deliveryApp ? 'DeliveryApp' : session && activeTables(session).length > 0 ? 'Waiter' : 'WalkIn');
     this.reloadOrders();
   }
 
-  /** Opens a guest session. With no tables it is a takeaway/delivery session. */
+  /**
+   * Starts a new order with no ticket yet (menu first). Items not sent yet are kept unless the old ticket had
+   * different (app) prices.
+   */
+  newOrder(): void {
+    if (this.cart().length > 0 && this.selectedApp() && !confirm('Remove the items not sent yet?')) return;
+    if (this.selectedApp()) this.resetNewOrder();
+    this.selectedSessionId.set(null);
+    this.orders.set([]);
+    this.orderType.set(defaultType(this.floor()));
+    this.source.set('Waiter');
+    this.view.set('menu');
+  }
+
+  /** Seats guests at a table (or opens a table-less ticket) and selects it. Items already tapped are kept. */
   openSession(tableIds: number[], guestCount: number, onOpened?: () => void): void {
-    if (this.cart().length > 0 && !confirm('Discard the items not sent yet?')) return;
     this.run(this.api.openSession({ guestCount, tableIds }), (session) => {
       this.sessions.update((list) => [...list, session]);
-      this.cart.set([]); // nothing to discard: switching to a brand-new session
       this.selectSession(session.guestSessionId);
       onOpened?.();
     });
@@ -285,11 +332,19 @@ export class PosOrderStore {
   }
 
   // ----- Send to kitchen -----
-  /** Creates the order from the cart, then sends it to the kitchen. */
+  /**
+   * Creates the order from the cart, then sends it to the kitchen. With no ticket selected, a takeaway or delivery
+   * ticket is opened first; a dine-in order asks for a table instead.
+   */
   sendOrder(): void {
     const session = this.selectedSession();
     const cart = this.cart();
-    if (!session || cart.length === 0 || this.busy()) return;
+    if (cart.length === 0 || this.busy()) return;
+    if (!session && this.orderType() === 'DineIn') {
+      this.error('Choose a table for this dine-in order, or switch to Takeaway.');
+      this.view.set('tables');
+      return;
+    }
 
     const type = this.orderType();
     if (type === 'Delivery') {
@@ -301,7 +356,7 @@ export class PosOrderStore {
     }
 
     const request: CreateOrderRequest = {
-      guestSessionId: session.guestSessionId,
+      guestSessionId: session?.guestSessionId ?? 0,
       orderType: type,
       source: this.source(),
       idempotencyKey: this.cartStore.orderKey(),
@@ -321,9 +376,18 @@ export class PosOrderStore {
     const priority = this.priority();
     let created: Order | null = null;
     this.busy.set(true);
-    this.api
-      .createOrder(request)
+    // Menu first: open the takeaway/delivery ticket now. It stays selected, so a failed send can be retried on it.
+    const ticket$: Observable<GuestSession> = session
+      ? of(session)
+      : this.api.openSession({ guestCount: 1, tableIds: [] }).pipe(
+          tap((opened) => {
+            this.sessions.update((list) => [...list, opened]);
+            this.selectedSessionId.set(opened.guestSessionId);
+          }),
+        );
+    ticket$
       .pipe(
+        switchMap((ticket) => this.api.createOrder({ ...request, guestSessionId: ticket.guestSessionId })),
         switchMap((order) => {
           created = order;
           // The order exists now; never reuse this key for different items.
@@ -402,6 +466,11 @@ export class PosOrderStore {
   private error(detail: string): void {
     this.toast.add({ severity: 'error', summary: 'Could not complete', detail, life: 6000 });
   }
+}
+
+/** Dine-in when the outlet has tables, otherwise takeaway. */
+function defaultType(floor: Floor | null): OrderType {
+  return (floor?.sections ?? []).some((s) => s.isActive && s.tables.length > 0) ? 'DineIn' : 'Takeaway';
 }
 
 function trimDelivery(d: DeliveryInfoRequest): DeliveryInfoRequest {

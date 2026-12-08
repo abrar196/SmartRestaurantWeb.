@@ -1020,6 +1020,9 @@ export interface StockValuation {
 }
 
 // ---------- Admin (Security/EmployeeDtos, RoleDtos, Core/OutletDtos, SettingDtos, HolidayDtos) ----------
+/** Where an employee works. Separate from the role, which only controls what they may open in the system. */
+export type EmployeeDepartment = 'Management' | 'FrontOfHouse' | 'Kitchen' | 'Bar' | 'Cleaning' | 'Store' | 'Delivery' | 'Security';
+
 export interface Employee {
   employeeId: number;
   employeeCode: string;
@@ -1030,6 +1033,10 @@ export interface Employee {
   email: string | null;
   hasLogin: boolean;
   isActive: boolean;
+  /** Null for staff added before departments existed. */
+  department?: EmployeeDepartment | null;
+  /** Their job: "Head chef", "Tandoor cook", "Cleaner". */
+  jobTitle?: string | null;
   /** Multi-outlet: where the employee belongs, and the other outlets they may work in. */
   homeOutletId?: number;
   otherOutletIds?: number[];
@@ -1046,6 +1053,8 @@ export interface CreateEmployeeRequest {
   /** Empty = this person does not log in. Min 8 characters. */
   initialPassword: string | null;
   shiftStartTime: string | null;
+  department: EmployeeDepartment | null;
+  jobTitle: string | null;
 }
 
 export interface UpdateEmployeeRequest {
@@ -1055,6 +1064,8 @@ export interface UpdateEmployeeRequest {
   email: string | null;
   isActive: boolean;
   shiftStartTime: string | null;
+  department: EmployeeDepartment | null;
+  jobTitle: string | null;
 }
 
 export interface PermissionInfo {
@@ -1067,7 +1078,18 @@ export interface Role {
   roleId: number;
   name: string;
   description: string | null;
+  /** Made by the system (SuperAdmin, Admin, Manager, Cashier, Waiter, Chef, Storekeeper): cannot be renamed or deleted. */
+  isBuiltIn: boolean;
+  /** Staff who have this role, active or not. A role in use cannot be deleted. */
+  employeeCount: number;
   permissions: PermissionInfo[];
+}
+
+export interface SaveRoleRequest {
+  name: string;
+  description: string | null;
+  /** Only when creating. */
+  permissionIds?: number[];
 }
 
 export interface AuditEntry {

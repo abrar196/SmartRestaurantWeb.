@@ -1,50 +1,73 @@
-<section class="panel">
-  @if (session(); as s) {
-    <header class="head">
-      <div>
+<section class="ticket">
+  <header class="head">
+    @if (session(); as s) {
+      <span class="icon" [class.app]="s.deliveryApp"><i [class]="icon()"></i></span>
+      <div class="title">
         <h2>{{ label() }}</h2>
         @if (s.deliveryApp; as app) {
-          <small class="muted">{{ app.customerName ? app.customerName + ' · ' : '' }}taken {{ s.seatedAt | dhaka: 'h:mm a' }} · app prices{{ app.priceMarkupPercent ? ' +' + app.priceMarkupPercent + '%' : '' }}
+          <small>{{ app.customerName ? app.customerName + ' · ' : '' }}app prices{{ app.priceMarkupPercent ? ' +' + app.priceMarkupPercent + '%' : '' }}
             · {{ app.pickedUpAt ? 'picked up ' + (app.pickedUpAt | dhaka: 'h:mm a') : 'waiting for rider' }}</small>
         } @else {
-          <small class="muted">{{ s.guestCount }} guest(s) · seated {{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.elapsed(s.seatedAt) }} ago</small>
+          <small>{{ isTable() ? s.guestCount + ' guest(s) · ' : '' }}{{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.since(s.seatedAt) }}</small>
         }
       </div>
-      <div class="head-actions">
-        @if (s.openBillId) {
-          <app-tag severity="warn" value="Bill open" />
-        }
+      <app-button icon="mi mi-add" [text]="true" [rounded]="true" severity="secondary" ariaLabel="New order" title="Start a new order"
+        [disabled]="store.busy()" (clicked)="store.newOrder()" />
+    } @else {
+      <span class="icon"><i class="mi mi-add_shopping_cart"></i></span>
+      <div class="title">
+        <h2>New order</h2>
+        <small>{{ store.cartCount() ? store.cartCount() + ' item(s)' : 'Tap dishes to add them' }}</small>
+      </div>
+    }
+  </header>
+
+  @if (session(); as s) {
+    @if (s.openBillId || (s.deliveryApp && !s.deliveryApp.pickedUpAt) || (canBill() && hasOrders())) {
+      <div class="actions">
+        @if (s.openBillId) { <app-tag severity="warn" value="Bill open" /> }
         @if (s.deliveryApp && !s.deliveryApp.pickedUpAt) {
-          <app-button icon="mi mi-delivery_dining" label="Rider picked up" size="small" severity="secondary" [disabled]="store.busy()" (clicked)="store.markPickedUp()" />
+          <app-button icon="mi mi-delivery_dining" label="Rider picked up" size="small" severity="secondary" [outlined]="true" [disabled]="store.busy()"
+            (clicked)="store.markPickedUp()" />
         }
         @if (canBill() && (hasOrders() || s.openBillId)) {
-          <button type="button" class="bill-link" [disabled]="store.busy()" (click)="checkout.set(s)">
-            <i class="mi mi-receipt_long"></i> Checkout
-          </button>
+          <app-button icon="mi mi-receipt_long" label="Checkout" size="small" [disabled]="store.busy()" (clicked)="checkout.set(s)" />
         }
       </div>
-    </header>
+    }
+  }
 
-    <div class="new-order">
-      <h3>New items</h3>
-      @if (!s.deliveryApp) {
-        <app-order-type-selector />
-      }
-      @if (store.orderType() === 'Delivery') {
-        <app-customer-selector />
-      }
-      <app-order-cart />
-      @if (store.cart().length > 0) {
-        <app-order-summary />
-      }
-    </div>
+  @if (!session()?.deliveryApp && !isTable()) {
+    <div class="type-row"><app-order-type-selector /></div>
+  }
 
-    <app-session-orders />
-  } @else {
-    <div class="empty">
-      <i class="mi mi-shopping_cart"></i>
-      <p>Select a table or a takeaway to see and take orders.</p>
-    </div>
+  @if (store.needsTable()) {
+    <button type="button" class="choose-table" (click)="store.view.set('tables')">
+      <i class="mi mi-table_restaurant"></i>
+      <span><strong>Choose a table</strong><small>Needed to send a dine-in order</small></span>
+      <i class="mi mi-chevron_right"></i>
+    </button>
+  }
+
+  <div class="body">
+    @if (store.orderType() === 'Delivery') {
+      <app-customer-selector />
+    }
+    <app-order-cart />
+
+    @if (session()) {
+      <div class="sent">
+        <button type="button" class="sent-toggle" (click)="showSent.set(!showSent())" [attr.aria-expanded]="showSent()">
+          <span>Sent orders <b>{{ sentCount() }}</b></span>
+          <i class="mi" [class.mi-expand_less]="showSent()" [class.mi-expand_more]="!showSent()"></i>
+        </button>
+        @if (showSent()) { <app-session-orders /> }
+      </div>
+    }
+  </div>
+
+  @if (store.cart().length > 0) {
+    <footer class="foot"><app-order-summary /></footer>
   }
 </section>
 
