@@ -248,3 +248,41 @@ export function groupAlerts(alerts: Alert[]): AlertGroup[] {
     (x, y) => SEVERITY_RANK[x.severity] - SEVERITY_RANK[y.severity] || y.latest.createdAt.localeCompare(x.latest.createdAt),
   );
 }
+
+// ---------------------------------------------------------------------------
+// Profit / loss pie
+// ---------------------------------------------------------------------------
+
+export interface ProfitPieInput {
+  netRevenue: number;
+  ingredientCost: number;
+  wasteCost: number;
+  operatingExpenses: number;
+  netProfit: number;
+}
+
+export interface ProfitPie {
+  /** Profit: the slices add up to net revenue (where each taka went). Loss: they are the costs, which exceed revenue. */
+  slices: { key: string; label: string; color: string; amount: number }[];
+  loss: boolean;
+  /** Net profit (or loss, as a positive number) as a share of net revenue; null without revenue. */
+  marginPct: number | null;
+}
+
+/**
+ * Splits the P&L into pie slices. A pie cannot show a negative slice, so on a loss the pie shows what the costs
+ * were made of and the loss itself is stated beside it. Null when there is nothing to draw.
+ */
+export function profitPie(p: ProfitPieInput): ProfitPie | null {
+  const loss = p.netProfit < 0;
+  const all = [
+    { key: 'ingredients', label: 'Ingredients', color: '#e8a089', amount: p.ingredientCost },
+    { key: 'waste', label: 'Waste', color: '#d97706', amount: p.wasteCost },
+    { key: 'expenses', label: 'Operating expenses', color: '#64748b', amount: p.operatingExpenses },
+    { key: 'profit', label: 'Net profit', color: '#10b981', amount: loss ? 0 : p.netProfit },
+  ];
+  const slices = all.filter((s) => s.amount > 0);
+  if (!slices.length) return null;
+  const marginPct = p.netRevenue > 0 ? (Math.abs(p.netProfit) / p.netRevenue) * 100 : null;
+  return { slices, loss, marginPct };
+}

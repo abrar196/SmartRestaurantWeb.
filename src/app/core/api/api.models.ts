@@ -226,6 +226,8 @@ export interface RecordDeliveryPayoutRequest {
   amountReceived: number;
   reference: string | null;
   note: string | null;
+  /** Same value on a retry: the server returns the first result instead of saving twice. */
+  idempotencyKey?: string | null;
 }
 export interface DeliveryPayout {
   deliveryPayoutId: number;
@@ -667,6 +669,8 @@ export interface CreateExpenseRequest {
   /** Cash only: came out of the till, so the cash close subtracts it. */
   paidFromCashDrawer: boolean;
   referenceNumber: string | null;
+  /** Same value on a retry: the server returns the first result instead of saving twice. */
+  idempotencyKey?: string | null;
 }
 
 export interface CashClosePreview {
@@ -707,6 +711,8 @@ export interface CloseDayRequest {
   openingCash: number | null;
   countedCash: number;
   notes: string | null;
+  /** Same value on a retry: the server returns the first result instead of saving twice. */
+  idempotencyKey?: string | null;
 }
 
 // ---------- Inventory (Inventory/IngredientDtos.cs, StockDtos.cs) ----------

@@ -1,5 +1,5 @@
 import { Alert, BillSummary } from '../../core/api/api.models';
-import { billsUpTo, comparisonLabel, delta, donutSlices, groupAlerts, hourlySales, parseRange, sparkDays, sparkPath } from './dashboard-utils';
+import { billsUpTo, comparisonLabel, delta, donutSlices, groupAlerts, hourlySales, parseRange, profitPie, sparkDays, sparkPath } from './dashboard-utils';
 
 const TODAY = '2026-12-07';
 
@@ -97,5 +97,33 @@ describe('needs attention', () => {
     expect(groups.map((g) => g.type)).toEqual(['LowStock', 'PaymentFailed', 'GuestRequest']);
     expect(groups[0]).toMatchObject({ severity: 'Critical', count: 2, ids: [1, 2] });
     expect(groups[0].latest.alertId).toBe(2);
+  });
+});
+
+describe('profitPie', () => {
+  const base = { netRevenue: 10000, ingredientCost: 3000, wasteCost: 200, operatingExpenses: 4000, netProfit: 2800 };
+
+  it('on a profit, slices add up to net revenue and include the profit', () => {
+    const pie = profitPie(base)!;
+    expect(pie.loss).toBe(false);
+    expect(pie.slices.map((s) => s.key)).toEqual(['ingredients', 'waste', 'expenses', 'profit']);
+    expect(pie.slices.reduce((t, s) => t + s.amount, 0)).toBe(10000);
+    expect(pie.marginPct).toBeCloseTo(28);
+  });
+
+  it('on a loss, shows only the costs and flags the loss', () => {
+    const pie = profitPie({ ...base, operatingExpenses: 9000, netProfit: -2200 })!;
+    expect(pie.loss).toBe(true);
+    expect(pie.slices.some((s) => s.key === 'profit')).toBe(false);
+    expect(pie.marginPct).toBeCloseTo(22);
+  });
+
+  it('leaves out empty slices and returns null when there is nothing to draw', () => {
+    expect(profitPie({ ...base, wasteCost: 0 })!.slices.some((s) => s.key === 'waste')).toBe(false);
+    expect(profitPie({ netRevenue: 0, ingredientCost: 0, wasteCost: 0, operatingExpenses: 0, netProfit: 0 })).toBeNull();
+  });
+
+  it('has no margin without revenue', () => {
+    expect(profitPie({ netRevenue: 0, ingredientCost: 0, wasteCost: 0, operatingExpenses: 500, netProfit: -500 })!.marginPct).toBeNull();
   });
 });

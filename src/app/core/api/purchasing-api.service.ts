@@ -70,8 +70,13 @@ export class PurchasingApiService {
   }
 
   /** Only what arrived in this delivery, in the ingredient's unit. */
-  receive(id: number, supplierInvoiceNumber: string | null, lines: { purchaseOrderLineId: number; receivedQuantity: number; actualUnitCost: number | null }[]): Observable<PurchaseOrder> {
-    return this.http.post<PurchaseOrder>(`${this.api}/purchase-orders/${id}/receive`, { supplierInvoiceNumber, lines });
+  receive(
+    id: number,
+    supplierInvoiceNumber: string | null,
+    lines: { purchaseOrderLineId: number; receivedQuantity: number; actualUnitCost: number | null }[],
+    idempotencyKey?: string,
+  ): Observable<PurchaseOrder> {
+    return this.http.post<PurchaseOrder>(`${this.api}/purchase-orders/${id}/receive`, { supplierInvoiceNumber, lines, idempotencyKey });
   }
 
   /** Stop waiting for the rest of a partly received order. */

@@ -1,3 +1,4 @@
+import { RetryKey } from '../../core/http/retry-key';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatCheckbox } from '@angular/material/checkbox';
@@ -55,6 +56,8 @@ const emptyApp = (): SaveDeliveryPlatformRequest => ({
   styleUrl: './delivery-apps-page.scss',
 })
 export class DeliveryAppsPage {
+  /** Retrying the same payout after a timeout returns the recorded one instead of an error. */
+  private readonly payoutKey = new RetryKey();
   private readonly api = inject(DeliveryAppsApiService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -208,18 +211,20 @@ export class DeliveryAppsPage {
     const f = this.payoutForm;
     if (!f.platformId || f.amount === null || f.amount < 0 || !this.preview()?.orderCount || this.busy()) return;
     this.busy.set(true);
+    const request = {
+      deliveryPlatformId: f.platformId,
+      periodFrom: f.from,
+      periodTo: f.to,
+      receivedOn: f.receivedOn,
+      amountReceived: f.amount,
+      reference: f.reference.trim() || null,
+      note: f.note.trim() || null,
+    };
     this.api
-      .recordPayout({
-        deliveryPlatformId: f.platformId,
-        periodFrom: f.from,
-        periodTo: f.to,
-        receivedOn: f.receivedOn,
-        amountReceived: f.amount,
-        reference: f.reference.trim() || null,
-        note: f.note.trim() || null,
-      })
+      .recordPayout({ ...request, idempotencyKey: this.payoutKey.for(request) })
       .subscribe({
         next: (p) => {
+          this.payoutKey.done();
           this.busy.set(false);
           this.payoutDialog.set(false);
           const msg = p.difference === 0 ? 'It matches the expected amount.' : `It differs from the expected amount by ${p.difference.toFixed(2)} taka; a manager alert was raised.`;

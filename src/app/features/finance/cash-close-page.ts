@@ -1,8 +1,9 @@
+import { RetryKey } from '../../core/http/retry-key';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { EMPTY, Observable, catchError, finalize, forkJoin, of, tap } from 'rxjs';
-import { CashClosePreview, DailyCashClose, PaymentMethod } from '../../core/api/api.models';
+import { CashClosePreview, CloseDayRequest, DailyCashClose, PaymentMethod } from '../../core/api/api.models';
 import { FinanceApiService } from '../../core/api/finance-api.service';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -33,6 +34,7 @@ import { OfflineService } from '../../core/offline/offline.service';
   styleUrl: './cash-close-page.scss',
 })
 export class CashClosePage {
+  private readonly closeKey = new RetryKey();
   private readonly api = inject(FinanceApiService);
   private readonly auth = inject(AuthService);
   private readonly toast = inject(ToastService);
@@ -218,7 +220,7 @@ export class CashClosePage {
     const d = this.day();
     this.busy.set(true);
     this.api
-      .closeDay({ businessDate: d, openingCash: this.openingOverride(), countedCash: roundMoney(this.counted()), notes: this.notes().trim() || null })
+      .closeDay(this.withKey({ businessDate: d, openingCash: this.openingOverride(), countedCash: roundMoney(this.counted()), notes: this.notes().trim() || null }))
       .pipe(
         finalize(() => {
           this.busy.set(false);
@@ -230,11 +232,17 @@ export class CashClosePage {
         }),
       )
       .subscribe((c) => {
+        this.closeKey.done();
         this.confirmOpen.set(false);
         this.saved.set(c);
         sessionStorage.removeItem(draftKey(d));
         this.toast.add({ severity: 'success', summary: 'Day closed', detail: `${d} closed. Counted ${c.countedCash.toLocaleString('en-IN')} BDT.`, life: 5000 });
       });
+  }
+
+  /** A retry of the same close returns the saved close instead of "already closed". */
+  private withKey(request: CloseDayRequest): CloseDayRequest {
+    return { ...request, idempotencyKey: this.closeKey.for(request) };
   }
 
   // ----- Helpers -----

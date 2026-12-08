@@ -1,3 +1,4 @@
+import { RetryKey } from '../../core/http/retry-key';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize, forkJoin, switchMap, tap } from 'rxjs';
@@ -41,6 +42,8 @@ interface DraftLine {
   styleUrls: ['./purchasing-page.scss', './purchasing-drawers.scss', './purchasing-dialogs.scss'],
 })
 export class PurchasingPage {
+  /** Retrying the same delivery cannot add the stock twice. */
+  private readonly receiveKey = new RetryKey();
   private readonly api = inject(PurchasingApiService);
   private readonly inventory = inject(InventoryApiService);
   private readonly toast = inject(ToastService);
@@ -335,7 +338,10 @@ export class PurchasingPage {
     const lines = this.receiveLines
       .filter((r) => r.now && r.now > 0)
       .map((r) => ({ purchaseOrderLineId: r.line.purchaseOrderLineId, receivedQuantity: r.now!, actualUnitCost: r.cost !== null && r.cost !== r.line.unitCost ? r.cost : null }));
-    this.run(this.api.receive(p.purchaseOrderId, this.receiveInvoice.trim() || null, lines), 'Goods received: stock and costs updated.', (po) => {
+    const invoice = this.receiveInvoice.trim() || null;
+    const key = this.receiveKey.for([p.purchaseOrderId, invoice, lines]);
+    this.run(this.api.receive(p.purchaseOrderId, invoice, lines, key), 'Goods received: stock and costs updated.', (po) => {
+      this.receiveKey.done();
       this.receiving.set(null);
       this.selected.set(po as PurchaseOrder);
     });

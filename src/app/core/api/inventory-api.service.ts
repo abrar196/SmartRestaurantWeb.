@@ -39,8 +39,8 @@ export class InventoryApiService {
   }
 
   /** After a physical count. Cannot go below the reserved quantity. */
-  adjust(ingredientId: number, countedQuantity: number, reason: string): Observable<StockLevel> {
-    return this.http.post<StockLevel>(`${this.api}/stock/adjust`, { ingredientId, countedQuantity, reason });
+  adjust(ingredientId: number, countedQuantity: number, reason: string, idempotencyKey?: string): Observable<StockLevel> {
+    return this.http.post<StockLevel>(`${this.api}/stock/adjust`, { ingredientId, countedQuantity, reason, idempotencyKey });
   }
 
   /** Newest first. */
@@ -50,8 +50,8 @@ export class InventoryApiService {
   }
 
   // ----- Waste -----
-  recordWaste(ingredientId: number, quantity: number, reason: WasteReason, notes: string | null): Observable<WasteRecord> {
-    return this.http.post<WasteRecord>(`${this.api}/waste`, { ingredientId, quantity, reason, notes });
+  recordWaste(ingredientId: number, quantity: number, reason: WasteReason, notes: string | null, idempotencyKey?: string): Observable<WasteRecord> {
+    return this.http.post<WasteRecord>(`${this.api}/waste`, { ingredientId, quantity, reason, notes, idempotencyKey });
   }
 
   /** Needs stock.view. Business dates yyyy-MM-dd. */

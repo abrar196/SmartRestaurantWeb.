@@ -28,7 +28,7 @@ import { MatTooltip } from '@angular/material/tooltip';
 import { DonutItem, HourlyChart, PaymentDonut, Sparkline } from './dash-charts';
 import {
   ALERT_ACTION, AlertAction, AlertGroup, DashRange, MAX_CUSTOM_DAYS, RangeState, billsUpTo, comparisonLabel, currentSlot, delta,
-  groupAlerts, hourlySales, parseRange, previousRange, sparkDays,
+  groupAlerts, hourlySales, parseRange, previousRange, profitPie, sparkDays,
 } from './dashboard-utils';
 
 const PAYMENT_LABEL: Record<PaymentMethod, string> = {
@@ -404,18 +404,24 @@ export class Dashboard {
   });
 
   // ----- Profit -----
-  readonly profitRows = computed(() => {
+  /** Profit / loss as a pie: where net revenue went, or (on a loss) what the costs were made of. */
+  readonly profitChart = computed(() => {
     const p = this.pl();
-    if (!p) return [];
-    const base = Math.max(1, p.netRevenue);
-    const row = (label: string, value: number, kind: 'in' | 'out' | 'result', hint?: string) => ({ label, value, kind, hint, pct: Math.min(100, (Math.abs(value) / base) * 100) });
-    return [
-      row('Net revenue', p.netRevenue, 'in', 'after discounts & refunds, before VAT'),
-      row('Cost of goods', p.costOfGoods, 'out', `ingredients ${Math.round(p.ingredientCost)} + waste ${Math.round(p.wasteCost)}`),
-      row('Gross profit', p.grossProfit, 'result', `${p.grossMarginPercent.toFixed(1)}% margin`),
-      row('Operating expenses', p.operatingExpenses, 'out'),
-      row('Net profit', p.netProfit, 'result', `${p.netMarginPercent.toFixed(1)}% margin`),
-    ];
+    const pie = p ? profitPie(p) : null;
+    if (!p || !pie) return null;
+    const items: DonutItem[] = pie.slices.map((s) => ({ ...s, count: 0 }));
+    const margin = pie.marginPct === null ? 'no revenue' : `${pie.marginPct.toFixed(1)}% of revenue`;
+    return {
+      items,
+      loss: pie.loss,
+      centerLabel: pie.loss ? 'Net loss' : 'Net profit',
+      centerValue: Math.abs(p.netProfit),
+      centerSub: margin,
+      tone: (pie.loss ? 'bad' : 'good') as 'bad' | 'good',
+      netRevenue: p.netRevenue,
+      grossProfit: p.grossProfit,
+      grossMarginPct: p.grossMarginPercent,
+    };
   });
   readonly foodCostPct = computed(() => {
     const p = this.pl();
