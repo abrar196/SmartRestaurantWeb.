@@ -1,0 +1,106 @@
+@use '../dash-panel' as *;
+
+@include panel-host;
+@include progress-bar;
+
+// Small segmented control (same look as the dashboard's range picker, compact size).
+.seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--app-surface-100);
+
+  button {
+    padding: 0.25rem 0.55rem;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--app-text-muted-color);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+
+    &:hover {
+      color: var(--app-text-color);
+    }
+
+    &.on {
+      background: var(--app-surface-0);
+      color: var(--app-primary-700);
+      box-shadow: 0 1px 3px rgba(15, 50, 32, 0.15);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--app-gold);
+      outline-offset: 1px;
+    }
+  }
+}
+
+.top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+
+  & + .top {
+    margin-top: 0.75rem;
+  }
+
+  small {
+    font-size: 0.7rem;
+  }
+}
+
+.rank {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--app-primary-50);
+  color: var(--app-primary-700);
+
+  &.gold {
+    background: linear-gradient(135deg, var(--app-gold-light), var(--app-gold));
+    color: #3b2a07;
+  }
+}
+
+.top-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.top-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.88rem;
+
+  .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  strong {
+    white-space: nowrap;
+  }
+}
+
+.bar.soft {
+  height: 7px;
+  margin-bottom: 0.2rem;
+
+  span {
+    background: linear-gradient(90deg, var(--app-primary-400), var(--app-primary-700));
+  }
+}

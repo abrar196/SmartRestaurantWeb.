@@ -10,9 +10,9 @@ import { BRAND } from '../../core/brand';
 import { ClockService } from '../../core/live/clock.service';
 import { createPoller } from '../../core/live/poller';
 import { SoundService } from '../../core/live/sound.service';
-import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { toApiError } from '../../core/http/api-error';
 import { ToastService } from '../../shared/ui';
+import { AlertsList } from './alerts-list';
 import { NAV_GROUPS, routeMatches } from './nav-items';
 import { AppButton } from '../../shared/ui';
 import { MatBadge } from '@angular/material/badge';
@@ -34,7 +34,7 @@ function readClosedGroups(): Set<string> {
 import { OfflineIndicator } from '../../core/offline/offline-indicator';
 @Component({
   selector: 'app-shell',
-  imports: [OfflineIndicator, DhakaPipe, RouterOutlet, RouterLink, RouterLinkActive, AppButton, MatTooltip, MatBadge, MatMenu, MatMenuItem, MatMenuTrigger],
+  imports: [OfflineIndicator, AlertsList, RouterOutlet, RouterLink, RouterLinkActive, AppButton, MatTooltip, MatBadge, MatMenu, MatMenuItem, MatMenuTrigger],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })
@@ -174,18 +174,6 @@ export class Shell {
   markAllRead(): void {
     const ids = this.alerts().filter((a) => !a.isRead).map((a) => a.alertId);
     (ids.length ? this.ops.markAlertsRead(ids) : of(undefined)).subscribe(() => this.alertPoller.refresh());
-  }
-
-  alertIcon(a: Alert): string {
-    switch (a.alertType) {
-      case 'LowStock': return 'mi mi-inventory_2';
-      case 'ExpiryNear': return 'mi mi-event_upcoming';
-      case 'ComplianceExpiry': return 'mi mi-task';
-      case 'KitchenDelay': return 'mi mi-timer';
-      case 'OrderCancelled': return 'mi mi-cancel';
-      case 'PaymentFailed': return 'mi mi-credit_card';
-      default: return 'mi mi-notifications';
-    }
   }
 
   logout(): void {

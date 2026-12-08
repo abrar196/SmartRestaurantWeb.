@@ -1,0 +1,184 @@
+// Shared look of every dashboard card: the dashboard page and each panel component @use this file,
+// so each gets its own copy (component styles are encapsulated).
+
+/* Table status colours: strong and distinct, the same in the floor map and every legend. */
+$free: #22c55e;
+$occupied: #ef4f3a;
+$reserved: #3b82f6;
+$cleaning: #eab308;
+$long: #b91c1c;
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1.05rem 1.2rem;
+  color: inherit;
+  text-decoration: none;
+  animation: app-rise 0.35s ease-out both;
+
+  > header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.9rem;
+  }
+
+  h2 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1rem;
+    color: var(--app-surface-900);
+
+    i {
+      color: var(--app-primary-color);
+    }
+  }
+
+  .sub {
+    display: block;
+    margin-top: 0.1rem;
+    font-size: 0.75rem;
+    color: var(--app-text-muted-color);
+  }
+
+  h3 {
+    margin: 0.7rem 0 0.45rem;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--app-text-muted-color);
+  }
+}
+
+.go,
+.go-sm {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+  color: var(--app-primary-color);
+  text-decoration: none;
+  white-space: nowrap;
+
+  i {
+    font-size: 0.8rem;
+    transition: transform 0.15s;
+  }
+
+  &:hover i {
+    transform: translateX(3px);
+  }
+}
+
+.go {
+  margin-top: 0.9rem;
+  align-self: flex-start;
+  font-size: 0.85rem;
+}
+
+.go-sm {
+  font-size: 0.78rem;
+}
+
+.muted {
+  color: var(--app-text-muted-color);
+}
+
+.calm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 0;
+  text-align: center;
+  color: var(--app-text-muted-color);
+
+  i {
+    font-size: 1.9rem;
+    color: var(--app-primary-300);
+  }
+
+  p {
+    margin: 0.4rem 0 0.1rem;
+  }
+
+  small {
+    font-size: 0.75rem;
+  }
+
+  &.tall {
+    min-height: 14rem;
+    justify-content: center;
+  }
+}
+
+.pill {
+  flex: none;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--app-surface-100);
+  color: var(--app-text-muted-color);
+
+  &.blue { background: #dbeafe; color: #1d4ed8; }
+  &.amber { background: #fef3c7; color: #b45309; }
+  &.green { background: #dcfce7; color: #15803d; }
+  &.red { background: #fee2e2; color: #b91c1c; }
+}
+
+/* Legend swatch */
+.sw {
+  flex: none;
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+
+  &.Available { background: $free; }
+  &.Occupied { background: $occupied; }
+  &.Reserved { background: $reserved; }
+  &.Cleaning { background: $cleaning; }
+  &.long { background: var(--app-surface-0); box-shadow: inset 0 0 0 2px $long; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}
+
+/** A panel component's host is the grid cell; its card fills it, so cards in one row line up. */
+@mixin panel-host {
+  :host {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  :host > .panel {
+    flex: 1;
+  }
+}
+
+/** Thin progress bar (best sellers, kitchen tickets). */
+@mixin progress-bar {
+  .bar {
+    height: 4px;
+    border-radius: 4px;
+    background: var(--app-surface-200);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 4px;
+      background: var(--app-primary-color);
+      transition: width 0.6s ease;
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { catchError, debounceTime, forkJoin, map, Observable, of, switchMap, tap } from 'rxjs';
 import {
-  Alert, AttendanceRegister, BillSummary, Floor, GuestSession, KitchenTicket, PaymentMethod, ProfitLoss, RestaurantTable, SalesReport,
+  Alert, AttendanceRegister, BillSummary, Floor, GuestSession, KitchenTicket, PaymentMethod, ProfitLoss, SalesReport,
 } from '../../core/api/api.models';
 import { BillingApiService } from '../../core/api/billing-api.service';
 import { FinanceApiService } from '../../core/api/finance-api.service';
@@ -27,9 +27,16 @@ import { MyAttendanceCard } from '../staff/my-attendance-card';
 import { MatTooltip } from '@angular/material/tooltip';
 import { DonutItem, HourlyChart, PaymentDonut, Sparkline } from './dash-charts';
 import {
-  ALERT_ACTION, AlertAction, AlertGroup, DashRange, MAX_CUSTOM_DAYS, RangeState, billsUpTo, comparisonLabel, currentSlot, delta,
-  groupAlerts, hourlySales, parseRange, previousRange, profitPie, sparkDays,
+  ALERT_ACTION, AlertGroup, AttentionItem, DashRange, MAX_CUSTOM_DAYS, RangeState, StaffToday, billsUpTo, comparisonLabel, currentSlot,
+  delta, groupAlerts, hourlySales, isLongSeated, parseRange, previousRange, profitPie, sparkDays,
 } from './dashboard-utils';
+import { DashAttentionPanel } from './panels/dash-attention-panel';
+import { DashFloorPanel } from './panels/dash-floor-panel';
+import { DashKitchenPanel } from './panels/dash-kitchen-panel';
+import { ChannelShare, DashPaymentsPanel } from './panels/dash-payments-panel';
+import { DashRangeBar } from './panels/dash-range-bar';
+import { DashSellersPanel } from './panels/dash-sellers-panel';
+import { DashStaffPanel } from './panels/dash-staff-panel';
 
 const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   Cash: 'Cash', Card: 'Card', Bkash: 'bKash', Nagad: 'Nagad', Rocket: 'Rocket', Upay: 'Upay',
@@ -48,21 +55,6 @@ const PAYMENT_SLOTS: { method: PaymentMethod; color: string }[] = [
   { method: 'Bkash', color: '#ee7fac' },
 ];
 
-/** Long-seated tables are flagged after this many minutes. */
-const LONG_SEATED_MIN = 60;
-
-interface AttentionItem {
-  key: string;
-  severity: 'Critical' | 'Warning' | 'Info';
-  icon: string;
-  title: string;
-  detail: string;
-  count: number;
-  action: AlertAction | null;
-  /** Alert ids to mark read on dismiss; none for items worked out on this screen. */
-  ids: number[];
-}
-
 /**
  * Management dashboard. Sales, profit and charts follow the date range in the URL;
  * the floor, kitchen and "needs attention" panels are always live. Each widget appears
@@ -70,7 +62,10 @@ interface AttentionItem {
  */
 @Component({
   selector: 'app-dashboard',
-  imports: [NgTemplateOutlet, RouterLink, AppSkeleton, MatTooltip, CountUp, LiveIndicator, TakaPipe, MyAttendanceCard, BarChart, HourlyChart, PaymentDonut, Sparkline],
+  imports: [
+    NgTemplateOutlet, RouterLink, AppSkeleton, MatTooltip, CountUp, LiveIndicator, TakaPipe, MyAttendanceCard, BarChart, HourlyChart, PaymentDonut, Sparkline,
+    DashRangeBar, DashPaymentsPanel, DashFloorPanel, DashAttentionPanel, DashStaffPanel, DashSellersPanel, DashKitchenPanel,
+  ],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
@@ -108,12 +103,6 @@ export class Dashboard {
   readonly singleDay = computed(() => this.state().from === this.state().to);
   readonly compareText = computed(() => comparisonLabel(this.state()));
   readonly maxDate = computed(() => this.clock.businessDate());
-  readonly maxCustomDays = MAX_CUSTOM_DAYS;
-  readonly ranges: { id: Exclude<DashRange, 'custom'>; label: string }[] = [
-    { id: 'today', label: 'Today' },
-    { id: '7d', label: 'Last 7 days' },
-    { id: 'month', label: 'This month' },
-  ];
   readonly rangeLabel = computed(() => {
     const { from, to } = this.state();
     const f = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -142,8 +131,6 @@ export class Dashboard {
     if (to > this.maxDate()) to = this.maxDate();
     this.navigate({ range: 'custom', from, to });
   }
-
-  readonly showCustom = signal(false);
 
   private navigate(queryParams: Record<string, string>): void {
     void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
@@ -325,33 +312,13 @@ export class Dashboard {
     for (const t of this.allTables()) if (t.status in c) c[t.status]++;
     return c;
   });
-  readonly longSeated = computed(() => this.allTables().filter((t) => this.isLong(t)));
-
-  isLong(t: RestaurantTable): boolean {
-    return t.status === 'Occupied' && !!t.seatedSince && this.clock.minutesSince(t.seatedSince) >= LONG_SEATED_MIN;
-  }
-
-  tableTip(t: RestaurantTable): string {
-    if (t.status === 'Occupied' && t.seatedSince) {
-      return `Table ${t.tableNumber} · ${t.currentGuestCount ?? 0} guest(s) · seated ${this.clock.elapsed(t.seatedSince)}${this.isLong(t) ? ' · over an hour' : ''}`;
-    }
-    const label = t.status === 'Available' ? 'Free' : t.status === 'OutOfService' ? 'Out of service' : t.status;
-    return `Table ${t.tableNumber} · ${label} · seats ${t.capacity}`;
-  }
-
-  openTable(): void {
-    if (this.can.floorPage) void this.router.navigateByUrl('/floor');
-  }
+  readonly longSeated = computed(() => this.allTables().filter((t) => isLongSeated(t, (iso) => this.clock.minutesSince(iso))));
 
   // ----- Kitchen -----
   readonly queue = computed(() => [...this.tickets()].sort((a, b) => Number(b.isLate) - Number(a.isLate) || a.createdAt.localeCompare(b.createdAt)));
   readonly lateCount = computed(() => this.tickets().filter((t) => t.isLate).length);
   readonly newCount = computed(() => this.tickets().filter((t) => t.status === 'Received').length);
   readonly cookingCount = computed(() => this.tickets().filter((t) => t.status !== 'Received').length);
-
-  progress(t: KitchenTicket): number {
-    return Math.min(100, (this.clock.minutesSince(t.createdAt) / Math.max(1, t.targetPrepMinutes)) * 100);
-  }
 
   // ----- Charts -----
   readonly hourly = computed(() => {
@@ -388,19 +355,11 @@ export class Dashboard {
     }
     return items;
   });
-  readonly orderTypes = computed(() => {
+  readonly orderTypes = computed<ChannelShare[]>(() => {
     const order = ['DineIn', 'Takeaway', 'Delivery', 'RoomService'];
     const list = [...(this.sales()?.byOrderType ?? [])].sort((a, b) => order.indexOf(a.orderType) - order.indexOf(b.orderType));
     const total = list.reduce((s, o) => s + o.amount, 0) || 1;
     return list.map((o) => ({ ...o, pct: (o.amount / total) * 100 }));
-  });
-
-  readonly sellerSort = signal<'quantitySold' | 'revenue' | 'profit'>('quantitySold');
-  readonly topItems = computed(() => {
-    const key = this.sellerSort();
-    const items = [...(this.sales()?.topItems ?? [])].sort((a, b) => b[key] - a[key]).slice(0, 6);
-    const max = Math.max(1, ...items.map((i) => i[key]));
-    return items.map((i) => ({ ...i, pct: (Math.max(0, i[key]) / max) * 100 }));
   });
 
   // ----- Profit -----
@@ -429,7 +388,7 @@ export class Dashboard {
   });
 
   // ----- Staff today -----
-  readonly staffToday = computed(() => {
+  readonly staffToday = computed<StaffToday | null>(() => {
     const r = this.register();
     if (!r) return null;
     const rows = r.rows.filter((x) => x.isActive);
@@ -493,10 +452,6 @@ export class Dashboard {
       },
       error: () => this.dismissing.set(null),
     });
-  }
-
-  orderTypeLabel(t: string): string {
-    return t === 'DineIn' ? 'Dine-in' : t === 'RoomService' ? 'Room service' : t;
   }
 
   refreshAll(): void {

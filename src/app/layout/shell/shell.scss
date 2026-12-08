@@ -386,59 +386,6 @@ nav {
   }
 }
 
-/* ---------- Alerts popover ---------- */
-.alerts {
-  width: min(360px, 85vw);
-
-  header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 0.5rem;
-  }
-
-  .empty {
-    text-align: center;
-    padding: 1rem 0;
-  }
-}
-
-.alert {
-  display: flex;
-  gap: 0.7rem;
-  padding: 0.6rem;
-  border-radius: 10px;
-
-  & + .alert {
-    margin-top: 2px;
-  }
-
-  i {
-    margin-top: 0.15rem;
-  }
-
-  p {
-    margin: 0;
-    font-size: 0.88rem;
-  }
-
-  small {
-    color: var(--app-text-muted-color);
-  }
-
-  &.unread {
-    background: var(--app-surface-50);
-
-    p {
-      font-weight: 600;
-    }
-  }
-
-  &.sev-Critical i { color: var(--app-accent); }
-  &.sev-Warning i { color: var(--app-orange-500); }
-  &.sev-Info i { color: var(--app-blue-500); }
-}
-
 /* ---------- Small screens ---------- */
 @media (max-width: 900px) {
   .shell,

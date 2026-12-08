@@ -14,27 +14,8 @@
 
 <!-- ===== Filter bar: the range applies to sales, profit and charts; live panels are always "now" ===== -->
 @if (can.sales) {
-  <div class="filters card">
-    <div class="seg" role="group" aria-label="Date range">
-      @for (r of ranges; track r.id) {
-        <button type="button" [class.on]="state().range === r.id" [attr.aria-pressed]="state().range === r.id" (click)="setRange(r.id); showCustom.set(false)">
-          {{ r.label }}
-        </button>
-      }
-      <button type="button" [class.on]="state().range === 'custom'" [attr.aria-pressed]="state().range === 'custom'" (click)="showCustom.set(!showCustom())">
-        <i class="mi mi-calendar_month"></i> Custom
-      </button>
-    </div>
-    @if (showCustom() || state().range === 'custom') {
-      <div class="custom">
-        <label>From <input type="date" [value]="state().from" [max]="maxDate()" (change)="setCustom('from', $any($event.target).value)" /></label>
-        <label>To <input type="date" [value]="state().to" [max]="maxDate()" (change)="setCustom('to', $any($event.target).value)" /></label>
-        <small class="muted">up to {{ maxCustomDays }} days</small>
-      </div>
-    }
-    <span class="spacer"></span>
-    <span class="range-pill"><i class="mi mi-event_note"></i> {{ rangeLabel() }}</span>
-  </div>
+  <app-dash-range-bar [state]="state()" [maxDate]="maxDate()" [rangeLabel]="rangeLabel()" (rangeChange)="setRange($event)"
+    (customChange)="setCustom($event.which, $event.value)" />
 }
 
 <!-- ===== KPI row ===== -->
@@ -179,183 +160,27 @@
     </section>
 
     <!-- Payments -->
-    <section class="card panel w4">
-      <header>
-        <div>
-          <h2><i class="mi mi-credit_card"></i> Payment methods</h2>
-          <small class="sub">{{ rangeLabel() }}</small>
-        </div>
-        <a class="go-sm" [routerLink]="'/reports'" [queryParams]="reportLink('payments')">Details <i class="mi mi-arrow_forward"></i></a>
-      </header>
-      @if (sales() === null) {
-        <app-skeleton height="10rem" />
-      } @else if (paymentItems().length) {
-        <app-payment-donut [items]="paymentItems()" />
-        @if (orderTypes().length) {
-          <div class="channels">
-            <small class="muted">Sales channels</small>
-            <div class="chan-bar">
-              @for (o of orderTypes(); track o.orderType) {
-                <span [class]="'c-' + o.orderType" [style.flex]="o.pct || 0.0001" [matTooltip]="orderTypeLabel(o.orderType) + ': ' + (o.amount | taka) + ' · ' + o.orderCount + ' orders'"></span>
-              }
-            </div>
-            <div class="chan-legend">
-              @for (o of orderTypes(); track o.orderType) {
-                <span><i [class]="'sw c-' + o.orderType"></i>{{ orderTypeLabel(o.orderType) }} <b>{{ o.orderCount }}</b></span>
-              }
-            </div>
-          </div>
-        }
-      } @else {
-        <div class="calm"><i class="mi mi-account_balance_wallet"></i><p>No payments in this range</p></div>
-      }
-    </section>
+    <app-dash-payments-panel class="w4" [loading]="sales() === null" [items]="paymentItems()" [channels]="orderTypes()" [rangeLabel]="rangeLabel()"
+      [reportParams]="reportLink('payments')" />
   }
 
   <!-- Live floor -->
-  <section class="card panel w8 floor">
-    <header>
-      <div>
-        <h2><i class="mi mi-map"></i> Live floor</h2>
-        <small class="sub">{{ occupied() }} of {{ usableTables() }} tables in use · {{ guestsSeated() }} guests</small>
-      </div>
-      <div class="legend">
-        <span><i class="sw Available"></i>Free</span>
-        <span><i class="sw Occupied"></i>Occupied</span>
-        <span><i class="sw Reserved"></i>Reserved</span>
-        <span><i class="sw Cleaning"></i>Cleaning</span>
-        <span><i class="sw long"></i>Over 1 h</span>
-      </div>
-    </header>
-    @for (section of floor()?.sections ?? []; track section.sectionId) {
-      @if (section.isActive && section.tables.length) {
-        <h3>{{ section.name }}</h3>
-        <div class="tables">
-          @for (t of section.tables; track t.restaurantTableId) {
-            <button type="button" [class]="'tbl ' + t.status" [class.long]="isLong(t)" [class.clickable]="can.floorPage"
-              [matTooltip]="tableTip(t)" matTooltipPosition="above" (click)="openTable()" [attr.aria-label]="tableTip(t)">
-              <strong>{{ t.tableNumber }}</strong>
-              @if (t.status === 'Occupied' && t.seatedSince) {
-                <small class="tabular"><i class="mi mi-schedule"></i>{{ clock.minutesSince(t.seatedSince) }}m</small>
-                <small class="guests"><i class="mi mi-person"></i>{{ t.currentGuestCount ?? 0 }}</small>
-              } @else if (t.status === 'Reserved') {
-                <small><i class="mi mi-bookmark"></i>{{ t.capacity }}</small>
-              } @else if (t.status === 'Cleaning') {
-                <small><i class="mi mi-cleaning_services"></i>{{ t.capacity }}</small>
-              } @else {
-                <small><i class="mi mi-person"></i>{{ t.capacity }}</small>
-              }
-            </button>
-          }
-        </div>
-      }
-    } @empty {
-      @if (!liveLoaded()) { <app-skeleton height="8rem" /> } @else { <div class="calm"><i class="mi mi-grid_view"></i><p>No tables set up yet.</p></div> }
-    }
-    <div class="links">
-      @if (can.floorPage) { <a routerLink="/floor" class="go">Manage floor <i class="mi mi-arrow_forward"></i></a> }
-      @if (can.pos) { <a routerLink="/orders" class="go">Open POS <i class="mi mi-arrow_forward"></i></a> }
-    </div>
-  </section>
+  <app-dash-floor-panel class="w8" [floor]="floor()" [occupied]="occupied()" [usableTables]="usableTables()" [guestsSeated]="guestsSeated()"
+    [loaded]="liveLoaded()" [canFloorPage]="can.floorPage" [canPos]="can.pos" />
 
   <!-- Right column: needs attention + staff -->
   <div class="w4 stack-col">
     @if (can.alerts || can.kitchen || can.cash) {
-      <section class="card panel attention">
-        <header>
-          <h2><i class="mi mi-flag"></i> Needs attention</h2>
-          @if (attention().length) { <span class="pill red">{{ attention().length }}</span> }
-        </header>
-        @for (a of attention().slice(0, 7); track a.key) {
-          <div [class]="'att sev-' + a.severity">
-            <span class="att-icon"><i [class]="a.icon"></i></span>
-            <div class="att-main">
-              <p>{{ a.title }} @if (a.count > 1) { <span class="count">×{{ a.count }}</span> }</p>
-              <small>{{ a.detail }}</small>
-              <div class="att-actions">
-                @if (a.action; as act) {
-                  <a [routerLink]="act.route" [queryParams]="act.queryParams ?? null" class="act">{{ act.label }} <i class="mi mi-arrow_forward"></i></a>
-                }
-                @if (a.ids.length && can.dismiss) {
-                  <button type="button" class="dismiss" [disabled]="dismissing() === a.key" (click)="dismiss(a)" matTooltip="Mark as read">Dismiss</button>
-                }
-              </div>
-            </div>
-          </div>
-        } @empty {
-          <div class="calm"><i class="mi mi-verified"></i><p>Nothing needs you right now.</p></div>
-        }
-        @if (attention().length > 7) { <small class="muted more">+{{ attention().length - 7 }} more in the alerts bell</small> }
-      </section>
+      <app-dash-attention-panel [items]="attention()" [canDismiss]="can.dismiss" [dismissing]="dismissing()" (dismiss)="dismiss($event)" />
     }
-
     @if (can.staff) {
-      <a class="card panel staff" routerLink="/attendance" aria-label="Staff today: open attendance">
-        <header>
-          <h2><i class="mi mi-badge"></i> Staff today</h2>
-          <i class="mi mi-arrow_forward go-icon"></i>
-        </header>
-        @if (staffToday(); as s) {
-          @if (s.holiday) { <p class="holiday"><i class="mi mi-celebration"></i> {{ s.holiday }}</p> }
-          <div class="staff-big">
-            <strong class="tabular">{{ s.present }}<span class="of"> / {{ s.total }}</span></strong>
-            <small>present · {{ s.onDuty }} on duty now</small>
-          </div>
-          <div class="staff-bar">
-            <span class="b-present" [style.flex]="s.present - s.late || 0.0001" [matTooltip]="(s.present - s.late) + ' on time'"></span>
-            <span class="b-late" [style.flex]="s.late || 0.0001" [matTooltip]="s.late + ' late'"></span>
-            <span class="b-away" [style.flex]="s.away || 0.0001" [matTooltip]="s.away + ' absent or on leave'"></span>
-            <span class="b-none" [style.flex]="s.unmarked + s.off || 0.0001" [matTooltip]="s.unmarked + ' not marked · ' + s.off + ' off'"></span>
-          </div>
-          <div class="staff-legend">
-            <span><i class="sw b-late"></i>{{ s.late }} late</span>
-            <span><i class="sw b-away"></i>{{ s.away }} away</span>
-            <span><i class="sw b-none"></i>{{ s.unmarked }} not marked</span>
-          </div>
-          @if (s.lateNames.length) { <small class="muted">Late: {{ s.lateNames.join(', ') }}</small> }
-        } @else {
-          <app-skeleton height="5rem" />
-        }
-      </a>
+      <app-dash-staff-panel [staff]="staffToday()" />
     }
   </div>
 
   @if (can.sales) {
     <!-- Best sellers (half width each with Profit when there is no Kitchen panel to fill the row) -->
-    <section class="card panel w4" [class.w6]="!can.kitchen">
-      <header>
-        <h2><i class="mi mi-star"></i> Best sellers</h2>
-        <div class="seg sm" role="group" aria-label="Rank best sellers by">
-          <button type="button" [class.on]="sellerSort() === 'quantitySold'" (click)="sellerSort.set('quantitySold')">Qty</button>
-          <button type="button" [class.on]="sellerSort() === 'revenue'" (click)="sellerSort.set('revenue')">Revenue</button>
-          <button type="button" [class.on]="sellerSort() === 'profit'" (click)="sellerSort.set('profit')">Profit</button>
-        </div>
-      </header>
-      @if (sales() === null) {
-        <app-skeleton height="10rem" />
-      }
-      @for (i of topItems(); track i.menuItemId; let idx = $index) {
-        <div class="top">
-          <span class="rank" [class.gold]="idx === 0">{{ idx + 1 }}</span>
-          <div class="top-main">
-            <div class="top-line">
-              <span class="name">{{ i.itemName }}</span>
-              <strong class="tabular">
-                @switch (sellerSort()) {
-                  @case ('quantitySold') { {{ i.quantitySold }} sold }
-                  @case ('revenue') { {{ i.revenue | taka }} }
-                  @case ('profit') { {{ i.profit | taka }} }
-                }
-              </strong>
-            </div>
-            <div class="bar soft"><span [style.width.%]="i.pct"></span></div>
-            <small class="muted">{{ i.quantitySold }} sold · {{ i.revenue | taka }} revenue · {{ i.profit | taka }} profit</small>
-          </div>
-        </div>
-      } @empty {
-        @if (sales() !== null) { <div class="calm"><i class="mi mi-menu_book"></i><p>Best sellers will appear here</p></div> }
-      }
-    </section>
+    <app-dash-sellers-panel class="w4" [class.w6]="!can.kitchen" [items]="sales()?.topItems ?? null" />
 
     <!-- Profit / loss pie -->
     <section class="card panel w4 profit" [class.w6]="!can.kitchen">
@@ -393,30 +218,6 @@
 
   <!-- Kitchen -->
   @if (can.kitchen) {
-    <section class="card panel w4 kitchen">
-      <header>
-        <h2><i class="mi mi-bolt"></i> Kitchen</h2>
-        <div class="pills">
-          <span class="pill blue">{{ newCount() }} new</span>
-          <span class="pill amber">{{ cookingCount() }} cooking</span>
-        </div>
-      </header>
-      @for (t of queue().slice(0, 5); track t.kitchenTicketId) {
-        <div class="ticket" [class.late]="t.isLate">
-          <div class="t-main">
-            <strong>{{ t.tableNumbers ?? (t.orderType === 'Delivery' ? 'Delivery' : 'Takeaway') }}</strong>
-            <small>{{ t.ticketNumber }} · {{ t.stationName }} · {{ t.items.length }} item(s)</small>
-          </div>
-          <div class="t-side">
-            <span class="timer tabular">{{ clock.elapsed(t.createdAt) }}</span>
-            <span class="status">{{ t.status }}</span>
-          </div>
-          <div class="bar"><span [style.width.%]="progress(t)"></span></div>
-        </div>
-      } @empty {
-        <div class="calm"><i class="mi mi-check_circle"></i><p>Kitchen is clear</p></div>
-      }
-      <a routerLink="/kitchen" class="go">Open kitchen display <i class="mi mi-arrow_forward"></i></a>
-    </section>
+    <app-dash-kitchen-panel class="w4" [queue]="queue()" [newCount]="newCount()" [cookingCount]="cookingCount()" />
   }
 </div>

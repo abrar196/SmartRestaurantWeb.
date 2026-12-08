@@ -1,4 +1,4 @@
-import { Alert, AlertSeverity, AlertType, BillSummary } from '../../core/api/api.models';
+import { Alert, AlertSeverity, AlertType, BillSummary, RestaurantTable, SalesReport } from '../../core/api/api.models';
 import { addDays, formatDhaka, parseUtc } from '../../core/time/business-time';
 import { eachDay, previousRange, rangeDays } from '../reports/report-utils';
 
@@ -285,4 +285,52 @@ export function profitPie(p: ProfitPieInput): ProfitPie | null {
   if (!slices.length) return null;
   const marginPct = p.netRevenue > 0 ? (Math.abs(p.netProfit) / p.netRevenue) * 100 : null;
   return { slices, loss, marginPct };
+}
+
+// ---------------------------------------------------------------------------
+// Panels
+// ---------------------------------------------------------------------------
+
+/** Long-seated tables are flagged after this many minutes. */
+export const LONG_SEATED_MIN = 60;
+
+/** An occupied table seated for an hour or more. */
+export function isLongSeated(t: RestaurantTable, minutesSince: (iso: string) => number): boolean {
+  return t.status === 'Occupied' && !!t.seatedSince && minutesSince(t.seatedSince) >= LONG_SEATED_MIN;
+}
+
+/** One row of the "Needs attention" panel. */
+export interface AttentionItem {
+  key: string;
+  severity: 'Critical' | 'Warning' | 'Info';
+  icon: string;
+  title: string;
+  detail: string;
+  count: number;
+  action: AlertAction | null;
+  /** Alert ids to mark read on dismiss; none for items worked out on this screen. */
+  ids: number[];
+}
+
+/** Today's attendance in numbers, for the "Staff today" panel. */
+export interface StaffToday {
+  total: number;
+  present: number;
+  late: number;
+  away: number;
+  off: number;
+  unmarked: number;
+  onDuty: number;
+  lateNames: string[];
+  holiday: string | null;
+}
+
+export type SellerSort = 'quantitySold' | 'revenue' | 'profit';
+export type TopItem = SalesReport['topItems'][number];
+
+/** The six best sellers by the chosen measure, each with its bar length (0–100) against the leader. */
+export function rankTopItems(items: TopItem[], key: SellerSort): (TopItem & { pct: number })[] {
+  const top = [...items].sort((a, b) => b[key] - a[key]).slice(0, 6);
+  const max = Math.max(1, ...top.map((i) => i[key]));
+  return top.map((i) => ({ ...i, pct: (Math.max(0, i[key]) / max) * 100 }));
 }
