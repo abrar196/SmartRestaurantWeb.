@@ -36,6 +36,7 @@
       <div><span>+ Cash sales</span><b>{{ s.cashSales | taka }}</b></div>
       <div><span>− Cash refunds</span><b>{{ s.cashRefunds | taka }}</b></div>
       <div><span>− Cash expenses</span><b>{{ s.cashExpenses | taka }}</b></div>
+      @if (s.cashSupplierPayments) { <div><span>− Paid to suppliers</span><b>{{ s.cashSupplierPayments | taka }}</b></div> }
       <div class="sum"><span>Expected</span><b>{{ s.expectedCash | taka }}</b></div>
       <div class="sum"><span>Counted</span><b>{{ s.countedCash | taka }}</b></div>
       <div class="var" [class]="'var v-' + (s.variance === 0 ? 'balanced' : s.variance < 0 ? 'short' : 'over')">
@@ -78,6 +79,10 @@
           <div class="row minus">
             <span><i class="mi mi-do_not_disturb_on"></i> Expenses paid from till</span>
             <b><a routerLink="/expenses" class="link">{{ p.cashExpenses | taka }}</a></b>
+          </div>
+          <div class="row minus">
+            <span><i class="mi mi-do_not_disturb_on"></i> Paid to suppliers from till</span>
+            <b><a routerLink="/purchasing" class="link">{{ p.cashSupplierPayments | taka }}</a></b>
           </div>
           <div class="row total"><span>Expected cash</span><b><app-count-up [value]="expected()" format="taka" /></b></div>
         </div>

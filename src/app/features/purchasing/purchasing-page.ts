@@ -192,6 +192,7 @@ export class PurchasingPage {
   private blankOrder() {
     return {
       cashMarket: false,
+      fromDrawer: true,
       supplierId: this.supplierFilter() as number | null,
       expectedDate: '',
       invoice: '',
@@ -290,6 +291,7 @@ export class PurchasingPage {
       supplierId,
       expectedDeliveryDate: f.expectedDate ? `${f.expectedDate}T00:00:00` : null,
       isCashMarketPurchase: f.cashMarket,
+      paidFromCashDrawer: f.cashMarket && f.fromDrawer,
       supplierInvoiceNumber: f.invoice.trim() || null,
       notes: f.notes.trim() || null,
       lines,
@@ -349,12 +351,12 @@ export class PurchasingPage {
 
   // ----- Pay -----
   readonly paying = signal<PurchaseOrder | null>(null);
-  pay = { amount: null as number | null, method: 'Cash' as PaymentMethod, ref: '', notes: '' };
+  pay = { amount: null as number | null, method: 'Cash' as PaymentMethod, ref: '', notes: '', fromDrawer: false };
   private payKey = '';
   private payKeyFor = '';
 
   openPay(p: PurchaseOrder): void {
-    this.pay = { amount: p.amountDue, method: 'Cash', ref: '', notes: '' };
+    this.pay = { amount: p.amountDue, method: 'Cash', ref: '', notes: '', fromDrawer: false };
     this.payKey = '';
     this.paying.set(p);
   }
@@ -372,7 +374,8 @@ export class PurchasingPage {
     const p = this.paying();
     if (!p || this.payError()) return;
     // Same key while amount and method stay the same, so a retry after a timeout is not paid twice.
-    const fingerprint = `${p.purchaseOrderId}|${this.pay.amount}|${this.pay.method}`;
+    const fromDrawer = this.pay.method === 'Cash' && this.pay.fromDrawer;
+    const fingerprint = `${p.purchaseOrderId}|${this.pay.amount}|${this.pay.method}|${fromDrawer}`;
     if (!this.payKey || this.payKeyFor !== fingerprint) {
       this.payKey = crypto.randomUUID();
       this.payKeyFor = fingerprint;
@@ -384,6 +387,7 @@ export class PurchasingPage {
         referenceNumber: this.pay.ref.trim() || null,
         idempotencyKey: this.payKey,
         notes: this.pay.notes.trim() || null,
+        paidFromCashDrawer: fromDrawer,
       }),
       `Paid ${this.pay.amount!.toLocaleString('en-IN')} BDT to ${p.supplierName}.`,
       (po) => {

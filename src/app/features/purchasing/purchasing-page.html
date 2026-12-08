@@ -191,9 +191,9 @@
   </div>
 
   @if (form.cashMarket) {
-    <div class="warn-box">
-      <i class="mi mi-warning"></i>
-      <span>This is recorded as paid in cash, but it is <b>not</b> taken off today’s cash close. If the money came from the till, the close will show it as short. Explain it in the close notes.</span>
+    <div class="switch-row">
+      <mat-slide-toggle [(ngModel)]="form.fromDrawer" id="po-drawer" />
+      <label for="po-drawer-button">Paid from the cash drawer <small class="muted">(taken off today’s expected cash in the cash close)</small></label>
     </div>
   }
 
@@ -304,7 +304,12 @@
   }
   <label for="pay-notes">Notes</label>
   <input appInput id="pay-notes" class="w-full" maxlength="300" [(ngModel)]="pay.notes" />
-  @if (pay.method === 'Cash') { <small class="muted">Cash paid to suppliers is not deducted in the cash close.</small> }
+  @if (pay.method === 'Cash') {
+    <div class="switch-row">
+      <mat-slide-toggle [(ngModel)]="pay.fromDrawer" id="pay-drawer" />
+      <label for="pay-drawer-button">Paid from the cash drawer <small class="muted">(taken off today’s expected cash in the cash close)</small></label>
+    </div>
+  }
   <ng-template #footer>
     @if (payError(); as e) { <small class="muted foot-hint">{{ e }}</small> }
     <app-button label="Cancel" severity="secondary" [text]="true" (clicked)="paying.set(null)" />

@@ -12,9 +12,9 @@ export function countTotal(count: CashCount): number {
   return BDT_DENOMINATIONS.reduce((s, d) => s + d * Math.max(0, Math.floor(count[d] ?? 0)), 0);
 }
 
-/** Same formula as DailyCloseService: opening + cash sales − cash refunds − cash expenses. */
-export function expectedCash(opening: number, cashSales: number, cashRefunds: number, cashExpenses: number): number {
-  return roundMoney(opening + cashSales - cashRefunds - cashExpenses);
+/** Same formula as DailyCloseService: opening + cash sales − cash refunds − cash expenses − cash paid to suppliers from the till. */
+export function expectedCash(opening: number, cashSales: number, cashRefunds: number, cashExpenses: number, cashSupplierPayments = 0): number {
+  return roundMoney(opening + cashSales - cashRefunds - cashExpenses - cashSupplierPayments);
 }
 
 export type VarianceKind = 'balanced' | 'short' | 'over';

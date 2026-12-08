@@ -67,7 +67,7 @@ export class CashClosePage {
   readonly opening = computed(() => this.openingOverride() ?? this.preview()?.suggestedOpeningCash ?? 0);
   readonly expected = computed(() => {
     const p = this.preview();
-    return p ? expectedCash(this.opening(), p.cashSales, p.cashRefunds, p.cashExpenses) : 0;
+    return p ? expectedCash(this.opening(), p.cashSales, p.cashRefunds, p.cashExpenses, p.cashSupplierPayments ?? 0) : 0;
   });
   readonly variance = computed(() => varianceOf(this.counted(), this.expected()));
 
