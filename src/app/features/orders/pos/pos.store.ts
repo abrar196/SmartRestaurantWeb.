@@ -1,10 +1,11 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { MessageService } from 'primeng/api';
 import { EMPTY, Observable, catchError, finalize, forkJoin, of, switchMap, tap } from 'rxjs';
 import {
   CreateOrderRequest,
+  DeliveryAppsStatus,
   DeliveryInfoRequest,
   Floor,
+  GuestPendingOrder,
   GuestSession,
   Menu,
   MenuItem,
@@ -12,13 +13,17 @@ import {
   OrderLine,
   OrderSource,
   OrderType,
+  OpenDeliveryAppOrderRequest,
+  SessionDeliveryApp,
   SpiceLevel,
   TicketPriority,
 } from '../../../core/api/api.models';
+import { DeliveryAppsApiService } from '../../../core/api/delivery-apps-api.service';
 import { PosApiService } from '../../../core/api/pos-api.service';
 import { toApiError } from '../../../core/http/api-error';
 import { createPoller } from '../../../core/live/poller';
 import { SoundService } from '../../../core/live/sound.service';
+import { ToastService } from '../../../shared/ui';
 
 /** An item in the "new items" list, before it is sent to the kitchen. */
 export interface CartLine {
@@ -51,14 +56,19 @@ const POLL_MS = 10_000;
 @Injectable()
 export class PosStore {
   private readonly api = inject(PosApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly sound = inject(SoundService);
+  private readonly appsApi = inject(DeliveryAppsApiService);
 
   // ----- Server data -----
   readonly floor = signal<Floor | null>(null);
   readonly menu = signal<Menu | null>(null);
   readonly sessions = signal<GuestSession[]>([]);
   readonly orders = signal<Order[]>([]);
+  /** Guest QR orders waiting for a waiter (from the table QR page). */
+  readonly guestPending = signal<GuestPendingOrder[]>([]);
+  /** Foodpanda / Pathao: whether app orders are switched on in Settings, and the active apps. */
+  readonly apps = signal<DeliveryAppsStatus>({ enabled: false, platforms: [] });
   readonly loading = signal(true);
   readonly loadError = signal<string | null>(null);
   /** True while a change is being saved; buttons are disabled to avoid double submits. */
@@ -76,12 +86,21 @@ export class PosStore {
   private idempotencyKey: string | null = null;
 
   readonly selectedSession = computed(() => this.sessions().find((s) => s.guestSessionId === this.selectedSessionId()) ?? null);
+  /** The app (Foodpanda, Pathao) when the selected ticket is an app order: its prices are marked up. */
+  readonly selectedApp = computed(() => this.selectedSession()?.deliveryApp ?? null);
 
   /** Active sessions without a table: takeaway, delivery, phone orders. */
   readonly tablelessSessions = computed(() => this.sessions().filter((s) => activeTables(s).length === 0));
 
   readonly cartTotal = computed(() => this.cart().reduce((sum, l) => sum + l.unitPrice * l.quantity, 0));
   readonly cartCount = computed(() => this.cart().reduce((sum, l) => sum + l.quantity, 0));
+
+  /** Number of guest QR orders waiting, per guest session: drives the phone badge on tables. */
+  readonly guestPendingBySession = computed(() => {
+    const map = new Map<number, number>();
+    for (const g of this.guestPending()) map.set(g.guestSessionId, (map.get(g.guestSessionId) ?? 0) + 1);
+    return map;
+  });
 
   /** Orders not yet sent to the kitchen (create succeeded, submit failed or not pressed). */
   readonly hasDraftOrders = computed(() => this.orders().some((o) => o.status === 'Draft'));
@@ -93,13 +112,21 @@ export class PosStore {
   load(): void {
     this.loading.set(true);
     this.loadError.set(null);
-    forkJoin({ floor: this.api.getFloor(), menu: this.api.getMenu(), sessions: this.api.listSessions() })
+    forkJoin({
+      floor: this.api.getFloor(),
+      menu: this.api.getMenu(),
+      sessions: this.api.listSessions(),
+      guest: this.api.listGuestPending().pipe(catchError(() => of([] as GuestPendingOrder[]))),
+      apps: this.appsApi.status().pipe(catchError(() => of<DeliveryAppsStatus>({ enabled: false, platforms: [] }))),
+    })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ floor, menu, sessions }) => {
+        next: ({ floor, menu, sessions, guest, apps }) => {
+          this.apps.set(apps);
           this.floor.set(floor);
           this.menu.set(menu);
           this.sessions.set(sessions.items);
+          this.guestPending.set(guest);
         },
         error: (err) => this.loadError.set(toApiError(err).message),
       });
@@ -116,10 +143,12 @@ export class PosStore {
       floor: this.api.getFloor(),
       sessions: this.api.listSessions(),
       orders: id === null ? of(null) : this.api.listOrdersForSession(id).pipe(catchError(() => of(null))),
+      guest: this.api.listGuestPending().pipe(catchError(() => of(null))),
     }).pipe(
-      tap(({ floor, sessions, orders }) => {
+      tap(({ floor, sessions, orders, guest }) => {
         this.floor.set(floor);
         this.sessions.set(sessions.items);
+        if (guest) this.setGuestPending(guest);
         const current = this.selectedSessionId();
         if (current !== null && !sessions.items.some((s) => s.guestSessionId === current)) {
           // The session was closed elsewhere (bill paid, cancelled).
@@ -156,6 +185,25 @@ export class PosStore {
     }
   }
 
+  /** Stores waiting guest orders and announces new ones with a chime, so staff notice them away from the screen. */
+  private setGuestPending(list: GuestPendingOrder[]): void {
+    const known = new Set(this.guestPending().map((g) => g.restaurantOrderId));
+    const fresh = list.filter((g) => !known.has(g.restaurantOrderId));
+    this.guestPending.set(list);
+    if (fresh.length) {
+      this.sound.chime('new');
+      for (const g of fresh) {
+        const where = g.tableNumbers.length ? `Table ${g.tableNumbers.join(', ')}` : 'A guest';
+        this.toast.add({
+          severity: 'info',
+          summary: 'New order from a guest phone',
+          detail: `${where}: ${g.itemCount} item(s). Open the table, check it and press Send to kitchen.`,
+          life: 8000,
+        });
+      }
+    }
+  }
+
   // ----- Session selection -----
   selectSession(id: number): void {
     if (this.selectedSessionId() === id) return;
@@ -165,7 +213,7 @@ export class PosStore {
     this.resetNewOrder();
     const session = this.sessions().find((s) => s.guestSessionId === id);
     this.orderType.set(session && activeTables(session).length > 0 ? 'DineIn' : 'Takeaway');
-    this.source.set(session && activeTables(session).length > 0 ? 'Waiter' : 'WalkIn');
+    this.source.set(session?.deliveryApp ? 'DeliveryApp' : session && activeTables(session).length > 0 ? 'Waiter' : 'WalkIn');
     this.reloadOrders();
   }
 
@@ -178,6 +226,30 @@ export class PosStore {
       this.selectSession(session.guestSessionId);
       onOpened?.();
     });
+  }
+
+  /** Opens a Foodpanda / Pathao ticket. The same app order number cannot be entered twice (the server refuses it). */
+  openAppOrder(request: OpenDeliveryAppOrderRequest, onOpened?: () => void): void {
+    if (this.cart().length > 0 && !confirm('Discard the items not sent yet?')) return;
+    this.run(this.appsApi.openOrder(request), (session) => {
+      this.sessions.update((list) => [...list, session]);
+      this.cart.set([]);
+      this.selectSession(session.guestSessionId);
+      onOpened?.();
+    });
+  }
+
+  /** Records that the app's rider took the food. */
+  markPickedUp(): void {
+    const app = this.selectedApp();
+    if (!app || app.pickedUpAt) return;
+    this.run(this.appsApi.pickedUp(app.deliveryAppOrderId), () => this.success(`${app.platformName} #${app.platformOrderCode} picked up.`));
+  }
+
+  /** Price shown and added for an item on the selected ticket: the app's price on an app order, else the menu price. */
+  priceFor(menuPrice: number): number {
+    const app = this.selectedApp();
+    return app ? appPrice(menuPrice, app) : menuPrice;
   }
 
   // ----- Cart -----
@@ -194,7 +266,7 @@ export class PosStore {
           menuItemId: item.menuItemId,
           name: item.name,
           nameBn: item.nameBn,
-          unitPrice: item.price,
+          unitPrice: this.priceFor(item.price),
           quantity: 1,
           spiceLevel: null,
           note: '',
@@ -350,7 +422,15 @@ export function activeTables(session: GuestSession) {
   return session.tables.filter((t) => t.releasedAt === null);
 }
 
+/** Same rule as the server (OrderPricing.AppPrice): menu price x (1 + markup %), to poisha or to the whole taka. */
+export function appPrice(menuPrice: number, app: Pick<SessionDeliveryApp, 'priceMarkupPercent' | 'roundPricesToWholeTaka'>): number {
+  const raw = menuPrice * (1 + app.priceMarkupPercent / 100);
+  // half away from zero, like the server; the small epsilon absorbs binary floating-point error (313.5 stored as 313.4999…)
+  return app.roundPricesToWholeTaka ? Math.round(raw + 1e-9) : Math.round(raw * 100 + 1e-7) / 100;
+}
+
 export function sessionLabel(session: GuestSession): string {
+  if (session.deliveryApp) return `${session.deliveryApp.platformName} #${session.deliveryApp.platformOrderCode}`;
   const tables = activeTables(session);
   return tables.length > 0 ? `Table ${tables.map((t) => t.tableNumber).join(', ')}` : `Takeaway #${session.guestSessionId}`;
 }

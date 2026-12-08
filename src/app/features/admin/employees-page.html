@@ -4,25 +4,25 @@
     <p>{{ counts().active }} working · {{ counts().logins }} can sign in · {{ counts().left }} left</p>
   </div>
   <div class="head-actions">
-    <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (onClick)="load()" />
-    <p-button label="Add employee" icon="pi pi-user-plus" (onClick)="openNew()" />
+    <app-button icon="mi mi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (clicked)="load()" />
+    <app-button label="Add employee" icon="mi mi-person_add" (clicked)="openNew()" />
   </div>
 </div>
 
 @if (byRole().length) {
   <div class="roles-strip">
     @for (r of byRole(); track r[0]) {
-      <span class="chip role"><i class="pi pi-shield"></i> {{ r[0] }} · {{ r[1] }}</span>
+      <span class="chip role"><i class="mi mi-shield"></i> {{ r[0] }} · {{ r[1] }}</span>
     }
   </div>
 }
 
 <div class="toolbar card">
-  <p-iconfield class="grow">
-    <p-inputicon styleClass="pi pi-search" />
-    <input pInputText type="search" class="w-full" placeholder="Search name, staff code or mobile" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search employees" />
-  </p-iconfield>
-  <p-select [options]="filterRoles()" optionLabel="name" optionValue="id" [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" placeholder="All roles" [showClear]="true" ariaLabel="Role" />
+  <span class="app-iconfield grow">
+    <i class="mi mi-search"></i>
+    <input appInput type="search" class="w-full" placeholder="Search name, staff code or mobile" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search employees" />
+  </span>
+  <app-select [options]="filterRoles()" optionLabel="name" optionValue="id" [ngModel]="roleFilter()" (ngModelChange)="roleFilter.set($event)" placeholder="All roles" [showClear]="true" ariaLabel="Role" />
   <div class="seg" role="group" aria-label="Status">
     <button type="button" [class.active]="status() === 'active'" (click)="status.set('active')">Working</button>
     <button type="button" [class.active]="status() === 'left'" (click)="status.set('left')">Left</button>
@@ -39,68 +39,90 @@
         <span class="meta"><span class="code">{{ e.employeeCode }}</span> @if (e.phone) { · <span class="tabular">{{ prettyPhone(e.phone) }}</span> }</span>
         <span class="tags">
           <span class="chip role">{{ e.roleName }}</span>
+          @if (e.isActive && e.otherOutletIds?.length) {
+            <span class="chip" [title]="outletNames(e)"><i class="mi mi-storefront"></i> +{{ e.otherOutletIds!.length }} outlet{{ e.otherOutletIds!.length > 1 ? 's' : '' }}</span>
+          }
           @if (!e.isActive) {
-            <span class="chip off"><i class="pi pi-sign-out"></i> Left</span>
+            <span class="chip off"><i class="mi mi-logout"></i> Left</span>
           } @else if (e.hasLogin) {
-            <span class="chip ok"><i class="pi pi-key"></i> Can sign in</span>
+            <span class="chip ok"><i class="mi mi-key"></i> Can sign in</span>
           } @else {
-            <span class="chip off"><i class="pi pi-ban"></i> No sign-in</span>
+            <span class="chip off"><i class="mi mi-block"></i> No sign-in</span>
           }
         </span>
       </span>
-      <i class="pi pi-angle-right chev"></i>
+      <i class="mi mi-chevron_right chev"></i>
     </button>
   } @empty {
     <div class="card empty">
-      <i class="pi pi-id-card"></i>
+      <i class="mi mi-badge"></i>
       <h3>{{ loading() ? 'Loading staff…' : 'No one matches' }}</h3>
       @if (!loading()) { <p>Try another search, role or status.</p> }
     </div>
   }
 </div>
 
-<p-dialog [header]="current() ? current()!.fullName : 'Add employee'" [modal]="true" [visible]="editing() !== null" (visibleChange)="!$event && close()" [style]="{ width: '560px' }" [draggable]="false">
+<app-dialog [header]="current() ? current()!.fullName : 'Add employee'" [visible]="editing() !== null" (visibleChange)="!$event && close()" width="560px">
   @if (editing() !== null) {
     @if (locked()) {
-      <div class="note danger"><i class="pi pi-lock"></i><span>Only a SuperAdmin can change a SuperAdmin account.</span></div>
+      <div class="note danger"><i class="mi mi-lock"></i><span>Only a SuperAdmin can change a SuperAdmin account.</span></div>
     }
     <div class="form" [class.dim]="locked()">
       <label>
         Full name
-        <input pInputText [(ngModel)]="form.fullName" [disabled]="locked()" autocomplete="off" />
+        <input appInput [(ngModel)]="form.fullName" [disabled]="locked()" autocomplete="off" />
         @if (errors().fullName && form.fullName !== '') { <small class="err">{{ errors().fullName }}</small> }
       </label>
       <label>
         Staff code
-        <input pInputText [(ngModel)]="form.employeeCode" [disabled]="!!current()" autocomplete="off" />
+        <input appInput [(ngModel)]="form.employeeCode" [disabled]="!!current()" autocomplete="off" />
         <small>{{ current() ? 'Cannot be changed.' : 'Printed on bills and orders.' }}</small>
       </label>
       <label>
         Role
-        <p-select [options]="roleOptions()" optionLabel="name" optionValue="id" [(ngModel)]="form.roleId" placeholder="Choose a role" appendTo="body" [disabled]="locked() || isSelf()" />
+        <app-select [options]="roleOptions()" optionLabel="name" optionValue="id" [(ngModel)]="form.roleId" placeholder="Choose a role" [disabled]="locked() || isSelf()" />
         @if (isSelf()) { <small>You cannot change your own role.</small> }
       </label>
       <label>
         Mobile <small>(optional)</small>
-        <input pInputText [(ngModel)]="form.phone" inputmode="tel" placeholder="01712345678" [disabled]="locked()" />
+        <input appInput [(ngModel)]="form.phone" inputmode="tel" placeholder="01712345678" [disabled]="locked()" />
         @if (errors().phone) { <small class="err">{{ errors().phone }}</small> }
       </label>
-      <label class="full">
+      <label>
         Email <small>(optional)</small>
-        <input pInputText type="email" [(ngModel)]="form.email" [disabled]="locked()" />
+        <input appInput type="email" [(ngModel)]="form.email" [disabled]="locked()" />
         @if (errors().email) { <small class="err">{{ errors().email }}</small> }
       </label>
+      <label>
+        Shift starts <small>(empty = outlet opening time)</small>
+        <input appInput type="time" [(ngModel)]="form.shiftStart" [disabled]="locked()" aria-label="Shift start time" />
+      </label>
+
+      @if (canGrantOutlets && grantableOutlets().length) {
+        <fieldset class="outlet-access full" [disabled]="locked()">
+          <legend>Also works in <small>Their home outlet is always included.</small></legend>
+          <div class="outlet-grid">
+            @for (o of grantableOutlets(); track o.outletId) {
+              <label class="outlet-opt" [class.on]="hasOutlet(o.outletId)">
+                <input type="checkbox" [checked]="hasOutlet(o.outletId)" (change)="toggleOutlet(o.outletId, $any($event.target).checked)" />
+                <span>{{ o.name }} @if (!o.isActive) { <small>(closed)</small> }</span>
+              </label>
+            }
+          </div>
+          <small>They switch between outlets from the top bar. Removing an outlet ends their sessions there.</small>
+        </fieldset>
+      }
 
       @if (!current()) {
-        <label class="switch full"><p-toggleswitch [(ngModel)]="form.canLogin" /> <span>Can sign in to the system <small>Off for helpers who never use a screen.</small></span></label>
+        <label class="switch full"><mat-slide-toggle [(ngModel)]="form.canLogin" /> <span>Can sign in to the system <small>Off for helpers who never use a screen.</small></span></label>
         @if (form.canLogin) {
           <label class="full">
             First password
             <span class="pw">
-              <input pInputText [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="form.password" autocomplete="new-password" />
-              <p-button [icon]="showPassword() ? 'pi pi-eye-slash' : 'pi pi-eye'" [text]="true" severity="secondary" [ariaLabel]="showPassword() ? 'Hide' : 'Show'" (onClick)="showPassword.set(!showPassword())" />
-              <p-button label="Generate" icon="pi pi-sparkles" [outlined]="true" severity="secondary" (onClick)="generate()" />
-              @if (form.password) { <p-button icon="pi pi-copy" [text]="true" severity="secondary" ariaLabel="Copy" (onClick)="copyPassword()" /> }
+              <input appInput [type]="showPassword() ? 'text' : 'password'" [(ngModel)]="form.password" autocomplete="new-password" />
+              <app-button [icon]="showPassword() ? 'mi mi-visibility_off' : 'mi mi-visibility'" [text]="true" severity="secondary" [ariaLabel]="showPassword() ? 'Hide' : 'Show'" (clicked)="showPassword.set(!showPassword())" />
+              <app-button label="Generate" icon="mi mi-auto_awesome" [outlined]="true" severity="secondary" (clicked)="generate()" />
+              @if (form.password) { <app-button icon="mi mi-content_copy" [text]="true" severity="secondary" ariaLabel="Copy" (clicked)="copyPassword()" /> }
             </span>
             @if (errors().password && form.password !== '') { <small class="err">{{ errors().password }}</small> }
             <small>Hand it over in person. They change it from Settings → My password.</small>
@@ -108,21 +130,21 @@
         }
       } @else {
         <label class="switch full">
-          <p-toggleswitch [(ngModel)]="form.isActive" [disabled]="locked() || isSelf()" />
+          <mat-slide-toggle [(ngModel)]="form.isActive" [disabled]="locked() || isSelf()" />
           <span>Still working here <small>{{ isSelf() ? 'You cannot deactivate yourself.' : 'Off = left the job. Sign-in is blocked; past orders stay linked to them.' }}</small></span>
         </label>
         @if (current()!.isActive && !form.isActive) {
-          <div class="note warn full"><i class="pi pi-exclamation-triangle"></i><span>Saving ends all of {{ current()!.fullName }}'s open sessions right away.</span></div>
+          <div class="note warn full"><i class="mi mi-warning"></i><span>Saving ends all of {{ current()!.fullName }}'s open sessions right away.</span></div>
         }
         @if (canResetTwoStep()) {
           <div class="mfa full">
-            <span><i class="pi pi-mobile"></i> Lost phone? Reset their authenticator so they set it up again at next sign-in.</span>
+            <span><i class="mi mi-smartphone"></i> Lost phone? Reset their authenticator so they set it up again at next sign-in.</span>
             @if (!confirmReset()) {
-              <p-button label="Reset two-step" severity="danger" [outlined]="true" size="small" (onClick)="confirmReset.set(true)" />
+              <app-button label="Reset two-step" severity="danger" [outlined]="true" size="small" (clicked)="confirmReset.set(true)" />
             } @else {
               <span class="confirm">
-                <p-button label="Cancel" [text]="true" size="small" severity="secondary" (onClick)="confirmReset.set(false)" />
-                <p-button label="Yes, reset" severity="danger" size="small" [loading]="saving()" (onClick)="resetTwoStep()" />
+                <app-button label="Cancel" [text]="true" size="small" severity="secondary" (clicked)="confirmReset.set(false)" />
+                <app-button label="Yes, reset" severity="danger" size="small" [loading]="saving()" (clicked)="resetTwoStep()" />
               </span>
             }
           </div>
@@ -133,8 +155,8 @@
   }
   <ng-template #footer>
     <div class="dialog-actions">
-      <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="close()" />
-      <p-button [label]="current() ? 'Save' : 'Add employee'" icon="pi pi-check" [disabled]="!valid() || locked()" [loading]="saving()" (onClick)="save()" />
+      <app-button label="Cancel" [text]="true" severity="secondary" (clicked)="close()" />
+      <app-button [label]="current() ? 'Save' : 'Add employee'" icon="mi mi-check" [disabled]="!valid() || locked()" [loading]="saving()" (clicked)="save()" />
     </div>
   </ng-template>
-</p-dialog>
+</app-dialog>

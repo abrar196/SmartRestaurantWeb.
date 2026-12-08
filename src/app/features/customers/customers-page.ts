@@ -3,15 +3,6 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { DrawerModule } from 'primeng/drawer';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
-import { TextareaModule } from 'primeng/textarea';
-import { TooltipModule } from 'primeng/tooltip';
 import { Subscription, debounceTime, distinctUntilChanged, finalize, skip } from 'rxjs';
 import { Customer, CustomerRequest, Reservation } from '../../core/api/api.models';
 import { CustomersApiService } from '../../core/api/customers-api.service';
@@ -19,6 +10,8 @@ import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { BD_MOBILE, wallClockLabel } from '../../core/time/business-time';
+import { AppButton, AppDialog, AppInput, ToastService } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
 const PAGE_SIZE = 30;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -33,14 +26,14 @@ interface CustomerForm {
 /** Customer directory: phone-first search, profile, allergy notes, visit count, booking history, book a table. */
 @Component({
   selector: 'app-customers-page',
-  imports: [NgTemplateOutlet, FormsModule, ButtonModule, DialogModule, DrawerModule, IconFieldModule, InputIconModule, InputTextModule, TextareaModule, TooltipModule],
+  imports: [NgTemplateOutlet, FormsModule, AppButton, AppDialog, AppInput, MatTooltip],
   templateUrl: './customers-page.html',
   styleUrl: './customers-page.scss',
 })
 export class CustomersPage {
   private readonly api = inject(CustomersApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 

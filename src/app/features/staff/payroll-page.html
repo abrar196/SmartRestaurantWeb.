@@ -1,0 +1,298 @@
+<div class="page-head">
+  <div>
+    <h1>Payroll</h1>
+    <p>Monthly salaries from attendance · @if (canApprove) { you approve and pay } @else { the SuperAdmin approves and pays }</p>
+  </div>
+  <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+</div>
+
+<div class="card toolbar">
+  <div class="seg" role="tablist">
+    <button type="button" role="tab" [class.active]="tab() === 'payroll'" (click)="setTab('payroll')"><i class="mi mi-payments"></i> Monthly payroll</button>
+    <button type="button" role="tab" [class.active]="tab() === 'advances'" (click)="setTab('advances')"><i class="mi mi-redeem"></i> Advances</button>
+  </div>
+  @if (tab() === 'payroll' && canManage) {
+    <span class="grow"></span>
+    <input type="month" class="native" [max]="maxNewMonth()" [ngModel]="newMonth()" (ngModelChange)="newMonth.set($event)" aria-label="Month to prepare" />
+    <app-button [label]="monthTaken() ? 'Already prepared' : 'Prepare payroll'" icon="mi mi-add" [disabled]="monthTaken() || !newMonth() || newMonth() > maxNewMonth()" [loading]="busy() && !run()" (clicked)="create()" />
+  }
+</div>
+
+@if (tab() === 'payroll') {
+  <div class="layout">
+    <!-- ===== Months ===== -->
+    <aside class="card months">
+      @if (runs(); as list) {
+        @for (r of list; track r.payrollRunId) {
+          <button type="button" class="month" [class.active]="selectedId() === r.payrollRunId" [class.cancelled]="r.status === 'Cancelled'" (click)="select(r.payrollRunId)">
+            <span class="m">{{ monthLabel(r.month) }}</span>
+            <span class="st" [style.--c]="statusMeta[r.status].color"><i [class]="statusMeta[r.status].icon"></i> {{ statusMeta[r.status].label }}</span>
+            <small class="muted">{{ r.employeeCount }} staff · {{ r.totalNet | taka }}</small>
+          </button>
+        } @empty {
+          <p class="muted empty">No payroll yet. @if (canManage) { Choose last month above and prepare it. }</p>
+        }
+      } @else {
+        <app-skeleton height="8rem" />
+      }
+    </aside>
+
+    <!-- ===== Selected run ===== -->
+    <section class="detail">
+      @if (run(); as r) {
+        @let meta = statusMeta[r.status];
+        <div class="card head-card">
+          <div class="title">
+            <h2>{{ monthLabel(r.month) }}</h2>
+            <span class="st big" [style.--c]="meta.color"><i [class]="meta.icon"></i> {{ meta.label }}</span>
+          </div>
+          <p class="muted">{{ meta.hint }}</p>
+
+          <ol class="steps">
+            <li class="done"><b>Prepared</b><small>{{ r.preparedByName }} · {{ r.preparedAt | dhaka: 'dd MMM, h:mm a' }}</small></li>
+            <li [class.done]="!!r.approvedAt"><b>Approved</b><small>@if (r.approvedAt) { {{ r.approvedByName }} · {{ r.approvedAt | dhaka: 'dd MMM, h:mm a' }} } @else { by the SuperAdmin }</small></li>
+            <li [class.done]="!!r.paidAt"><b>Paid</b><small>@if (r.paidAt) { {{ r.paidByName }} · {{ r.paidOn }} } @else { by the SuperAdmin }</small></li>
+          </ol>
+
+          <div class="totals">
+            <div><small>Gross</small><b><app-count-up [value]="r.totalGross" format="taka" /></b></div>
+            <div><small>Deductions</small><b class="bad">− <app-count-up [value]="r.totalDeductions" format="taka" /></b></div>
+            <div class="net"><small>Net to pay</small><b><app-count-up [value]="r.totalNet" format="taka" /></b></div>
+          </div>
+
+          <p class="rules muted">
+            Rules: absent day = monthly ÷ {{ r.daysPerMonth }} ·
+            @if (r.latesPerAbsentDay) { {{ r.latesPerAbsentDay }} lates = 1 day · } @else { no late penalty · }
+            unmarked days {{ r.unmarkedDaysPaid ? 'paid' : 'not paid' }} ·
+            overtime {{ r.overtimeEnabled ? 'after ' + r.standardShiftMinutes / 60 + ' h' : 'off' }}
+            · calculated {{ r.calculatedAt | dhaka: 'dd MMM, h:mm a' }}
+          </p>
+
+          @if (r.status === 'Draft' && r.isStale) {
+            <div class="banner warn"><i class="mi mi-warning"></i> Attendance, a salary or an advance changed after this was calculated. Recalculate before approving.</div>
+          }
+          @if (r.status === 'Draft' && r.missingSalary.length) {
+            <div class="banner"><i class="mi mi-info"></i> Not on this payroll (no salary set): {{ r.missingSalary.join(', ') }}</div>
+          }
+          @if (r.status === 'Cancelled') {
+            <div class="banner bad"><i class="mi mi-cancel"></i> Cancelled: {{ r.cancelReason }}</div>
+          }
+
+          <div class="actions">
+            @if (r.status === 'Draft' && canManage) {
+              <app-button label="Recalculate" icon="mi mi-refresh" [outlined]="true" [loading]="busy()" (clicked)="recalculate()" />
+            }
+            @if (r.status === 'Draft' && canApprove) {
+              <app-button label="Approve" icon="mi mi-verified" [disabled]="r.isStale || !r.lines.length" [loading]="busy()" (clicked)="approve()" />
+            }
+            @if (r.status === 'Approved' && canApprove) {
+              <app-button label="Pay salaries" icon="mi mi-payments" [loading]="busy()" (clicked)="openPay()" />
+            }
+            <span class="grow"></span>
+            @if (canCancel(r)) {
+              <app-button label="Cancel payroll" icon="mi mi-cancel" severity="danger" [text]="true" (clicked)="cancelReason = ''; cancelling.set(true)" />
+            }
+          </div>
+        </div>
+
+        <section class="card table-wrap">
+          <table class="lines">
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th class="num" title="Days worked / absent / late">Days</th>
+                <th class="num">Earned</th>
+                <th class="num">+ Extra</th>
+                <th class="num">− Deductions</th>
+                <th class="num">Net pay</th>
+                <th>Paid by</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of r.lines; track l.payrollLineId) {
+                <tr (click)="openLine(l)" (keydown.enter)="openLine(l)" tabindex="0">
+                  <td><b>{{ l.fullName }}</b><small class="muted">{{ l.roleName }} · {{ l.payType === 'Daily' ? (l.salaryGross | taka) + '/day' : (l.salaryGross | taka) + '/month' }}</small></td>
+                  <td class="num">
+                    <span class="d ok">{{ worked(l) }}</span>
+                    @if (l.absent) { <span class="d bad">{{ l.absent }}A</span> }
+                    @if (l.late) { <span class="d late">{{ l.late }}L</span> }
+                    @if (l.unmarked) { <span class="d un" title="Not marked">{{ l.unmarked }}?</span> }
+                  </td>
+                  <td class="num">{{ l.earnedGross | taka }}</td>
+                  <td class="num">@if (additions(l)) { {{ additions(l) | taka }} } @else { <span class="muted">—</span> }</td>
+                  <td class="num">@if (deductions(l)) { <span class="bad">{{ deductions(l) | taka }}</span> } @else { <span class="muted">—</span> }</td>
+                  <td class="num"><b>{{ l.netPay | taka }}</b></td>
+                  <td>{{ methodLabel(l.paymentMethod) }}</td>
+                  <td><button type="button" class="link" (click)="$event.stopPropagation(); openPayslip(l)"><i class="mi mi-receipt_long"></i> Payslip</button></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="empty muted">Nobody is on this payroll. Set salaries on the Salaries page, then recalculate.</td></tr>
+              }
+            </tbody>
+          </table>
+        </section>
+      } @else if (selectedId()) {
+        <section class="card"><app-skeleton height="16rem" /></section>
+      } @else {
+        <section class="card placeholder muted"><i class="mi mi-payments"></i> Choose a month on the left.</section>
+      }
+    </section>
+  </div>
+} @else {
+  <!-- ===== Advances ===== -->
+  @if (canManage) {
+    <section class="card advance-form">
+      <app-select [options]="staff()" optionLabel="fullName" optionValue="employeeId" [filter]="true" [(ngModel)]="advanceForm.employeeId" placeholder="Employee" ariaLabel="Employee" />
+      <app-number [(ngModel)]="advanceForm.amount" mode="currency" [min]="0.01" placeholder="Amount" ariaLabel="Amount" />
+      <app-select [options]="methods" optionLabel="label" optionValue="value" [ngModel]="advanceForm.paymentMethod" (ngModelChange)="onAdvanceMethod($event)" ariaLabel="Paid by" />
+      <input appInput class="grow" maxlength="200" [(ngModel)]="advanceForm.reason" placeholder="Reason" aria-label="Reason" (keydown.enter)="giveAdvance()" />
+      <label class="drawer" [class.disabled]="advanceForm.paymentMethod !== 'Cash'">
+        <mat-slide-toggle [(ngModel)]="advanceForm.paidFromCashDrawer" [disabled]="advanceForm.paymentMethod !== 'Cash'" /> From the till
+      </label>
+      <app-button label="Give advance" icon="mi mi-add" [disabled]="!!advanceError()" [loading]="advanceBusy()" (clicked)="giveAdvance()" />
+      <small class="muted full">Recorded as a Salary expense today. Next month's payroll takes it back from the salary.@if (advanceError(); as e) { · {{ e }} }</small>
+    </section>
+  }
+
+  <div class="card toolbar">
+    <div class="seg">
+      <button type="button" [class.active]="outstandingOnly()" (click)="toggleOutstanding(true)">Not yet recovered</button>
+      <button type="button" [class.active]="!outstandingOnly()" (click)="toggleOutstanding(false)">Last 12 months</button>
+    </div>
+    <span class="grow"></span>
+    <span>Outstanding <b>{{ outstandingTotal() | taka }}</b></span>
+  </div>
+
+  @if (advances(); as list) {
+    <section class="card table-wrap">
+      <table class="lines">
+        <thead><tr><th>Date</th><th>Employee</th><th>Reason</th><th>Paid by</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          @for (a of list; track a.salaryAdvanceId) {
+            <tr class="static" [class.voided]="a.isVoided">
+              <td>{{ a.givenOn }}</td>
+              <td><b>{{ a.employeeName }}</b><small class="muted">by {{ a.givenByName }}</small></td>
+              <td>{{ a.reason }}@if (a.voidReason) { <small class="bad">Voided: {{ a.voidReason }}</small> }</td>
+              <td>{{ methodLabel(a.paymentMethod) }}@if (a.paidFromCashDrawer) { <small class="muted">from till</small> }</td>
+              <td class="num"><b>{{ a.amount | taka }}</b></td>
+              <td>
+                @if (a.isVoided) { <span class="tag bad">Voided</span> }
+                @else if (a.recoveredInMonth) { <span class="tag ok">In {{ monthLabel(a.recoveredInMonth) }}</span> }
+                @else { <span class="tag warn">Outstanding</span> }
+              </td>
+              <td>
+                @if (canManage && !a.isVoided && !a.recoveredInPayrollRunId) {
+                  <button type="button" class="link bad" (click)="askVoid(a)">Void</button>
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="empty muted">No advances.</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  } @else {
+    <section class="card"><app-skeleton height="8rem" /></section>
+  }
+}
+
+<!-- ===== Line dialog ===== -->
+<app-dialog [header]="editing()?.line?.fullName ?? ''" position="right" width="440px" [visible]="editing() !== null" (visibleChange)="!$event && editing.set(null)">
+  @if (editing(); as f) {
+    @let l = f.line;
+    <dl class="calc">
+      <dt>Salary</dt><dd>{{ l.salaryGross | taka }}{{ l.payType === 'Daily' ? ' per day' : ' per month' }}</dd>
+      <dt>Days</dt><dd>{{ worked(l) }} worked · {{ l.absent }} absent · {{ l.leave }} leave · {{ l.late }} late · {{ l.unmarked }} not marked</dd>
+      @if (l.notEmployedDays) { <dt>Joined</dt><dd>{{ l.notEmployedDays }} days before the salary start are not paid</dd> }
+      <dt>Earned</dt><dd>{{ l.earnedGross | taka }}</dd>
+      @if (l.absenceDeduction) { <dt>Absence &amp; late</dt><dd class="bad">− {{ l.absenceDeduction | taka }} ({{ l.deductedDays }} days)</dd> }
+      @if (l.overtimePay) { <dt>Overtime</dt><dd>+ {{ l.overtimePay | taka }}</dd> }
+      @if (l.advanceDeduction) { <dt>Advance</dt><dd class="bad">− {{ l.advanceDeduction | taka }}</dd> }
+      <dt>Net pay</dt><dd><b>{{ l.netPay | taka }}</b></dd>
+    </dl>
+
+    @if (canEditLines()) {
+      <div class="form">
+        <div class="pair">
+          <label>Bonus <app-number [(ngModel)]="f.bonus" mode="currency" [min]="0" ariaLabel="Bonus" /></label>
+          <label>Other deduction <app-number [(ngModel)]="f.otherDeduction" mode="currency" [min]="0" ariaLabel="Other deduction" /></label>
+        </div>
+        @if ((f.otherDeduction ?? 0) > 0) {
+          <label>Reason for the deduction <input appInput maxlength="200" [(ngModel)]="f.otherDeductionReason" placeholder="e.g. broken glass" /></label>
+        }
+        <div class="pair">
+          <label>Paid by <app-select [options]="methods" optionLabel="label" optionValue="value" [(ngModel)]="f.paymentMethod" ariaLabel="Paid by" /></label>
+          <label>Number / account <input appInput maxlength="60" [(ngModel)]="f.paymentReference" placeholder="01711… or account" /></label>
+        </div>
+        <label>Note <input appInput maxlength="300" [(ngModel)]="f.note" /></label>
+        @if (lineError(f); as e) { <small class="bad">{{ e }}</small> }
+        <small class="muted">Saving recalculates the whole payroll, so advances fit the new amounts.</small>
+      </div>
+    } @else {
+      <p class="muted">@if (l.otherDeduction) { Deduction {{ l.otherDeduction | taka }}: {{ l.otherDeductionReason }} · } Paid by {{ methodLabel(l.paymentMethod) }}@if (l.paymentReference) { · {{ l.paymentReference }} }</p>
+    }
+  }
+  <ng-template #footer>
+    <app-button label="Payslip" icon="mi mi-receipt_long" [text]="true" (clicked)="openPayslip(editing()!.line)" />
+    <span style="flex: 1"></span>
+    @if (canEditLines()) {
+      <app-button label="Save" icon="mi mi-check" [disabled]="!editing() || !!lineError(editing()!)" [loading]="busy()" (clicked)="saveLine()" />
+    } @else {
+      <app-button label="Close" [text]="true" (clicked)="editing.set(null)" />
+    }
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Pay dialog ===== -->
+<app-dialog header="Pay salaries" width="440px" [visible]="paying()" (visibleChange)="!$event && paying.set(false)">
+  @if (run(); as r) {
+    <p>Pay <b>{{ r.totalNet | taka }}</b> to {{ r.employeeCount }} staff for {{ monthLabel(r.month) }}.</p>
+    <ul class="by-method">
+      @for (m of payByMethod(); track m.method) {
+        <li><span>{{ methodLabel(m.method) }} · {{ m.count }} staff</span><b>{{ m.amount | taka }}</b></li>
+      }
+    </ul>
+    <label class="drawer">
+      <mat-slide-toggle [(ngModel)]="cashFromDrawer" /> Cash salaries come out of today's till
+    </label>
+    <p class="muted">Each method is recorded as one Salary expense today, so profit &amp; loss and the cash close include it. This cannot be undone.</p>
+  }
+  <ng-template #footer>
+    <app-button label="Not now" [text]="true" (clicked)="paying.set(false)" />
+    <app-button label="Mark as paid" icon="mi mi-payments" [loading]="busy()" (clicked)="confirmPay()" />
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Cancel dialog ===== -->
+<app-dialog header="Cancel payroll" width="400px" [visible]="cancelling()" (visibleChange)="!$event && cancelling.set(false)">
+  <p>The month can be prepared again afterwards. @if (run()?.status === 'Approved') { Its attendance and salaries unlock. }</p>
+  <input appInput maxlength="300" [(ngModel)]="cancelReason" placeholder="Reason (at least 3 letters)" aria-label="Reason" />
+  <ng-template #footer>
+    <app-button label="Keep it" [text]="true" (clicked)="cancelling.set(false)" />
+    <app-button label="Cancel payroll" severity="danger" [disabled]="cancelReason.trim().length < 3" [loading]="busy()" (clicked)="confirmCancel()" />
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Void advance ===== -->
+<app-dialog header="Void advance" width="400px" [visible]="voidingAdvance() !== null" (visibleChange)="!$event && voidingAdvance.set(null)">
+  @if (voidingAdvance(); as a) {
+    <p><b>{{ a.employeeName }}</b> · {{ a.amount | taka }} · {{ a.givenOn }}</p>
+    <p class="muted">Its Salary expense is voided too.@if (a.paidFromCashDrawer) { The amount goes back into that day's expected cash. }</p>
+    <input appInput maxlength="300" [(ngModel)]="voidReason" placeholder="Reason (at least 3 letters)" aria-label="Reason" />
+  }
+  <ng-template #footer>
+    <app-button label="Keep it" [text]="true" (clicked)="voidingAdvance.set(null)" />
+    <app-button label="Void" severity="danger" [disabled]="voidReason.trim().length < 3" [loading]="advanceBusy()" (clicked)="confirmVoid()" />
+  </ng-template>
+</app-dialog>
+
+<!-- ===== Payslip ===== -->
+<app-dialog header="Payslip" width="420px" [visible]="payslip() !== null" (visibleChange)="!$event && payslip.set(null)">
+  @if (payslip(); as s) { <app-payslip-view [slip]="s" /> }
+  <ng-template #footer>
+    <app-button label="Close" [text]="true" (clicked)="payslip.set(null)" />
+    <app-button label="Print" icon="mi mi-print" (clicked)="print()" />
+  </ng-template>
+</app-dialog>

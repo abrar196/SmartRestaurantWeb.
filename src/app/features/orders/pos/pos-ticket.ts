@@ -1,13 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { SelectButtonModule } from 'primeng/selectbutton';
-import { TagModule } from 'primeng/tag';
-import { TextareaModule } from 'primeng/textarea';
-import { CheckboxModule } from 'primeng/checkbox';
+import { MatButtonToggle, MatButtonToggleGroup } from '@angular/material/button-toggle';
 import { DeliveryInfoRequest, Order, OrderLine, OrderLineStatus, OrderSource, OrderStatus, OrderType, SpiceLevel, TicketPriority } from '../../../core/api/api.models';
 import { Permission } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -15,6 +8,8 @@ import { ClockService } from '../../../core/live/clock.service';
 import { DhakaPipe } from '../../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../../shared/pipes/taka.pipe';
 import { CartLine, PosStore, activeTables, sessionLabel } from './pos.store';
+import { AppButton, AppDialog, AppInput, AppSelect, AppTag } from '../../../shared/ui';
+import { MatCheckbox } from '@angular/material/checkbox';
 
 type Severity = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
 
@@ -27,19 +22,7 @@ interface ReasonDialog {
 /** Right panel: the new order being built, then the session's existing orders. */
 @Component({
   selector: 'app-pos-ticket',
-  imports: [
-    DhakaPipe,
-    FormsModule,
-    ButtonModule,
-    CheckboxModule,
-    DialogModule,
-    InputTextModule,
-    SelectModule,
-    SelectButtonModule,
-    TagModule,
-    TextareaModule,
-    TakaPipe,
-  ],
+  imports: [DhakaPipe, FormsModule, AppButton, MatCheckbox, AppDialog, AppInput, AppSelect, MatButtonToggleGroup, MatButtonToggle, AppTag, TakaPipe],
   templateUrl: './pos-ticket.html',
   styleUrl: './pos-ticket.scss',
 })

@@ -31,16 +31,16 @@
 .chip {
   padding: 0.45rem 0.95rem;
   border-radius: 999px;
-  border: 1px solid var(--p-surface-300);
-  background: var(--p-surface-0);
+  border: 1px solid var(--app-surface-300);
+  background: var(--app-surface-0);
   font: inherit;
   font-size: 0.88rem;
   cursor: pointer;
   transition: all 0.15s;
 
   &.active {
-    background: var(--p-primary-color);
-    border-color: var(--p-primary-color);
+    background: var(--app-primary-color);
+    border-color: var(--app-primary-color);
     color: #fff;
     box-shadow: 0 4px 12px rgba(4, 120, 87, 0.3);
   }
@@ -82,7 +82,7 @@
       text-align: center;
       font-size: 0.8rem;
       font-weight: 700;
-      background: var(--p-surface-0);
+      background: var(--app-surface-0);
     }
   }
 
@@ -105,7 +105,7 @@
   position: relative;
   padding: 0.85rem 0.9rem 0.7rem;
   border-radius: 14px;
-  background: var(--p-surface-0);
+  background: var(--app-surface-0);
   box-shadow: var(--app-card-shadow);
   border-top: 4px solid #94a3b8;
   transition: opacity 0.2s, transform 0.2s;
@@ -155,7 +155,7 @@
   gap: 0.45rem;
 
   i {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   strong {
@@ -168,7 +168,7 @@
   border-radius: 8px;
   font-weight: 700;
   font-size: 0.95rem;
-  background: var(--p-surface-100);
+  background: var(--app-surface-100);
 }
 
 .t-sub {
@@ -176,7 +176,7 @@
   justify-content: space-between;
   margin: 0.15rem 0 0.5rem;
   font-size: 0.78rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   .prio {
     font-weight: 700;
@@ -191,14 +191,14 @@
 .bar {
   height: 4px;
   border-radius: 4px;
-  background: var(--p-surface-200);
+  background: var(--app-surface-200);
   overflow: hidden;
   margin-bottom: 0.6rem;
 
   span {
     display: block;
     height: 100%;
-    background: var(--p-primary-color);
+    background: var(--app-primary-color);
     transition: width 1s linear;
   }
 }
@@ -217,11 +217,11 @@
   padding: 0.45rem 0;
 
   & + .item {
-    border-top: 1px dashed var(--p-surface-200);
+    border-top: 1px dashed var(--app-surface-200);
   }
 
   &.s-Ready .i-name {
-    color: var(--p-green-700);
+    color: var(--app-green-700);
   }
 
   &.s-Rejected {
@@ -254,7 +254,7 @@
 
 .i-bn {
   font-size: 0.82rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 }
 
 .tags {
@@ -272,7 +272,7 @@
   padding: 0.05rem 0.45rem;
   border-radius: 6px;
   font-size: 0.74rem;
-  background: var(--p-surface-100);
+  background: var(--app-surface-100);
 
   &.spice {
     background: #fff1f2;
@@ -309,8 +309,8 @@
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  border: 1px solid var(--p-surface-200);
-  background: var(--p-surface-0);
+  border: 1px solid var(--app-surface-200);
+  background: var(--app-surface-0);
   cursor: pointer;
   transition: all 0.15s;
 
@@ -337,7 +337,7 @@
 }
 
 .done {
-  color: var(--p-green-600);
+  color: var(--app-green-600);
   margin-top: 0.3rem;
 }
 
@@ -348,13 +348,13 @@
   gap: 0.4rem;
   margin-top: 0.6rem;
   padding-top: 0.6rem;
-  border-top: 1px solid var(--p-surface-100);
+  border-top: 1px solid var(--app-surface-100);
 }
 
 .progress-text {
   flex: 1;
   font-size: 0.78rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 }
 
 .ghost {
@@ -365,7 +365,7 @@
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
   cursor: pointer;
 
   &:hover:not(:disabled) {
@@ -386,7 +386,7 @@
   font-weight: 600;
   font-size: 0.88rem;
   color: #fff;
-  background: var(--p-primary-color);
+  background: var(--app-primary-color);
   cursor: pointer;
   transition: transform 0.1s, filter 0.15s;
 
@@ -399,8 +399,8 @@
   }
 
   &.secondary {
-    color: var(--p-text-color);
-    background: var(--p-surface-100);
+    color: var(--app-text-color);
+    background: var(--app-surface-100);
   }
 
   &.ready {
@@ -419,7 +419,7 @@
   flex-direction: column;
   align-items: center;
   padding: 2.5rem 0;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   i {
     font-size: 1.8rem;

@@ -3,42 +3,47 @@ import { addDays } from '../../core/time/business-time';
 
 // ---------- Permissions ----------
 const AREA: Record<string, { label: string; icon: string }> = {
-  order: { label: 'Orders', icon: 'pi pi-shopping-cart' },
-  kitchen: { label: 'Kitchen', icon: 'pi pi-bolt' },
-  bill: { label: 'Bills', icon: 'pi pi-receipt' },
-  payment: { label: 'Payments', icon: 'pi pi-wallet' },
-  servicecharge: { label: 'Bills', icon: 'pi pi-receipt' },
-  offers: { label: 'Bills', icon: 'pi pi-receipt' },
-  floor: { label: 'Floor & tables', icon: 'pi pi-th-large' },
-  table: { label: 'Floor & tables', icon: 'pi pi-th-large' },
-  session: { label: 'Floor & tables', icon: 'pi pi-th-large' },
-  reservation: { label: 'Guests', icon: 'pi pi-users' },
-  customer: { label: 'Guests', icon: 'pi pi-users' },
-  feedback: { label: 'Guests', icon: 'pi pi-users' },
-  menu: { label: 'Menu & recipes', icon: 'pi pi-book' },
-  recipe: { label: 'Menu & recipes', icon: 'pi pi-book' },
-  ingredient: { label: 'Stock & purchasing', icon: 'pi pi-box' },
-  stock: { label: 'Stock & purchasing', icon: 'pi pi-box' },
-  waste: { label: 'Stock & purchasing', icon: 'pi pi-box' },
-  purchasing: { label: 'Stock & purchasing', icon: 'pi pi-box' },
-  cash: { label: 'Money & reports', icon: 'pi pi-chart-line' },
-  expense: { label: 'Money & reports', icon: 'pi pi-chart-line' },
-  report: { label: 'Money & reports', icon: 'pi pi-chart-line' },
-  employee: { label: 'Administration', icon: 'pi pi-shield' },
-  role: { label: 'Administration', icon: 'pi pi-shield' },
-  audit: { label: 'Administration', icon: 'pi pi-shield' },
-  settings: { label: 'Administration', icon: 'pi pi-shield' },
-  outlet: { label: 'Administration', icon: 'pi pi-shield' },
-  compliance: { label: 'Administration', icon: 'pi pi-shield' },
-  alerts: { label: 'Administration', icon: 'pi pi-shield' },
+  order: { label: 'Orders', icon: 'mi mi-shopping_cart' },
+  kitchen: { label: 'Kitchen', icon: 'mi mi-bolt' },
+  bill: { label: 'Bills', icon: 'mi mi-receipt_long' },
+  payment: { label: 'Payments', icon: 'mi mi-account_balance_wallet' },
+  servicecharge: { label: 'Bills', icon: 'mi mi-receipt_long' },
+  offers: { label: 'Bills', icon: 'mi mi-receipt_long' },
+  floor: { label: 'Floor & tables', icon: 'mi mi-grid_view' },
+  table: { label: 'Floor & tables', icon: 'mi mi-grid_view' },
+  session: { label: 'Floor & tables', icon: 'mi mi-grid_view' },
+  reservation: { label: 'Guests', icon: 'mi mi-group' },
+  customer: { label: 'Guests', icon: 'mi mi-group' },
+  feedback: { label: 'Guests', icon: 'mi mi-group' },
+  menu: { label: 'Menu & recipes', icon: 'mi mi-menu_book' },
+  recipe: { label: 'Menu & recipes', icon: 'mi mi-menu_book' },
+  ingredient: { label: 'Stock & purchasing', icon: 'mi mi-inventory_2' },
+  stock: { label: 'Stock & purchasing', icon: 'mi mi-inventory_2' },
+  waste: { label: 'Stock & purchasing', icon: 'mi mi-inventory_2' },
+  purchasing: { label: 'Stock & purchasing', icon: 'mi mi-inventory_2' },
+  cash: { label: 'Money & reports', icon: 'mi mi-show_chart' },
+  expense: { label: 'Money & reports', icon: 'mi mi-show_chart' },
+  report: { label: 'Money & reports', icon: 'mi mi-show_chart' },
+  employee: { label: 'Administration', icon: 'mi mi-shield' },
+  role: { label: 'Administration', icon: 'mi mi-shield' },
+  audit: { label: 'Administration', icon: 'mi mi-shield' },
+  settings: { label: 'Administration', icon: 'mi mi-shield' },
+  outlet: { label: 'Administration', icon: 'mi mi-shield' },
+  compliance: { label: 'Administration', icon: 'mi mi-shield' },
+  alerts: { label: 'Administration', icon: 'mi mi-shield' },
+  attendance: { label: 'Staff & payroll', icon: 'mi mi-badge' },
+  payroll: { label: 'Staff & payroll', icon: 'mi mi-badge' },
+  salary: { label: 'Staff & payroll', icon: 'mi mi-badge' },
+  cleaning: { label: 'Cleanliness', icon: 'mi mi-cleaning_services' },
 };
 
 /** Permissions a role screen can never grant (the API refuses them). */
-export const RESERVED_PERMISSIONS = ['role.manage'];
+export const RESERVED_PERMISSIONS = ['role.manage', 'salary.manage', 'payroll.approve'];
 
 /** Permissions that let someone hand out money, change prices or see everything: flagged in the UI. */
 export const SENSITIVE_PERMISSIONS = new Set([
   'bill.discount_any', 'bill.void', 'payment.refund', 'order.cancel_any', 'employee.manage', 'settings.manage', 'outlet.manage', 'stock.adjust', 'expense.void', 'cash.close',
+  'payroll.view', 'payroll.manage',
 ]);
 
 export interface PermissionGroup {
@@ -52,7 +57,7 @@ export function groupPermissions(all: PermissionInfo[]): PermissionGroup[] {
   const order = [...new Set(Object.values(AREA).map((a) => a.label)), 'Other'];
   const groups = new Map<string, PermissionGroup>();
   for (const p of [...all].sort((a, b) => a.code.localeCompare(b.code))) {
-    const area = AREA[p.code.split('.')[0]] ?? { label: 'Other', icon: 'pi pi-ellipsis-h' };
+    const area = AREA[p.code.split('.')[0]] ?? { label: 'Other', icon: 'mi mi-more_horiz' };
     const g = groups.get(area.label) ?? { label: area.label, icon: area.icon, items: [] };
     g.items.push(p);
     groups.set(area.label, g);
@@ -71,9 +76,19 @@ export function isSuperAdmin(roleName: string | null | undefined): boolean {
   return (roleName ?? '').toLowerCase() === 'superadmin';
 }
 
+/** The Admin works under the SuperAdmin. */
+export function isAdmin(roleName: string | null | undefined): boolean {
+  return (roleName ?? '').toLowerCase() === 'admin';
+}
+
+/** Roles only a SuperAdmin may assign, and whose accounts only a SuperAdmin may edit (API rule). */
+export function isSuperAdminOnlyRole(roleName: string | null | undefined): boolean {
+  return isSuperAdmin(roleName) || isAdmin(roleName);
+}
+
 /** Roles whose members must use two-step verification when it is switched on. */
 export function usesTwoStep(roleName: string): boolean {
-  return ['superadmin', 'manager'].includes(roleName.toLowerCase());
+  return ['superadmin', 'admin', 'manager'].includes(roleName.toLowerCase());
 }
 
 // ---------- Settings ----------
@@ -84,10 +99,13 @@ export interface SettingMeta {
   label: string;
   hint: string;
   kind: SettingKind;
-  group: 'Bill' | 'Orders' | 'Guests & alerts';
+  group: 'Bill' | 'Orders' | 'Guests & alerts' | 'Staff';
   /** Changing it affects money on bills: ask for an effective date and confirm. */
   money?: boolean;
 }
+
+/** Optional features live on the Settings "Features" tab (own permission), never in the rules list. */
+export const FEATURE_KEYS = ['GuestOrderingEnabled', 'DeliveryAppsEnabled', 'Mushak63Enabled', 'DeliveryAutoImportEnabled', 'OnlinePaymentEnabled', 'SmsEnabled'];
 
 export const SETTINGS: SettingMeta[] = [
   { key: 'VatRate', label: 'VAT rate', hint: 'Percent added to every bill. Use the rate your VAT registration requires.', kind: 'percent', group: 'Bill', money: true },
@@ -101,8 +119,16 @@ export const SETTINGS: SettingMeta[] = [
   { key: 'AllowChangeDuringPreparing', label: 'Allow changes while the kitchen is cooking', hint: '', kind: 'bool', group: 'Orders' },
   { key: 'RequireManagerApproval', label: 'Manager approval for late changes', hint: '', kind: 'bool', group: 'Orders' },
   { key: 'AllowCustomerCancellation', label: 'Guests may cancel their order', hint: '', kind: 'bool', group: 'Orders' },
+
   { key: 'CancellationTimeLimitMinutes', label: 'Minutes a guest can still cancel', hint: '', kind: 'minutes', group: 'Orders' },
   { key: 'NoShowGraceMinutes', label: 'Reservation no-show after (minutes)', hint: 'How long a table is held after the booked time.', kind: 'minutes', group: 'Guests & alerts' },
+  { key: 'PayrollDaysPerMonth', label: 'Payroll: days per month', hint: 'One absent day costs monthly gross ÷ this number. 1–31 (usually 30 or 26).', kind: 'minutes', group: 'Staff', money: true },
+  { key: 'PayrollLatesPerAbsentDay', label: 'Payroll: late days that cost one day', hint: 'Every this many late days deducts one day. 0 = no late penalty.', kind: 'minutes', group: 'Staff', money: true },
+  { key: 'PayrollUnmarkedDaysPaid', label: 'Payroll: pay days nobody marked', hint: 'Off = a day without attendance counts as absent.', kind: 'bool', group: 'Staff', money: true },
+  { key: 'PayrollOvertimeEnabled', label: 'Payroll: pay overtime', hint: 'Pays the overtime rate set on each salary for time worked beyond the standard shift.', kind: 'bool', group: 'Staff', money: true },
+  { key: 'PayrollStandardShiftMinutes', label: 'Payroll: standard shift (minutes)', hint: 'Worked minutes above this count as overtime. 60–1440 (480 = 8 hours).', kind: 'minutes', group: 'Staff', money: true },
+  { key: 'CleaningBackdateDays', label: 'Cleaning: days back a manager may record', hint: 'Missed entries can be filled in up to this many days later, with a reason. 0–31.', kind: 'minutes', group: 'Staff' },
+  { key: 'AttendanceLateGraceMinutes', label: 'Late after (minutes past shift start)', hint: 'A check-in later than shift start plus this many minutes counts as late. 0–240.', kind: 'minutes', group: 'Staff' },
   { key: 'ComplianceAlertDays', label: 'Licence expiry reminders (days before)', hint: 'Comma-separated, for example 30,15,7.', kind: 'days', group: 'Guests & alerts' },
 ];
 

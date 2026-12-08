@@ -1,0 +1,151 @@
+.head-actions { display: flex; gap: 0.4rem; align-items: center; }
+
+.switch {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.6rem !important;
+
+  span { display: flex; flex-direction: column; }
+}
+
+.small { font-size: 0.78rem; }
+
+.dim { opacity: 0.55; transition: opacity 0.2s; }
+
+/* ---------- Group totals ---------- */
+.totals {
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+
+  h3 { margin: 0; font-size: 1rem; }
+}
+
+.totals-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.8rem;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    background: var(--app-surface-100);
+  }
+
+  small { color: var(--app-text-muted-color); font-size: 0.75rem; }
+  strong { font-size: 1.15rem; }
+}
+
+/* ---------- Outlet cards ---------- */
+.outlets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.outlet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 1rem 1.1rem;
+
+  &.current { border-color: var(--app-gold); box-shadow: 0 2px 14px rgba(201, 162, 74, 0.18); }
+  &.closed { opacity: 0.7; }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--app-surface-100);
+    color: var(--app-primary-color);
+    font-size: 1.15rem;
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.25;
+
+    strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+
+  .meta { color: var(--app-text-muted-color); font-size: 0.8rem; }
+
+  .contact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--app-text-muted-color);
+
+    i { margin-right: 0.25rem; }
+  }
+
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--app-surface-200);
+  }
+
+  .actions { display: flex; gap: 0.2rem; }
+}
+
+.sales {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+
+  .row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem; }
+  .big { font-size: 1.2rem; font-weight: 700; }
+  .muted { font-size: 0.78rem; }
+}
+
+.bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--app-surface-100);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--app-gold);
+    transition: width 0.4s ease;
+  }
+}
+
+.err { color: #b91c1c; font-weight: 600; }
+
+@media (max-width: 720px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .outlets { grid-template-columns: 1fr; }
+}

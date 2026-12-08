@@ -1,16 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, catchError, finalize, forkJoin, of, tap } from 'rxjs';
 import { KitchenStation, MenuCategory, MenuItem, MenuSchedule, WEEK_DAYS, WeekDay } from '../../core/api/api.models';
 import { MenuApiService, formatWeekDays, parseWeekDays } from '../../core/api/menu-api.service';
@@ -20,6 +9,9 @@ import { toApiError } from '../../core/http/api-error';
 import { createPoller } from '../../core/live/poller';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
+import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 
 const HIDDEN_REASON = 'Not on the menu.';
 const TILE_COLORS = ['#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#3b82f6', '#ec4899', '#14b8a6', '#f97316'];
@@ -54,28 +46,14 @@ interface ScheduleForm {
 /** Menu management: categories, items (price, Bangla name, station, prep time), visibility and time schedules. */
 @Component({
   selector: 'app-menu-page',
-  imports: [
-    FormsModule,
-    ButtonModule,
-    DialogModule,
-    IconFieldModule,
-    InputIconModule,
-    InputNumberModule,
-    InputTextModule,
-    SelectModule,
-    TextareaModule,
-    ToggleSwitchModule,
-    TooltipModule,
-    LiveIndicator,
-    TakaPipe,
-  ],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, LiveIndicator, TakaPipe],
   templateUrl: './menu-page.html',
   styleUrl: './menu-page.scss',
 })
 export class MenuPage {
   private readonly api = inject(MenuApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
 
   readonly canEdit = this.auth.hasPermission(Permission.MenuManage);
   readonly weekDays = WEEK_DAYS;

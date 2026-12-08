@@ -4,7 +4,7 @@ import { Permission } from './core/auth/auth.models';
 import { NAV_GROUPS } from './layout/shell/nav-items';
 
 /** Menu routes that already have a real page; the rest get a placeholder. */
-const BUILT = ['/dashboard', '/orders', '/kitchen', '/bills', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/employees', '/roles', '/audit', '/settings'];
+const BUILT = ['/dashboard', '/orders', '/kitchen', '/kitchen-stations', '/bills', '/offline-sales', '/delivery-apps', '/floor', '/reservations', '/menu', '/customers', '/cash-close', '/expenses', '/stock', '/ingredients', '/waste', '/purchasing', '/recipes', '/reports', '/outlets', '/employees', '/roles', '/audit', '/settings', '/attendance', '/salaries', '/payroll', '/cleaning'];
 
 // Every menu entry not built yet gets a placeholder page, protected by the same permissions as its menu item.
 // Replace each with a lazy-loaded feature route as the module is built.
@@ -22,6 +22,12 @@ export const routes: Routes = [
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    // Public table QR page for guests: no login, no staff shell. The token is the table's secret QR code.
+    path: 't/:token',
+    title: 'Menu · The Feathered Nest',
+    loadComponent: () => import('./features/guest/guest-page').then((m) => m.GuestPage),
   },
   {
     path: 'mfa-setup',
@@ -48,10 +54,28 @@ export const routes: Routes = [
         loadComponent: () => import('./features/kitchen/kitchen-display').then((m) => m.KitchenDisplay),
       },
       {
+        path: 'kitchen-stations',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.KitchenManage] },
+        loadComponent: () => import('./features/kitchen/stations-page').then((m) => m.StationsPage),
+      },
+      {
         path: 'bills',
         canMatch: [permissionGuard],
         data: { permissions: [Permission.BillCreate, Permission.PaymentTake, Permission.BillDiscount, Permission.BillVoid, Permission.PaymentRefund] },
         loadComponent: () => import('./features/billing/billing').then((m) => m.Billing),
+      },
+      {
+        path: 'offline-sales',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.BillCreate, Permission.ReportView] },
+        loadComponent: () => import('./features/billing/offline-sales-page').then((m) => m.OfflineSalesPage),
+      },
+      {
+        path: 'delivery-apps',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.SettingsManage, Permission.CashClose, Permission.CashCloseView, Permission.ReportView] },
+        loadComponent: () => import('./features/billing/delivery-apps-page').then((m) => m.DeliveryAppsPage),
       },
       {
         path: 'floor',
@@ -82,6 +106,30 @@ export const routes: Routes = [
         canMatch: [permissionGuard],
         data: { permissions: [Permission.CashClose, Permission.CashCloseView] },
         loadComponent: () => import('./features/finance/cash-close-page').then((m) => m.CashClosePage),
+      },
+      {
+        path: 'attendance',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.AttendanceManage] },
+        loadComponent: () => import('./features/staff/attendance-page').then((m) => m.AttendancePage),
+      },
+      {
+        path: 'salaries',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.PayrollView] },
+        loadComponent: () => import('./features/staff/salaries-page').then((m) => m.SalariesPage),
+      },
+      {
+        path: 'cleaning',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.CleaningLog, Permission.CleaningManage] },
+        loadComponent: () => import('./features/cleaning/cleaning-page').then((m) => m.CleaningPage),
+      },
+      {
+        path: 'payroll',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.PayrollView] },
+        loadComponent: () => import('./features/staff/payroll-page').then((m) => m.PayrollPage),
       },
       {
         path: 'expenses',
@@ -126,6 +174,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/reports/reports-page').then((m) => m.ReportsPage),
       },
       {
+        path: 'outlets',
+        canMatch: [permissionGuard],
+        data: { permissions: [Permission.OutletAdmin, Permission.OutletAll] },
+        loadComponent: () => import('./features/admin/outlets-page').then((m) => m.OutletsPage),
+      },
+      {
         path: 'employees',
         canMatch: [permissionGuard],
         data: { permissions: [Permission.EmployeeManage] },
@@ -146,7 +200,7 @@ export const routes: Routes = [
       {
         path: 'settings',
         canMatch: [permissionGuard],
-        data: { permissions: [Permission.SettingsManage, Permission.OutletManage] },
+        data: { permissions: [Permission.SettingsManage, Permission.OutletManage, Permission.FeaturesManage] },
         loadComponent: () => import('./features/admin/settings-page').then((m) => m.SettingsPage),
       },
       { path: 'account', loadComponent: () => import('./features/admin/account-page').then((m) => m.AccountPage) },

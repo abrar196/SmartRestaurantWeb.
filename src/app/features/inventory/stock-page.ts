@@ -1,14 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { DrawerModule } from 'primeng/drawer';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, finalize, of, tap } from 'rxjs';
 import { StockLevel, StockTransaction, StockTransactionType } from '../../core/api/api.models';
 import { InventoryApiService } from '../../core/api/inventory-api.service';
@@ -20,31 +11,33 @@ import { CountUp } from '../../shared/components/count-up';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { formatQty, stockFill, unitDecimals, unitShort } from './units';
+import { AppButton, AppDialog, AppInput, AppNumber, ToastService } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
 type Health = 'out' | 'low' | 'ok';
 
 const TX_META: Record<StockTransactionType, { label: string; icon: string }> = {
-  OpeningBalance: { label: 'Opening balance', icon: 'pi pi-flag' },
-  PurchaseReceipt: { label: 'Received', icon: 'pi pi-truck' },
-  Consumption: { label: 'Used in orders', icon: 'pi pi-shopping-cart' },
-  Waste: { label: 'Waste', icon: 'pi pi-trash' },
-  Adjustment: { label: 'Stock count', icon: 'pi pi-pencil' },
-  TransferIn: { label: 'Transfer in', icon: 'pi pi-arrow-down-left' },
-  TransferOut: { label: 'Transfer out', icon: 'pi pi-arrow-up-right' },
-  SupplierReturn: { label: 'Returned to supplier', icon: 'pi pi-replay' },
+  OpeningBalance: { label: 'Opening balance', icon: 'mi mi-flag' },
+  PurchaseReceipt: { label: 'Received', icon: 'mi mi-local_shipping' },
+  Consumption: { label: 'Used in orders', icon: 'mi mi-shopping_cart' },
+  Waste: { label: 'Waste', icon: 'mi mi-delete' },
+  Adjustment: { label: 'Stock count', icon: 'mi mi-edit' },
+  TransferIn: { label: 'Transfer in', icon: 'mi mi-south_west' },
+  TransferOut: { label: 'Transfer out', icon: 'mi mi-north_east' },
+  SupplierReturn: { label: 'Returned to supplier', icon: 'mi mi-replay' },
 };
 
 /** Live stock levels for this outlet: low / out warnings, physical count adjustments, movement history. */
 @Component({
   selector: 'app-stock-page',
-  imports: [FormsModule, ButtonModule, DialogModule, DrawerModule, IconFieldModule, InputIconModule, InputNumberModule, InputTextModule, TooltipModule, CountUp, LiveIndicator, DhakaPipe],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, MatTooltip, CountUp, LiveIndicator, DhakaPipe],
   templateUrl: './stock-page.html',
   styleUrl: './stock-page.scss',
 })
 export class StockPage {
   private readonly api = inject(InventoryApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
 
   readonly canView = this.auth.hasPermission(Permission.StockView);
   readonly canAdjust = this.auth.hasPermission(Permission.StockAdjust);

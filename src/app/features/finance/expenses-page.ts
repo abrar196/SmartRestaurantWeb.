@@ -1,13 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { Observable, finalize, tap } from 'rxjs';
 import { EXPENSE_CATEGORIES, Expense, ExpenseCategory, PaymentMethod } from '../../core/api/api.models';
 import { FinanceApiService } from '../../core/api/finance-api.service';
@@ -21,18 +13,21 @@ import { CountUp } from '../../shared/components/count-up';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
+import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 
 export const CATEGORY_META: Record<ExpenseCategory, { icon: string; color: string; hint: string }> = {
-  Utilities: { icon: 'pi pi-bolt', color: '#f59e0b', hint: 'Gas, electricity, water, internet' },
-  Transport: { icon: 'pi pi-car', color: '#3b82f6', hint: 'Rickshaw, CNG, delivery fuel' },
-  Cleaning: { icon: 'pi pi-sparkles', color: '#14b8a6', hint: 'Detergent, cleaning staff' },
-  Maintenance: { icon: 'pi pi-wrench', color: '#64748b', hint: 'Repairs, AC service' },
-  Packaging: { icon: 'pi pi-box', color: '#a16207', hint: 'Boxes, bags, foil' },
-  Marketing: { icon: 'pi pi-megaphone', color: '#ec4899', hint: 'Facebook boost, banners' },
-  Salary: { icon: 'pi pi-users', color: '#8b5cf6', hint: 'Wages, advances' },
-  Rent: { icon: 'pi pi-building', color: '#0ea5e9', hint: 'Monthly rent' },
-  Licence: { icon: 'pi pi-verified', color: '#059669', hint: 'Trade licence, permits' },
-  Other: { icon: 'pi pi-ellipsis-h', color: '#94a3b8', hint: 'Anything else' },
+  Utilities: { icon: 'mi mi-bolt', color: '#f59e0b', hint: 'Gas, electricity, water, internet' },
+  Transport: { icon: 'mi mi-directions_car', color: '#3b82f6', hint: 'Rickshaw, CNG, delivery fuel' },
+  Cleaning: { icon: 'mi mi-auto_awesome', color: '#14b8a6', hint: 'Detergent, cleaning staff' },
+  Maintenance: { icon: 'mi mi-build', color: '#64748b', hint: 'Repairs, AC service' },
+  Packaging: { icon: 'mi mi-inventory_2', color: '#a16207', hint: 'Boxes, bags, foil' },
+  Marketing: { icon: 'mi mi-campaign', color: '#ec4899', hint: 'Facebook boost, banners' },
+  Salary: { icon: 'mi mi-group', color: '#8b5cf6', hint: 'Wages, advances' },
+  Rent: { icon: 'mi mi-apartment', color: '#0ea5e9', hint: 'Monthly rent' },
+  Licence: { icon: 'mi mi-verified', color: '#059669', hint: 'Trade licence, permits' },
+  Other: { icon: 'mi mi-more_horiz', color: '#94a3b8', hint: 'Anything else' },
 };
 
 type Range = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
@@ -40,14 +35,14 @@ type Range = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 /** Expense log: quick entry, petty cash from the till, by-category totals, void with reason. */
 @Component({
   selector: 'app-expenses-page',
-  imports: [FormsModule, ButtonModule, DialogModule, InputNumberModule, InputTextModule, SelectModule, ToggleSwitchModule, TooltipModule, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
   templateUrl: './expenses-page.html',
   styleUrl: './expenses-page.scss',
 })
 export class ExpensesPage {
   private readonly api = inject(FinanceApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   readonly clock = inject(ClockService);
 
   readonly canVoid = this.auth.hasPermission(Permission.ExpenseVoid);

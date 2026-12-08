@@ -1,17 +1,18 @@
-import { Component, OnInit, computed, inject } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
-import { MessageModule } from 'primeng/message';
-import { SkeletonModule } from 'primeng/skeleton';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LiveIndicator } from '../../../shared/components/live-indicator';
+import { OfflineService } from '../../../core/offline/offline.service';
+import { OfflinePos } from './offline-pos';
+import { OfflineSalesList } from './offline-sales-list';
 import { PosMenu } from './pos-menu';
 import { PosStore } from './pos.store';
 import { PosTables } from './pos-tables';
 import { PosTicket } from './pos-ticket';
+import { AppButton, AppMessage, AppSkeleton } from '../../../shared/ui';
 
 /** Orders / POS page: tables | menu | ticket. Live: refreshes every 10 seconds while the tab is visible. */
 @Component({
   selector: 'app-pos',
-  imports: [ButtonModule, MessageModule, SkeletonModule, LiveIndicator, PosTables, PosMenu, PosTicket],
+  imports: [AppButton, AppMessage, AppSkeleton, LiveIndicator, PosTables, PosMenu, PosTicket, OfflinePos, OfflineSalesList],
   providers: [PosStore],
   template: `
     <div class="page-head">
@@ -22,18 +23,29 @@ import { PosTicket } from './pos-ticket';
       <app-live-indicator [status]="store.poller.status()" [lastUpdated]="store.poller.lastUpdated()" (refresh)="store.refresh()" />
     </div>
 
-    @if (store.loadError(); as err) {
-      <p-message severity="error">
+    @if (!offline.reachable()) {
+      <app-offline-pos />
+    } @else if (store.loadError(); as err) {
+      <app-message severity="error">
         {{ err }}
-        <p-button label="Retry" [text]="true" size="small" (onClick)="store.load()" />
-      </p-message>
+        <app-button label="Retry" [text]="true" size="small" (clicked)="store.load()" />
+      </app-message>
     } @else if (store.loading()) {
       <div class="pos">
-        <p-skeleton height="100%" borderRadius="14px" />
-        <p-skeleton height="100%" borderRadius="14px" />
-        <p-skeleton height="100%" borderRadius="14px" />
+        <app-skeleton height="100%" borderRadius="14px" />
+        <app-skeleton height="100%" borderRadius="14px" />
+        <app-skeleton height="100%" borderRadius="14px" />
       </div>
     } @else {
+      @if (offline.waiting().length || offline.failed().length) {
+        <app-message [severity]="offline.failed().length ? 'warn' : 'info'" class="offline-note">
+          {{ offline.waiting().length }} offline sale(s) waiting to sync, {{ offline.failed().length }} need a manager.
+          <app-button [label]="showOffline() ? 'Hide' : 'Show'" [text]="true" size="small" (clicked)="showOffline.set(!showOffline())" />
+        </app-message>
+      }
+      @if (showOffline()) {
+        <section class="offline-list"><app-offline-sales-list /></section>
+      }
       <div class="pos">
         <app-pos-tables />
         <app-pos-menu />
@@ -46,6 +58,14 @@ import { PosTicket } from './pos-ticket';
       display: flex;
       flex-direction: column;
       height: 100%;
+    }
+    .offline-note { margin-bottom: 0.75rem; }
+    .offline-list {
+      margin-bottom: 1rem;
+      padding: 1rem 1.1rem;
+      background: var(--app-surface-0);
+      border-radius: var(--app-radius);
+      box-shadow: var(--app-card-shadow);
     }
     .pos {
       flex: 1;
@@ -71,6 +91,8 @@ import { PosTicket } from './pos-ticket';
 })
 export class Pos implements OnInit {
   readonly store = inject(PosStore);
+  readonly offline = inject(OfflineService);
+  readonly showOffline = signal(false);
 
   readonly occupied = computed(
     () => (this.store.floor()?.sections ?? []).flatMap((s) => s.tables).filter((t) => t.status === 'Occupied').length,

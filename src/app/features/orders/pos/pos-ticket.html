@@ -3,10 +3,18 @@
     <header class="head">
       <div>
         <h2>{{ label() }}</h2>
-        <small class="muted">{{ s.guestCount }} guest(s) · seated {{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.elapsed(s.seatedAt) }} ago</small>
+        @if (s.deliveryApp; as app) {
+          <small class="muted">{{ app.customerName ? app.customerName + ' · ' : '' }}taken {{ s.seatedAt | dhaka: 'h:mm a' }} · app prices{{ app.priceMarkupPercent ? ' +' + app.priceMarkupPercent + '%' : '' }}
+            · {{ app.pickedUpAt ? 'picked up ' + (app.pickedUpAt | dhaka: 'h:mm a') : 'waiting for rider' }}</small>
+        } @else {
+          <small class="muted">{{ s.guestCount }} guest(s) · seated {{ s.seatedAt | dhaka: 'h:mm a' }} · {{ clock.elapsed(s.seatedAt) }} ago</small>
+        }
       </div>
+      @if (s.deliveryApp && !s.deliveryApp.pickedUpAt) {
+        <app-button icon="mi mi-delivery_dining" label="Rider picked up" size="small" severity="secondary" [disabled]="store.busy()" (clicked)="store.markPickedUp()" />
+      }
       @if (s.openBillId) {
-        <p-tag severity="warn" value="Bill open" />
+        <app-tag severity="warn" value="Bill open" />
       }
     </header>
 
@@ -14,29 +22,32 @@
     <div class="new-order">
       <h3>New items</h3>
 
+      @if (!s.deliveryApp) {
       <div class="row">
-        <p-selectbutton [options]="typeOptions()" optionLabel="label" optionValue="value" [allowEmpty]="false"
-          [ngModel]="store.orderType()" (ngModelChange)="store.orderType.set($event)" size="small" />
-        <p-select [options]="sourceOptions" optionLabel="label" optionValue="value" [ngModel]="store.source()"
+        <mat-button-toggle-group class="small" hideSingleSelectionIndicator aria-label="Order type" [ngModel]="store.orderType()" (ngModelChange)="store.orderType.set($event)">
+          @for (o of typeOptions(); track o.value) { <mat-button-toggle [value]="o.value">{{ o.label }}</mat-button-toggle> }
+        </mat-button-toggle-group>
+        <app-select [options]="sourceOptions" optionLabel="label" optionValue="value" [ngModel]="store.source()"
           (ngModelChange)="store.source.set($event)" size="small" ariaLabel="Order source" />
       </div>
+      }
 
       @if (store.orderType() === 'Delivery') {
         <div class="delivery">
-          <input pInputText placeholder="Customer name *" [ngModel]="store.delivery().contactName"
+          <input appInput placeholder="Customer name *" [ngModel]="store.delivery().contactName"
             (ngModelChange)="patchDelivery({ contactName: $event })" />
-          <input pInputText placeholder="Phone (01XXXXXXXXX) *" inputmode="tel" [ngModel]="store.delivery().contactPhone"
+          <input appInput placeholder="Phone (01XXXXXXXXX) *" inputmode="tel" [ngModel]="store.delivery().contactPhone"
             (ngModelChange)="patchDelivery({ contactPhone: $event })" />
-          <textarea pTextarea rows="2" placeholder="Address *" [ngModel]="store.delivery().deliveryAddress"
+          <textarea appInput rows="2" placeholder="Address *" [ngModel]="store.delivery().deliveryAddress"
             (ngModelChange)="patchDelivery({ deliveryAddress: $event })"></textarea>
           <div class="row">
-            <input pInputText placeholder="Area" [ngModel]="store.delivery().area"
+            <input appInput placeholder="Area" [ngModel]="store.delivery().area"
               (ngModelChange)="patchDelivery({ area: $event })" />
-            <input pInputText placeholder="Landmark" [ngModel]="store.delivery().landmark"
+            <input appInput placeholder="Landmark" [ngModel]="store.delivery().landmark"
               (ngModelChange)="patchDelivery({ landmark: $event })" />
           </div>
           <label class="check">
-            <p-checkbox [binary]="true" [ngModel]="store.delivery().isCashOnDelivery"
+            <mat-checkbox [ngModel]="store.delivery().isCashOnDelivery"
               (ngModelChange)="patchDelivery({ isCashOnDelivery: $event })" />
             Cash on delivery
           </label>
@@ -56,22 +67,22 @@
               }
             </button>
             <div class="qty">
-              <p-button icon="pi pi-minus" [text]="true" [rounded]="true" size="small" ariaLabel="Less" (onClick)="setQty(line, line.quantity - 1)" />
+              <app-button icon="mi mi-remove" [text]="true" [rounded]="true" size="small" ariaLabel="Less" (clicked)="setQty(line, line.quantity - 1)" />
               <span>{{ line.quantity }}</span>
-              <p-button icon="pi pi-plus" [text]="true" [rounded]="true" size="small" ariaLabel="More" (onClick)="setQty(line, line.quantity + 1)" />
+              <app-button icon="mi mi-add" [text]="true" [rounded]="true" size="small" ariaLabel="More" (clicked)="setQty(line, line.quantity + 1)" />
             </div>
             <span class="amount">{{ line.unitPrice * line.quantity | taka }}</span>
           </div>
           @if (expanded() === line.uid) {
             <div class="line-options">
-              <p-select [options]="spiceOptions" optionLabel="label" optionValue="value" [ngModel]="line.spiceLevel"
+              <app-select [options]="spiceOptions" optionLabel="label" optionValue="value" [ngModel]="line.spiceLevel"
                 (ngModelChange)="patch(line, { spiceLevel: $event })" size="small" ariaLabel="Spice level" />
-              <input pInputText placeholder="Note for kitchen" maxlength="200" [ngModel]="line.note"
+              <input appInput placeholder="Note for kitchen" maxlength="200" [ngModel]="line.note"
                 (ngModelChange)="patch(line, { note: $event })" />
-              <input pInputText placeholder="Allergy (e.g. peanuts)" maxlength="100" [ngModel]="line.allergy"
+              <input appInput placeholder="Allergy (e.g. peanuts)" maxlength="100" [ngModel]="line.allergy"
                 (ngModelChange)="patch(line, { allergy: $event })" />
-              <p-button label="Remove" icon="pi pi-trash" severity="danger" [text]="true" size="small"
-                (onClick)="store.removeCartLine(line.uid)" />
+              <app-button label="Remove" icon="mi mi-delete" severity="danger" [text]="true" size="small"
+                (clicked)="store.removeCartLine(line.uid)" />
             </div>
           }
         </div>
@@ -80,7 +91,7 @@
       }
 
       @if (store.cart().length > 0) {
-        <textarea pTextarea rows="1" class="w-full" placeholder="Note for the whole order" maxlength="500"
+        <textarea appInput rows="1" class="w-full" placeholder="Note for the whole order" maxlength="500"
           [ngModel]="store.orderNote()" (ngModelChange)="store.orderNote.set($event)"></textarea>
 
         <div class="total">
@@ -90,9 +101,10 @@
         <small class="muted">Final prices, extras and VAT are worked out by the server on the bill.</small>
 
         <div class="send">
-          <p-selectbutton [options]="priorityOptions" optionLabel="label" optionValue="value" [allowEmpty]="false"
-            [ngModel]="store.priority()" (ngModelChange)="store.priority.set($event)" size="small" />
-          <p-button label="Send to kitchen" icon="pi pi-send" [loading]="store.busy()" (onClick)="store.sendOrder()" />
+          <mat-button-toggle-group class="small" hideSingleSelectionIndicator aria-label="Priority" [ngModel]="store.priority()" (ngModelChange)="store.priority.set($event)">
+            @for (o of priorityOptions; track o.value) { <mat-button-toggle [value]="o.value">{{ o.label }}</mat-button-toggle> }
+          </mat-button-toggle-group>
+          <app-button label="Send to kitchen" icon="mi mi-send" [loading]="store.busy()" (clicked)="store.sendOrder()" />
         </div>
       }
     </div>
@@ -103,7 +115,10 @@
       <article class="order flash-in" [class.closed]="!orderOpen(order)" [class.ready]="order.status === 'Ready'">
         <header>
           <strong>{{ order.orderNumber }}</strong>
-          <p-tag [value]="order.status" [severity]="orderSeverity(order.status)" />
+          <app-tag [value]="order.status" [severity]="orderSeverity(order.status)" />
+          @if (order.source === 'QrTable') {
+            <span class="from-guest"><i class="mi mi-smartphone"></i> From guest phone</span>
+          }
           <span class="spacer"></span>
           <span>{{ order.subtotal | taka }}</span>
         </header>
@@ -111,7 +126,7 @@
           <p class="note">{{ order.specialInstruction }}</p>
         }
         @if (order.delivery; as d) {
-          <p class="note"><i class="pi pi-truck"></i> {{ d.contactName }}, {{ d.contactPhone }} · {{ d.status }}</p>
+          <p class="note"><i class="mi mi-local_shipping"></i> {{ d.contactName }}, {{ d.contactPhone }} · {{ d.status }}</p>
         }
 
         <ul>
@@ -123,15 +138,15 @@
                   <small [class.allergy]="m.isAllergy">{{ m.isAllergy ? '⚠ ' : '' }}{{ m.modifierText }}</small>
                 }
               </span>
-              <p-tag [value]="line.status" [severity]="lineSeverity(line.status)" styleClass="small-tag" />
+              <app-tag [value]="line.status" [severity]="lineSeverity(line.status)" class="small-tag" />
               @if (orderOpen(order) && editable(line)) {
                 <span class="line-actions">
-                  <p-button icon="pi pi-minus" [text]="true" size="small" ariaLabel="Less" [disabled]="store.busy() || line.quantity <= 1"
-                    (onClick)="store.changeQuantity(order, line, line.quantity - 1)" />
-                  <p-button icon="pi pi-plus" [text]="true" size="small" ariaLabel="More" [disabled]="store.busy()"
-                    (onClick)="store.changeQuantity(order, line, line.quantity + 1)" />
-                  <p-button icon="pi pi-times" [text]="true" size="small" severity="danger" ariaLabel="Remove item" [disabled]="store.busy()"
-                    (onClick)="askVoid(order, line)" />
+                  <app-button icon="mi mi-remove" [text]="true" size="small" ariaLabel="Less" [disabled]="store.busy() || line.quantity <= 1"
+                    (clicked)="store.changeQuantity(order, line, line.quantity - 1)" />
+                  <app-button icon="mi mi-add" [text]="true" size="small" ariaLabel="More" [disabled]="store.busy()"
+                    (clicked)="store.changeQuantity(order, line, line.quantity + 1)" />
+                  <app-button icon="mi mi-close" [text]="true" size="small" severity="danger" ariaLabel="Remove item" [disabled]="store.busy()"
+                    (clicked)="askVoid(order, line)" />
                 </span>
               }
             </li>
@@ -141,15 +156,15 @@
         @if (orderOpen(order)) {
           <footer>
             @if (order.status === 'Draft') {
-              <p-button label="Send" icon="pi pi-send" size="small" [disabled]="store.busy()" (onClick)="store.sendDraft(order)" />
+              <app-button [label]="order.source === 'QrTable' ? 'Send to kitchen' : 'Send'" icon="mi mi-send" size="small" [disabled]="store.busy()" (clicked)="store.sendDraft(order)" />
             }
             @if (order.status === 'Ready') {
-              <p-button label="Mark served" icon="pi pi-check" size="small" severity="success" [disabled]="store.busy()"
-                (onClick)="store.serveOrder(order)" />
+              <app-button label="Mark served" icon="mi mi-check" size="small" severity="success" [disabled]="store.busy()"
+                (clicked)="store.serveOrder(order)" />
             }
             @if (canCancel()) {
-              <p-button label="Cancel order" size="small" severity="danger" [text]="true" [disabled]="store.busy()"
-                (onClick)="askCancel(order)" />
+              <app-button label="Cancel order" size="small" severity="danger" [text]="true" [disabled]="store.busy()"
+                (clicked)="askCancel(order)" />
             }
           </footer>
         }
@@ -159,20 +174,20 @@
     }
   } @else {
     <div class="empty">
-      <i class="pi pi-shopping-cart"></i>
+      <i class="mi mi-shopping_cart"></i>
       <p>Select a table or a takeaway to see and take orders.</p>
     </div>
   }
 </section>
 
-<p-dialog [header]="reasonDialog()?.title ?? ''" [modal]="true" [visible]="reasonDialog() !== null"
-  (visibleChange)="!$event && reasonDialog.set(null)" [style]="{ width: '360px' }">
+<app-dialog [header]="reasonDialog()?.title ?? ''" [visible]="reasonDialog() !== null"
+  (visibleChange)="!$event && reasonDialog.set(null)" width="360px">
   <label for="reason">Reason (required)</label>
-  <textarea pTextarea id="reason" rows="3" class="w-full" maxlength="300" [(ngModel)]="reason"
+  <textarea appInput id="reason" rows="3" class="w-full" maxlength="300" [(ngModel)]="reason"
     placeholder="e.g. Guest changed mind, wrong item"></textarea>
   <ng-template #footer>
-    <p-button label="Back" severity="secondary" [text]="true" (onClick)="reasonDialog.set(null)" />
-    <p-button [label]="reasonDialog()?.confirmLabel ?? 'Confirm'" severity="danger" [disabled]="!reason.trim()"
-      (onClick)="confirmReason()" />
+    <app-button label="Back" severity="secondary" [text]="true" (clicked)="reasonDialog.set(null)" />
+    <app-button [label]="reasonDialog()?.confirmLabel ?? 'Confirm'" severity="danger" [disabled]="!reason.trim()"
+      (clicked)="confirmReason()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

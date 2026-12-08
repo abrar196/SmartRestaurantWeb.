@@ -27,7 +27,7 @@
   transition: transform 0.15s, box-shadow 0.15s;
 
   &:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08); }
-  &:focus-visible { outline: 2px solid var(--p-primary-color); outline-offset: 2px; }
+  &:focus-visible { outline: 2px solid var(--app-primary-color); outline-offset: 2px; }
   &.left { opacity: 0.6; }
 }
 
@@ -51,13 +51,13 @@
   gap: 0.2rem;
 
   strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .you { margin-left: 0.25rem; padding: 0 0.35rem; border-radius: 4px; background: var(--p-primary-100); color: var(--p-primary-800); font-size: 0.68rem; }
-  .meta { font-size: 0.8rem; color: var(--p-text-muted-color); }
+  .you { margin-left: 0.25rem; padding: 0 0.35rem; border-radius: 4px; background: var(--app-primary-100); color: var(--app-primary-800); font-size: 0.68rem; }
+  .meta { font-size: 0.8rem; color: var(--app-text-muted-color); }
   .code { font-family: ui-monospace, monospace; }
   .tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.15rem; }
 }
 
-.chev { color: var(--p-text-muted-color); }
+.chev { color: var(--app-text-muted-color); }
 
 .switch {
   flex-direction: row !important;
@@ -82,7 +82,7 @@
   justify-content: space-between;
   gap: 0.6rem;
   padding: 0.65rem 0.8rem;
-  border: 1px dashed var(--p-surface-300);
+  border: 1px dashed var(--app-surface-300);
   border-radius: 10px;
   font-size: 0.84rem;
 
@@ -90,3 +90,42 @@
 }
 
 .dim { opacity: 0.6; }
+
+/* ---------- Multi-outlet access ---------- */
+.outlet-access {
+  margin: 0;
+  padding: 0.7rem 0.85rem 0.8rem;
+  border: 1px solid var(--app-surface-200);
+  border-radius: 10px;
+  min-width: 0;
+
+  legend {
+    padding: 0 0.3rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+
+    small { font-weight: 400; color: var(--app-text-muted-color); margin-left: 0.3rem; }
+  }
+
+  > small { display: block; margin-top: 0.5rem; color: var(--app-text-muted-color); font-size: 0.78rem; }
+}
+
+.outlet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.4rem;
+}
+
+.outlet-opt {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem !important;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--app-surface-200);
+  border-radius: 8px;
+  font-weight: 500 !important;
+  cursor: pointer;
+
+  &.on { border-color: var(--app-gold); background: rgba(201, 162, 74, 0.08); }
+  input { width: auto; accent-color: var(--app-primary-color); }
+}

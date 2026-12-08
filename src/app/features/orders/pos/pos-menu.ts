@@ -1,16 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
 import { MenuItem } from '../../../core/api/api.models';
 import { TakaPipe } from '../../../shared/pipes/taka.pipe';
 import { PosStore } from './pos.store';
+import { AppInput } from '../../../shared/ui';
 
 /** Middle panel: menu by category with search. Tapping an item adds it to the new order. */
 @Component({
   selector: 'app-pos-menu',
-  imports: [FormsModule, IconFieldModule, InputIconModule, InputTextModule, TakaPipe],
+  imports: [FormsModule, AppInput, TakaPipe],
   templateUrl: './pos-menu.html',
   styleUrl: './pos-menu.scss',
 })

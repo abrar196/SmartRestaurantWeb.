@@ -1,16 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { AutoCompleteModule } from 'primeng/autocomplete';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
+import { MatAutocomplete, MatAutocompleteTrigger } from '@angular/material/autocomplete';
+import { MatChipGrid, MatChipInput, MatChipRemove, MatChipRow } from '@angular/material/chips';
+import { MatOption } from '@angular/material/core';
 import { Observable, catchError, finalize, forkJoin, of, tap } from 'rxjs';
 import { INGREDIENT_UNITS, Ingredient, IngredientUnit, SupplierLite } from '../../core/api/api.models';
 import { InventoryApiService } from '../../core/api/inventory-api.service';
@@ -21,6 +13,9 @@ import { createPoller } from '../../core/live/poller';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { UNIT_LABEL, unitShort } from './units';
+import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 
 /** Common allergens to pick from; free text is also allowed. */
 const ALLERGENS = ['peanut', 'tree nut', 'milk', 'egg', 'fish', 'shellfish', 'wheat', 'soy', 'sesame', 'mustard', 'beef'];
@@ -38,19 +33,23 @@ interface IngredientForm {
   allergens: string[];
   supplierId: number | null;
   isActive: boolean;
+  /** Edit only: the unit is fixed because the ingredient is already in use. */
+  unitLocked: boolean;
+  /** Edit only: values when the editor opened, so only real changes are sent. */
+  original?: { ingredientCode: string; unit: IngredientUnit; unitCost: number };
 }
 
 /** Chain-wide ingredient catalogue: names (English/Bangla), unit, reorder level, allergens, supplier. */
 @Component({
   selector: 'app-ingredients-page',
-  imports: [FormsModule, AutoCompleteModule, ButtonModule, DialogModule, IconFieldModule, InputIconModule, InputNumberModule, InputTextModule, SelectModule, ToggleSwitchModule, TooltipModule, LiveIndicator, TakaPipe],
+  imports: [FormsModule, MatAutocomplete, MatAutocompleteTrigger, MatOption, MatChipGrid, MatChipRow, MatChipRemove, MatChipInput, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, LiveIndicator, TakaPipe],
   templateUrl: './ingredients-page.html',
   styleUrl: './ingredients-page.scss',
 })
 export class IngredientsPage {
   private readonly api = inject(InventoryApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
 
   readonly canEdit = this.auth.hasPermission(Permission.IngredientManage);
   readonly unitShort = unitShort;
@@ -103,7 +102,7 @@ export class IngredientsPage {
   allergenMatches: string[] = [];
 
   private blank(): IngredientForm {
-    return { id: 0, ingredientCode: '', name: '', nameBn: '', category: this.category() ?? '', unit: 'Kilogram', unitCost: null, reorderLevel: null, allergens: [], supplierId: null, isActive: true };
+    return { id: 0, ingredientCode: '', name: '', nameBn: '', category: this.category() ?? '', unit: 'Kilogram', unitCost: null, reorderLevel: null, allergens: [], supplierId: null, isActive: true, unitLocked: false };
   }
 
   newIngredient(): void {
@@ -125,8 +124,16 @@ export class IngredientsPage {
       allergens: this.allergens(i),
       supplierId: i.supplierId,
       isActive: i.isActive,
+      unitLocked: i.unitLocked ?? true,
+      original: { ingredientCode: i.ingredientCode, unit: i.unit, unitCost: i.unitCost },
     };
     this.open.set(true);
+  }
+
+  /** True when the editor would change the unit cost of an existing ingredient. */
+  costChanged(): boolean {
+    const o = this.form.original;
+    return !!o && this.form.unitCost !== null && this.form.unitCost !== o.unitCost;
   }
 
   filterCategories(q: string): void {
@@ -141,14 +148,27 @@ export class IngredientsPage {
     this.allergenMatches = s && !list.includes(s) && !this.form.allergens.includes(s) ? [s, ...list] : list;
   }
 
+  addAllergen(value: string): void {
+    const a = value.trim().toLowerCase();
+    if (a && !this.form.allergens.includes(a)) this.form.allergens = [...this.form.allergens, a];
+    this.filterAllergens('');
+  }
+
+  removeAllergen(value: string): void {
+    this.form.allergens = this.form.allergens.filter((a) => a !== value);
+  }
+
   allergenString(): string {
     return this.form.allergens.map((a) => a.trim().toLowerCase()).filter(Boolean).join(',');
   }
 
   formError(): string | null {
     const f = this.form;
-    if (!f.id && !f.ingredientCode.trim()) return 'Code is required';
+    if (!f.ingredientCode.trim()) return 'Code is required';
+    const code = f.ingredientCode.trim().toLowerCase();
+    if (this.ingredients().some((i) => i.ingredientId !== f.id && i.ingredientCode.toLowerCase() === code)) return 'This code is already used';
     if (!f.name.trim()) return 'Name is required';
+    if (f.unitCost !== null && f.unitCost < 0) return 'Cost cannot be negative';
     if (this.allergenString().length > 200) return 'Allergen list is too long';
     return null;
   }
@@ -164,8 +184,16 @@ export class IngredientsPage {
       allergenTags: this.allergenString() || null,
       supplierId: f.supplierId,
     };
+    const o = f.original;
     const call = f.id
-      ? this.api.updateIngredient(f.id, { ...common, isActive: f.isActive })
+      ? this.api.updateIngredient(f.id, {
+          ...common,
+          isActive: f.isActive,
+          // Only what changed, so a code, unit or cost nobody touched is never re-sent.
+          ingredientCode: o && f.ingredientCode.trim() !== o.ingredientCode ? f.ingredientCode.trim() : undefined,
+          unit: o && !f.unitLocked && f.unit !== o.unit ? f.unit : undefined,
+          unitCost: this.costChanged() ? f.unitCost! : undefined,
+        })
       : this.api.createIngredient({ ...common, ingredientCode: f.ingredientCode.trim(), unit: f.unit, unitCost: f.unitCost ?? 0 });
     this.busy.set(true);
     call

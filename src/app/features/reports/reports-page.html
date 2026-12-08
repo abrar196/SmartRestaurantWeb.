@@ -4,8 +4,8 @@
     <p>Business days run 4:00 AM to 4:00 AM Dhaka time · {{ rangeLabel() }}</p>
   </div>
   <div class="head-actions">
-    <p-button icon="pi pi-print" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Print" pTooltip="Print" (onClick)="print()" />
-    <p-button icon="pi pi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (onClick)="reload()" />
+    <app-button icon="mi mi-print" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Print" matTooltip="Print" (clicked)="print()" />
+    <app-button icon="mi mi-refresh" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Reload" [loading]="loading()" (clicked)="reload()" />
   </div>
 </div>
 
@@ -25,15 +25,15 @@
 </div>
 
 <div class="tabs no-print">
-  <button type="button" [class.active]="tab() === 'sales'" (click)="tab.set('sales')"><i class="pi pi-chart-bar"></i> Sales</button>
-  <button type="button" [class.active]="tab() === 'pl'" (click)="tab.set('pl')"><i class="pi pi-wallet"></i> Profit &amp; loss</button>
-  <button type="button" [class.active]="tab() === 'vat'" (click)="tab.set('vat')"><i class="pi pi-percentage"></i> VAT</button>
-  <button type="button" [class.active]="tab() === 'payments'" (click)="tab.set('payments')"><i class="pi pi-credit-card"></i> Payments &amp; staff</button>
-  <button type="button" [class.active]="tab() === 'stock'" (click)="tab.set('stock')"><i class="pi pi-box"></i> Stock value</button>
+  <button type="button" [class.active]="tab() === 'sales'" (click)="tab.set('sales')"><i class="mi mi-bar_chart"></i> Sales</button>
+  <button type="button" [class.active]="tab() === 'pl'" (click)="tab.set('pl')"><i class="mi mi-account_balance_wallet"></i> Profit &amp; loss</button>
+  <button type="button" [class.active]="tab() === 'vat'" (click)="tab.set('vat')"><i class="mi mi-percent"></i> VAT</button>
+  <button type="button" [class.active]="tab() === 'payments'" (click)="tab.set('payments')"><i class="mi mi-credit_card"></i> Payments &amp; staff</button>
+  <button type="button" [class.active]="tab() === 'stock'" (click)="tab.set('stock')"><i class="mi mi-inventory_2"></i> Stock value</button>
 </div>
 
 @if (error(); as e) {
-  <div class="card err-box"><i class="pi pi-exclamation-circle"></i> {{ e }}</div>
+  <div class="card err-box"><i class="mi mi-error"></i> {{ e }}</div>
 }
 
 <div class="print-area" [class.dim]="loading()">
@@ -48,7 +48,7 @@
               <strong class="tabular">{{ k.format === 'taka' ? (k.value | taka) : k.value.toLocaleString('en-IN') }}</strong>
               @if (k.delta !== null) {
                 <small class="delta" [class.up]="k.delta > 0" [class.down]="k.delta < 0">
-                  <i [class]="k.delta > 0 ? 'pi pi-arrow-up' : k.delta < 0 ? 'pi pi-arrow-down' : 'pi pi-minus'"></i>
+                  <i [class]="k.delta > 0 ? 'mi mi-arrow_upward' : k.delta < 0 ? 'mi mi-arrow_downward' : 'mi mi-remove'"></i>
                   {{ k.delta > 0 ? '+' : k.delta < 0 ? '−' : '' }}{{ abs(k.delta) }}% vs previous {{ days() }} day{{ days() === 1 ? '' : 's' }}
                 </small>
               } @else {
@@ -67,7 +67,7 @@
               </div>
               <div class="acts no-print">
                 <button type="button" class="link" (click)="showTable.set(!showTable())">{{ showTable() ? 'Show chart' : 'Show table' }}</button>
-                <button type="button" class="link" (click)="exportDaily()"><i class="pi pi-download"></i> CSV</button>
+                <button type="button" class="link" (click)="exportDaily()"><i class="mi mi-download"></i> CSV</button>
               </div>
             </div>
             @if (!showTable()) {
@@ -118,7 +118,7 @@
         <section class="card block">
           <div class="block-head">
             <h3>Best sellers</h3>
-            <button type="button" class="link no-print" (click)="exportTopItems()"><i class="pi pi-download"></i> CSV</button>
+            <button type="button" class="link no-print" (click)="exportTopItems()"><i class="mi mi-download"></i> CSV</button>
           </div>
           <div class="tbl">
             <div class="row th c5"><span>#  Item</span><span class="n">Sold</span><span class="n">Revenue</span><span class="n">Profit</span><span class="n">Margin</span></div>
@@ -137,7 +137,7 @@
           <small class="muted">Profit = revenue − ingredient cost recorded on each order line (dishes without a recipe show full revenue as profit).</small>
         </section>
       } @else if (loading()) {
-        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading sales…</h3></div>
+        <div class="card empty"><i class="mi mi-spin mi-progress_activity"></i><h3>Loading sales…</h3></div>
       }
     }
 
@@ -148,7 +148,7 @@
           <section class="card block">
             <div class="block-head">
               <h3>Profit &amp; loss</h3>
-              <button type="button" class="link no-print" (click)="exportPl()"><i class="pi pi-download"></i> CSV</button>
+              <button type="button" class="link no-print" (click)="exportPl()"><i class="mi mi-download"></i> CSV</button>
             </div>
             <dl class="stmt big">
               <div><dt>Net sales <small>(after discounts, before VAT &amp; service charge)</small></dt><dd>{{ x.pl.netSales | taka }}</dd></div>
@@ -160,14 +160,14 @@
               <div><dt>− Operating expenses</dt><dd>−{{ x.pl.operatingExpenses | taka }}</dd></div>
               <div class="net" [class.loss]="x.pl.netProfit < 0">
                 <dt>
-                  <i [class]="x.pl.netProfit < 0 ? 'pi pi-arrow-down' : 'pi pi-arrow-up'"></i>
+                  <i [class]="x.pl.netProfit < 0 ? 'mi mi-arrow_downward' : 'mi mi-arrow_upward'"></i>
                   Net {{ x.pl.netProfit < 0 ? 'loss' : 'profit' }} <small>{{ x.pl.netMarginPercent }}% margin</small>
                 </dt>
                 <dd>{{ x.pl.netProfit < 0 ? '−' : '' }}{{ abs(x.pl.netProfit) | taka }}</dd>
               </div>
             </dl>
             <div class="info">
-              <i class="pi pi-info-circle"></i>
+              <i class="mi mi-info"></i>
               <span>Collected for others, not income: VAT <b>{{ x.pl.vatCollected | taka }}</b> (government) · service charge <b>{{ x.pl.serviceChargeCollected | taka }}</b> (staff).</span>
             </div>
           </section>
@@ -192,7 +192,7 @@
         </div>
         <small class="muted">Cash paid to suppliers for stock is counted through ingredient cost when food is used, not as an expense.</small>
       } @else if (loading()) {
-        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+        <div class="card empty"><i class="mi mi-spin mi-progress_activity"></i><h3>Loading…</h3></div>
       }
     }
 
@@ -220,7 +220,7 @@
         <section class="card block">
           <div class="block-head">
             <h3>By business day</h3>
-            <button type="button" class="link no-print" (click)="exportVat()"><i class="pi pi-download"></i> CSV for the accountant</button>
+            <button type="button" class="link no-print" (click)="exportVat()"><i class="mi mi-download"></i> CSV for the accountant</button>
           </div>
           <div class="tbl scroll">
             <div class="row th c6"><span>Day</span><span class="n">Bills</span><span class="n">Taxable</span><span class="n">Service ch.</span><span class="n">VAT</span><span class="n">Total</span></div>
@@ -230,10 +230,10 @@
           </div>
         </section>
         @if (v.refundsGross > 0) {
-          <div class="info warn"><i class="pi pi-exclamation-triangle"></i><span>Refunds of <b>{{ v.refundsGross | taka }}</b> were made in this period. They are not taken off the VAT above. Confirm the treatment with your accountant.</span></div>
+          <div class="info warn"><i class="mi mi-warning"></i><span>Refunds of <b>{{ v.refundsGross | taka }}</b> were made in this period. They are not taken off the VAT above. Confirm the treatment with your accountant.</span></div>
         }
       } @else if (loading()) {
-        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+        <div class="card empty"><i class="mi mi-spin mi-progress_activity"></i><h3>Loading…</h3></div>
       }
     }
 
@@ -248,7 +248,7 @@
         <section class="card block">
           <div class="block-head">
             <h3>By payment method</h3>
-            <button type="button" class="link no-print" (click)="exportPayments()"><i class="pi pi-download"></i> CSV</button>
+            <button type="button" class="link no-print" (click)="exportPayments()"><i class="mi mi-download"></i> CSV</button>
           </div>
           <div class="tbl">
             <div class="row th c6m"><span>Method</span><span>Net</span><span class="n">Payments</span><span class="n">Collected</span><span class="n">Refunded</span><span class="n">Net</span></div>
@@ -268,7 +268,7 @@
           <section class="card block">
             <div class="block-head">
               <h3>By cashier</h3>
-              <button type="button" class="link no-print" (click)="exportCashiers()"><i class="pi pi-download"></i> CSV</button>
+              <button type="button" class="link no-print" (click)="exportCashiers()"><i class="mi mi-download"></i> CSV</button>
             </div>
             <div class="tbl">
               <div class="row th c6"><span>Cashier</span><span class="n">Payments</span><span class="n">Cash</span><span class="n">Non-cash</span><span class="n">Total</span><span class="n">Refunds approved</span></div>
@@ -286,7 +286,7 @@
           </section>
         }
       } @else if (loading()) {
-        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+        <div class="card empty"><i class="mi mi-spin mi-progress_activity"></i><h3>Loading…</h3></div>
       }
     }
 
@@ -312,13 +312,13 @@
           <section class="card block">
             <div class="block-head">
               <h3>Highest value items</h3>
-              <button type="button" class="link no-print" (click)="exportStock()"><i class="pi pi-download"></i> CSV (all)</button>
+              <button type="button" class="link no-print" (click)="exportStock()"><i class="mi mi-download"></i> CSV (all)</button>
             </div>
             <div class="tbl scroll">
               <div class="row th c4"><span>Ingredient</span><span class="n">On hand</span><span class="n">Unit cost</span><span class="n">Value</span></div>
               @for (i of stockItems(); track i.ingredientId) {
                 <div class="row c4">
-                  <span>{{ i.name }} @if (i.belowReorderLevel) { <em class="low"><i class="pi pi-exclamation-triangle"></i> low</em> }</span>
+                  <span>{{ i.name }} @if (i.belowReorderLevel) { <em class="low"><i class="mi mi-warning"></i> low</em> }</span>
                   <span class="n tabular">{{ i.quantityOnHand }} {{ i.unit }}</span>
                   <span class="n tabular">{{ i.unitCost | taka }}</span>
                   <span class="n tabular"><b>{{ i.value | taka }}</b></span>
@@ -329,7 +329,7 @@
         </div>
         <small class="muted">A snapshot of today at current purchase prices. The date range does not apply; past stock values cannot be rebuilt.</small>
       } @else if (loading()) {
-        <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+        <div class="card empty"><i class="mi mi-spin mi-progress_activity"></i><h3>Loading…</h3></div>
       }
     }
   }

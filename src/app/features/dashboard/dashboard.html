@@ -1,120 +1,404 @@
+<!-- ===== Header: greeting, my attendance, live status ===== -->
 <div class="page-head">
-  <div>
-    <h1>{{ greeting() }}, {{ firstName() }} 👋</h1>
-    <p>Business day {{ clock.businessDate() }} · here's what's happening right now</p>
+  <div class="hello">
+    <h1>{{ greeting() }}, {{ firstName() }}</h1>
+    <p>Business day {{ clock.businessDate() }} · {{ clock.dhakaTime() }}</p>
   </div>
-  <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+  <div class="head-side">
+    @if (can.attendance) {
+      <app-my-attendance-card [compact]="true" />
+    }
+    <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="refreshAll()" />
+  </div>
 </div>
 
-<!-- ===== KPI row ===== -->
-<section class="kpis">
-  @if (can.sales) {
-    <div class="kpi card rise-in">
-      <div class="chip green"><i class="pi pi-wallet"></i></div>
-      <div>
-        <span class="label">Today's sales</span>
-        <strong>@if (loaded()) { <app-count-up [value]="sales()?.grandTotal ?? 0" format="taka" /> } @else { <p-skeleton width="7rem" height="1.6rem" /> }</strong>
-        <small>VAT {{ sales()?.vatTotal ?? 0 | taka }}</small>
+<!-- ===== Filter bar: the range applies to sales, profit and charts; live panels are always "now" ===== -->
+@if (can.sales) {
+  <div class="filters card">
+    <div class="seg" role="group" aria-label="Date range">
+      @for (r of ranges; track r.id) {
+        <button type="button" [class.on]="state().range === r.id" [attr.aria-pressed]="state().range === r.id" (click)="setRange(r.id); showCustom.set(false)">
+          {{ r.label }}
+        </button>
+      }
+      <button type="button" [class.on]="state().range === 'custom'" [attr.aria-pressed]="state().range === 'custom'" (click)="showCustom.set(!showCustom())">
+        <i class="mi mi-calendar_month"></i> Custom
+      </button>
+    </div>
+    @if (showCustom() || state().range === 'custom') {
+      <div class="custom">
+        <label>From <input type="date" [value]="state().from" [max]="maxDate()" (change)="setCustom('from', $any($event.target).value)" /></label>
+        <label>To <input type="date" [value]="state().to" [max]="maxDate()" (change)="setCustom('to', $any($event.target).value)" /></label>
+        <small class="muted">up to {{ maxCustomDays }} days</small>
       </div>
-    </div>
-    <div class="kpi card rise-in" style="animation-delay: 40ms">
-      <div class="chip blue"><i class="pi pi-receipt"></i></div>
-      <div>
-        <span class="label">Bills paid</span>
-        <strong><app-count-up [value]="sales()?.billCount ?? 0" /></strong>
-        <small>Avg {{ sales()?.averageBill ?? 0 | taka }}</small>
-      </div>
-    </div>
-  }
-  <div class="kpi card rise-in" style="animation-delay: 80ms">
-    <div class="chip amber"><i class="pi pi-th-large"></i></div>
-    <div>
-      <span class="label">Tables occupied</span>
-      <strong><app-count-up [value]="occupied()" /><span class="of"> / {{ usableTables() }}</span></strong>
-      <small>{{ occupancy() }}% full</small>
-    </div>
-    <div class="ring" [style.--p]="occupancy()"><span>{{ occupancy() }}%</span></div>
+    }
+    <span class="spacer"></span>
+    <span class="range-pill"><i class="mi mi-event_note"></i> {{ rangeLabel() }}</span>
   </div>
-  @if (can.sessions) {
-    <div class="kpi card rise-in" style="animation-delay: 120ms">
-      <div class="chip violet"><i class="pi pi-users"></i></div>
-      <div>
-        <span class="label">Guests in house</span>
-        <strong><app-count-up [value]="guestsSeated()" /></strong>
-        <small>{{ takeawayOpen() }} takeaway open</small>
+}
+
+<!-- ===== KPI row ===== -->
+@let kpiCount = (can.sales ? 3 : 0) + 1 + (can.kitchen ? 1 : 0);
+<section class="kpis" [style.--n]="kpiCount">
+  @if (can.sales) {
+    <!-- Sales -->
+    <a class="kpi card rise-in" [routerLink]="'/reports'" [queryParams]="reportLink('sales')" aria-label="Sales: open the sales report">
+      <div class="kpi-top">
+        <span class="chip green"><i class="mi mi-account_balance_wallet"></i></span>
+        <span class="label">{{ isToday() ? "Today's sales" : 'Sales' }}</span>
       </div>
-    </div>
+      <strong class="value">
+        @if (sales(); as s) { <app-count-up [value]="s.grandTotal" format="taka" /> } @else { <app-skeleton width="7rem" height="1.7rem" /> }
+      </strong>
+      <ng-container *ngTemplateOutlet="deltaTpl; context: { d: salesDelta()?.sales }" />
+      <app-sparkline [values]="salesSpark()" [matTooltip]="'Daily sales, ' + sparkCaption()" />
+      <small class="foot">VAT {{ sales()?.vatTotal ?? 0 | taka }} · {{ sales()?.guestCount ?? 0 }} guests</small>
+    </a>
+
+    <!-- Bills -->
+    <a class="kpi card rise-in" style="animation-delay: 40ms" [routerLink]="isToday() && can.billsPage ? '/bills' : '/reports'"
+      [queryParams]="isToday() && can.billsPage ? null : reportLink('sales')" aria-label="Bills paid: open bills">
+      <div class="kpi-top">
+        <span class="chip blue"><i class="mi mi-receipt_long"></i></span>
+        <span class="label">Bills paid</span>
+      </div>
+      <strong class="value">
+        @if (sales(); as s) { <app-count-up [value]="s.billCount" /> } @else { <app-skeleton width="4rem" height="1.7rem" /> }
+      </strong>
+      <ng-container *ngTemplateOutlet="deltaTpl; context: { d: salesDelta()?.bills }" />
+      <app-sparkline [values]="billsSpark()" style="--c: var(--app-blue-500)" [matTooltip]="'Bills per day, ' + sparkCaption()" />
+      <small class="foot">Average bill {{ sales()?.averageBill ?? 0 | taka }}</small>
+    </a>
+
+    <!-- Gross profit -->
+    <a class="kpi card rise-in" style="animation-delay: 80ms" [routerLink]="'/reports'" [queryParams]="reportLink('pl')" aria-label="Gross profit: open profit and loss">
+      <div class="kpi-top">
+        <span class="chip gold"><i class="mi mi-insights"></i></span>
+        <span class="label">Gross profit</span>
+      </div>
+      <strong class="value">
+        @if (pl(); as p) { <app-count-up [value]="p.grossProfit" format="taka" /> } @else { <app-skeleton width="6rem" height="1.7rem" /> }
+      </strong>
+      @if (isToday()) {
+        <span class="delta flat"><i class="mi mi-percent"></i> {{ (pl()?.grossMarginPercent ?? 0).toFixed(1) }}% margin</span>
+      } @else {
+        <ng-container *ngTemplateOutlet="deltaTpl; context: { d: profitDelta() }" />
+      }
+      <div class="meter" [matTooltip]="'Gross margin ' + (pl()?.grossMarginPercent ?? 0).toFixed(1) + '%'">
+        <span [style.width.%]="pl()?.grossMarginPercent ?? 0"></span>
+      </div>
+      <small class="foot">Net profit {{ pl()?.netProfit ?? 0 | taka }}</small>
+    </a>
   }
-  @if (can.kitchen) {
-    <div class="kpi card rise-in" [class.alarm]="lateCount() > 0" style="animation-delay: 160ms">
-      <div class="chip" [class.red]="lateCount() > 0" [class.teal]="lateCount() === 0"><i class="pi pi-stopwatch"></i></div>
-      <div>
-        <span class="label">Kitchen queue</span>
-        <strong><app-count-up [value]="tickets().length" /></strong>
-        <small>
-          @if (lateCount() > 0) { <span class="late-text">{{ lateCount() }} late</span> } @else { All on time }
-        </small>
-      </div>
+
+  <!-- Tables (live) -->
+  <a class="kpi card rise-in" style="animation-delay: 120ms" [routerLink]="can.floorPage ? '/floor' : null" [class.static]="!can.floorPage" aria-label="Tables occupied: open the floor">
+    <div class="kpi-top">
+      <span class="chip coral"><i class="mi mi-grid_view"></i></span>
+      <span class="label">Tables occupied</span>
+      <span class="live-tag">Live</span>
     </div>
+    <div class="value-row">
+      <strong class="value"><app-count-up [value]="occupied()" /><span class="of"> / {{ usableTables() }}</span></strong>
+      <div class="ring" [style.--p]="occupancy()"><span>{{ occupancy() }}%</span></div>
+    </div>
+    <span class="delta flat"><i class="mi mi-group"></i> {{ guestsSeated() }} guests in house</span>
+    <div class="mini-legend">
+      <span><i class="sw Available"></i>{{ statusCounts()['Available'] }} free</span>
+      <span><i class="sw Reserved"></i>{{ statusCounts()['Reserved'] }} reserved</span>
+      <span><i class="sw Cleaning"></i>{{ statusCounts()['Cleaning'] }} cleaning</span>
+    </div>
+  </a>
+
+  @if (can.kitchen) {
+    <!-- Kitchen (live) -->
+    <a class="kpi card rise-in" style="animation-delay: 160ms" routerLink="/kitchen" [class.alarm]="lateCount() > 0" aria-label="Kitchen queue: open the kitchen display">
+      <div class="kpi-top">
+        <span class="chip" [class.red]="lateCount() > 0" [class.teal]="lateCount() === 0"><i class="mi mi-timer"></i></span>
+        <span class="label">Kitchen queue</span>
+        <span class="live-tag">Live</span>
+      </div>
+      <strong class="value"><app-count-up [value]="tickets().length" /><span class="of"> tickets</span></strong>
+      @if (lateCount() > 0) {
+        <span class="delta down"><i class="mi mi-warning"></i> {{ lateCount() }} running late</span>
+      } @else {
+        <span class="delta up"><i class="mi mi-check_circle"></i> All on time</span>
+      }
+      <div class="split" [matTooltip]="newCount() + ' new · ' + cookingCount() + ' cooking'">
+        <span class="s-new" [style.flex]="newCount() || 0.0001"></span>
+        <span class="s-cook" [style.flex]="cookingCount() || 0.0001"></span>
+      </div>
+      <small class="foot">{{ newCount() }} new · {{ cookingCount() }} cooking</small>
+    </a>
   }
 </section>
 
+<ng-template #deltaTpl let-d="d">
+  @if (d && d.pct !== null) {
+    <span class="delta" [class]="'delta ' + d.dir">
+      <i [class]="d.dir === 'up' ? 'mi mi-arrow_upward' : d.dir === 'down' ? 'mi mi-arrow_downward' : 'mi mi-remove'"></i>
+      {{ d.pct > 0 ? '+' : '' }}{{ d.pct }}% <small>{{ compareText() }}</small>
+    </span>
+  } @else if (d) {
+    <span class="delta flat"><i class="mi mi-remove"></i> no sales to compare <small>{{ compareText() }}</small></span>
+  } @else {
+    <span class="delta flat"><app-skeleton width="8rem" height="0.9rem" /></span>
+  }
+</ng-template>
+
+<!-- ===== Widgets ===== -->
 <div class="grid">
-  <!-- ===== Live floor ===== -->
-  <section class="card panel floor">
+  @if (can.sales) {
+    <!-- Sales by hour / by day -->
+    <section class="card panel w8">
+      <header>
+        <div>
+          <h2><i class="mi mi-bar_chart"></i> {{ singleDay() ? 'Sales by hour' : 'Sales by day' }}</h2>
+          <small class="sub">{{ rangeLabel() }}{{ singleDay() ? '' : (bestDay() && bestDay()!.sales > 0 ? ' · best day ' + bestDay()!.day.slice(5) : '') }}</small>
+        </div>
+        <a class="go-sm" [routerLink]="'/reports'" [queryParams]="reportLink('sales')">Sales report <i class="mi mi-arrow_forward"></i></a>
+      </header>
+      @if (singleDay()) {
+        @if (dayBills() === null) {
+          <app-skeleton height="15rem" />
+        } @else if (hourlyHasData()) {
+          <app-hourly-chart [data]="hourly()" [seriesLabel]="isToday() ? 'Today' : rangeLabel()" [compareLabel]="compareDayLabel()"
+            [currentSlot]="nowSlot()" />
+        } @else {
+          <div class="calm tall"><i class="mi mi-show_chart"></i><p>No paid bills yet for this day.</p><small>Bars fill in hour by hour as bills are paid.</small></div>
+        }
+      } @else {
+        @if (!daily().length) {
+          <app-skeleton height="15rem" />
+        } @else if (bestDay()?.sales) {
+          <app-bar-chart [data]="dailyBars()" format="taka" [height]="210" ariaLabel="Sales by day" />
+        } @else {
+          <div class="calm tall"><i class="mi mi-show_chart"></i><p>No sales in this range.</p></div>
+        }
+      }
+    </section>
+
+    <!-- Payments -->
+    <section class="card panel w4">
+      <header>
+        <div>
+          <h2><i class="mi mi-credit_card"></i> Payment methods</h2>
+          <small class="sub">{{ rangeLabel() }}</small>
+        </div>
+        <a class="go-sm" [routerLink]="'/reports'" [queryParams]="reportLink('payments')">Details <i class="mi mi-arrow_forward"></i></a>
+      </header>
+      @if (sales() === null) {
+        <app-skeleton height="10rem" />
+      } @else if (paymentItems().length) {
+        <app-payment-donut [items]="paymentItems()" />
+        @if (orderTypes().length) {
+          <div class="channels">
+            <small class="muted">Sales channels</small>
+            <div class="chan-bar">
+              @for (o of orderTypes(); track o.orderType) {
+                <span [class]="'c-' + o.orderType" [style.flex]="o.pct || 0.0001" [matTooltip]="orderTypeLabel(o.orderType) + ': ' + (o.amount | taka) + ' · ' + o.orderCount + ' orders'"></span>
+              }
+            </div>
+            <div class="chan-legend">
+              @for (o of orderTypes(); track o.orderType) {
+                <span><i [class]="'sw c-' + o.orderType"></i>{{ orderTypeLabel(o.orderType) }} <b>{{ o.orderCount }}</b></span>
+              }
+            </div>
+          </div>
+        }
+      } @else {
+        <div class="calm"><i class="mi mi-account_balance_wallet"></i><p>No payments in this range</p></div>
+      }
+    </section>
+  }
+
+  <!-- Live floor -->
+  <section class="card panel w8 floor">
     <header>
-      <h2><i class="pi pi-map"></i> Live floor</h2>
+      <div>
+        <h2><i class="mi mi-map"></i> Live floor</h2>
+        <small class="sub">{{ occupied() }} of {{ usableTables() }} tables in use · {{ guestsSeated() }} guests</small>
+      </div>
       <div class="legend">
         <span><i class="sw Available"></i>Free</span>
         <span><i class="sw Occupied"></i>Occupied</span>
         <span><i class="sw Reserved"></i>Reserved</span>
         <span><i class="sw Cleaning"></i>Cleaning</span>
+        <span><i class="sw long"></i>Over 1 h</span>
       </div>
     </header>
     @for (section of floor()?.sections ?? []; track section.sectionId) {
       @if (section.isActive && section.tables.length) {
         <h3>{{ section.name }}</h3>
         <div class="tables">
-          @for (t of section.tables; track t.restaurantTableId + t.status) {
-            <div class="tbl flash-in" [class]="'tbl flash-in ' + t.status"
-              [pTooltip]="t.status === 'Occupied' && t.seatedSince ? t.currentGuestCount + ' guests · seated ' + clock.elapsed(t.seatedSince) : t.status"
-              tooltipPosition="top">
+          @for (t of section.tables; track t.restaurantTableId) {
+            <button type="button" [class]="'tbl ' + t.status" [class.long]="isLong(t)" [class.clickable]="can.floorPage"
+              [matTooltip]="tableTip(t)" matTooltipPosition="above" (click)="openTable()" [attr.aria-label]="tableTip(t)">
               <strong>{{ t.tableNumber }}</strong>
               @if (t.status === 'Occupied' && t.seatedSince) {
-                <small class="tabular">{{ clock.minutesSince(t.seatedSince) }}m</small>
+                <small class="tabular"><i class="mi mi-schedule"></i>{{ clock.minutesSince(t.seatedSince) }}m</small>
+                <small class="guests"><i class="mi mi-person"></i>{{ t.currentGuestCount ?? 0 }}</small>
+              } @else if (t.status === 'Reserved') {
+                <small><i class="mi mi-bookmark"></i>{{ t.capacity }}</small>
+              } @else if (t.status === 'Cleaning') {
+                <small><i class="mi mi-cleaning_services"></i>{{ t.capacity }}</small>
               } @else {
-                <small><i class="pi pi-user"></i>{{ t.capacity }}</small>
+                <small><i class="mi mi-person"></i>{{ t.capacity }}</small>
               }
-            </div>
+            </button>
           }
         </div>
       }
     } @empty {
-      @if (!loaded()) {
-        <p-skeleton height="8rem" />
-      } @else {
-        <p class="muted">No tables set up yet.</p>
-      }
+      @if (!liveLoaded()) { <app-skeleton height="8rem" /> } @else { <div class="calm"><i class="mi mi-grid_view"></i><p>No tables set up yet.</p></div> }
     }
-    @if (can.pos) {
-      <a routerLink="/orders" class="go">Open POS <i class="pi pi-arrow-right"></i></a>
-    }
+    <div class="links">
+      @if (can.floorPage) { <a routerLink="/floor" class="go">Manage floor <i class="mi mi-arrow_forward"></i></a> }
+      @if (can.pos) { <a routerLink="/orders" class="go">Open POS <i class="mi mi-arrow_forward"></i></a> }
+    </div>
   </section>
 
-  <!-- ===== Kitchen queue ===== -->
-  @if (can.kitchen) {
-    <section class="card panel kitchen">
+  <!-- Right column: needs attention + staff -->
+  <div class="w4 stack-col">
+    @if (can.alerts || can.kitchen || can.cash) {
+      <section class="card panel attention">
+        <header>
+          <h2><i class="mi mi-flag"></i> Needs attention</h2>
+          @if (attention().length) { <span class="pill red">{{ attention().length }}</span> }
+        </header>
+        @for (a of attention().slice(0, 7); track a.key) {
+          <div [class]="'att sev-' + a.severity">
+            <span class="att-icon"><i [class]="a.icon"></i></span>
+            <div class="att-main">
+              <p>{{ a.title }} @if (a.count > 1) { <span class="count">×{{ a.count }}</span> }</p>
+              <small>{{ a.detail }}</small>
+              <div class="att-actions">
+                @if (a.action; as act) {
+                  <a [routerLink]="act.route" [queryParams]="act.queryParams ?? null" class="act">{{ act.label }} <i class="mi mi-arrow_forward"></i></a>
+                }
+                @if (a.ids.length && can.dismiss) {
+                  <button type="button" class="dismiss" [disabled]="dismissing() === a.key" (click)="dismiss(a)" matTooltip="Mark as read">Dismiss</button>
+                }
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="calm"><i class="mi mi-verified"></i><p>Nothing needs you right now.</p></div>
+        }
+        @if (attention().length > 7) { <small class="muted more">+{{ attention().length - 7 }} more in the alerts bell</small> }
+      </section>
+    }
+
+    @if (can.staff) {
+      <a class="card panel staff" routerLink="/attendance" aria-label="Staff today: open attendance">
+        <header>
+          <h2><i class="mi mi-badge"></i> Staff today</h2>
+          <i class="mi mi-arrow_forward go-icon"></i>
+        </header>
+        @if (staffToday(); as s) {
+          @if (s.holiday) { <p class="holiday"><i class="mi mi-celebration"></i> {{ s.holiday }}</p> }
+          <div class="staff-big">
+            <strong class="tabular">{{ s.present }}<span class="of"> / {{ s.total }}</span></strong>
+            <small>present · {{ s.onDuty }} on duty now</small>
+          </div>
+          <div class="staff-bar">
+            <span class="b-present" [style.flex]="s.present - s.late || 0.0001" [matTooltip]="(s.present - s.late) + ' on time'"></span>
+            <span class="b-late" [style.flex]="s.late || 0.0001" [matTooltip]="s.late + ' late'"></span>
+            <span class="b-away" [style.flex]="s.away || 0.0001" [matTooltip]="s.away + ' absent or on leave'"></span>
+            <span class="b-none" [style.flex]="s.unmarked + s.off || 0.0001" [matTooltip]="s.unmarked + ' not marked · ' + s.off + ' off'"></span>
+          </div>
+          <div class="staff-legend">
+            <span><i class="sw b-late"></i>{{ s.late }} late</span>
+            <span><i class="sw b-away"></i>{{ s.away }} away</span>
+            <span><i class="sw b-none"></i>{{ s.unmarked }} not marked</span>
+          </div>
+          @if (s.lateNames.length) { <small class="muted">Late: {{ s.lateNames.join(', ') }}</small> }
+        } @else {
+          <app-skeleton height="5rem" />
+        }
+      </a>
+    }
+  </div>
+
+  @if (can.sales) {
+    <!-- Best sellers -->
+    <section class="card panel w4">
       <header>
-        <h2><i class="pi pi-bolt"></i> Kitchen</h2>
+        <h2><i class="mi mi-star"></i> Best sellers</h2>
+        <div class="seg sm" role="group" aria-label="Rank best sellers by">
+          <button type="button" [class.on]="sellerSort() === 'quantitySold'" (click)="sellerSort.set('quantitySold')">Qty</button>
+          <button type="button" [class.on]="sellerSort() === 'revenue'" (click)="sellerSort.set('revenue')">Revenue</button>
+          <button type="button" [class.on]="sellerSort() === 'profit'" (click)="sellerSort.set('profit')">Profit</button>
+        </div>
+      </header>
+      @if (sales() === null) {
+        <app-skeleton height="10rem" />
+      }
+      @for (i of topItems(); track i.menuItemId; let idx = $index) {
+        <div class="top">
+          <span class="rank" [class.gold]="idx === 0">{{ idx + 1 }}</span>
+          <div class="top-main">
+            <div class="top-line">
+              <span class="name">{{ i.itemName }}</span>
+              <strong class="tabular">
+                @switch (sellerSort()) {
+                  @case ('quantitySold') { {{ i.quantitySold }} sold }
+                  @case ('revenue') { {{ i.revenue | taka }} }
+                  @case ('profit') { {{ i.profit | taka }} }
+                }
+              </strong>
+            </div>
+            <div class="bar soft"><span [style.width.%]="i.pct"></span></div>
+            <small class="muted">{{ i.quantitySold }} sold · {{ i.revenue | taka }} revenue · {{ i.profit | taka }} profit</small>
+          </div>
+        </div>
+      } @empty {
+        @if (sales() !== null) { <div class="calm"><i class="mi mi-menu_book"></i><p>Best sellers will appear here</p></div> }
+      }
+    </section>
+
+    <!-- Profit snapshot -->
+    <a class="card panel w4 profit" [routerLink]="'/reports'" [queryParams]="reportLink('pl')" aria-label="Profit snapshot: open profit and loss">
+      <header>
+        <div>
+          <h2><i class="mi mi-insights"></i> Profit snapshot</h2>
+          <small class="sub">{{ rangeLabel() }}</small>
+        </div>
+        @if (foodCostPct() !== null) {
+          <span class="pill" [class.amber]="foodCostPct()! > 35" [class.green]="foodCostPct()! <= 35" matTooltip="Cost of goods ÷ net revenue. 28–35% is typical.">
+            Food cost {{ foodCostPct()!.toFixed(0) }}%
+          </span>
+        }
+      </header>
+      @for (r of profitRows(); track r.label) {
+        <div class="pl-row" [class]="'pl-row ' + r.kind" [class.neg]="r.value < 0">
+          <div class="pl-line">
+            <span>{{ r.kind === 'out' ? '−' : r.kind === 'result' ? '=' : '' }} {{ r.label }}</span>
+            <strong class="tabular">{{ r.value | taka }}</strong>
+          </div>
+          <div class="pl-bar"><span [style.width.%]="r.pct"></span></div>
+          @if (r.hint) { <small class="muted">{{ r.hint }}</small> }
+        </div>
+      } @empty {
+        <app-skeleton height="10rem" />
+      }
+    </a>
+  }
+
+  <!-- Kitchen -->
+  @if (can.kitchen) {
+    <section class="card panel w4 kitchen">
+      <header>
+        <h2><i class="mi mi-bolt"></i> Kitchen</h2>
         <div class="pills">
           <span class="pill blue">{{ newCount() }} new</span>
           <span class="pill amber">{{ cookingCount() }} cooking</span>
         </div>
       </header>
-      @for (t of queue().slice(0, 6); track t.kitchenTicketId + t.status) {
-        <div class="ticket flash-in" [class.late]="t.isLate">
+      @for (t of queue().slice(0, 5); track t.kitchenTicketId) {
+        <div class="ticket" [class.late]="t.isLate">
           <div class="t-main">
-            <strong>{{ t.tableNumbers ?? (t.orderType === 'Delivery' ? '🛵 Delivery' : '🥡 Takeaway') }}</strong>
+            <strong>{{ t.tableNumbers ?? (t.orderType === 'Delivery' ? 'Delivery' : 'Takeaway') }}</strong>
             <small>{{ t.ticketNumber }} · {{ t.stationName }} · {{ t.items.length }} item(s)</small>
           </div>
           <div class="t-side">
@@ -124,79 +408,9 @@
           <div class="bar"><span [style.width.%]="progress(t)"></span></div>
         </div>
       } @empty {
-        <div class="calm"><i class="pi pi-check-circle"></i><p>Kitchen is clear</p></div>
+        <div class="calm"><i class="mi mi-check_circle"></i><p>Kitchen is clear</p></div>
       }
-      <a routerLink="/kitchen" class="go">Open kitchen display <i class="pi pi-arrow-right"></i></a>
-    </section>
-  }
-
-  <!-- ===== Payment mix ===== -->
-  @if (can.sales) {
-    <section class="card panel">
-      <header><h2><i class="pi pi-credit-card"></i> Payments today</h2></header>
-      @if (payments().length) {
-        <div class="stack">
-          @for (p of payments(); track p.method) {
-            <span [style.width.%]="p.pct" [style.background]="p.color" [pTooltip]="p.label + ': ' + (p.amount | taka)"></span>
-          }
-        </div>
-        <ul class="rows">
-          @for (p of payments(); track p.method) {
-            <li>
-              <i class="dot" [style.background]="p.color"></i>
-              <span class="name">{{ p.label }}</span>
-              <span class="muted">{{ p.paymentCount }}×</span>
-              <strong class="tabular">{{ p.amount | taka }}</strong>
-            </li>
-          }
-        </ul>
-        @if (orderTypes().length) {
-          <div class="types">
-            @for (o of orderTypes(); track o.orderType) {
-              <div><small>{{ orderTypeLabel(o.orderType) }}</small><strong>{{ o.orderCount }}</strong></div>
-            }
-          </div>
-        }
-      } @else {
-        <div class="calm"><i class="pi pi-wallet"></i><p>No payments yet today</p></div>
-      }
-    </section>
-
-    <!-- ===== Top items ===== -->
-    <section class="card panel">
-      <header><h2><i class="pi pi-star"></i> Best sellers today</h2></header>
-      @for (i of topItems(); track i.menuItemId; let idx = $index) {
-        <div class="top">
-          <span class="rank">{{ idx + 1 }}</span>
-          <div class="top-main">
-            <div class="top-line">
-              <span>{{ i.itemName }}</span>
-              <strong class="tabular">{{ i.quantitySold }} sold</strong>
-            </div>
-            <div class="bar soft"><span [style.width.%]="i.pct"></span></div>
-          </div>
-        </div>
-      } @empty {
-        <div class="calm"><i class="pi pi-chart-bar"></i><p>Sales will appear here</p></div>
-      }
-    </section>
-  }
-
-  <!-- ===== Alerts ===== -->
-  @if (can.alerts) {
-    <section class="card panel">
-      <header><h2><i class="pi pi-bell"></i> Recent alerts</h2></header>
-      @for (a of alerts(); track a.alertId) {
-        <div class="alert" [class]="'alert sev-' + a.severity">
-          <span class="sev"></span>
-          <div>
-            <p>{{ a.message }}</p>
-            <small>{{ a.createdAt | dhaka }}</small>
-          </div>
-        </div>
-      } @empty {
-        <div class="calm"><i class="pi pi-shield"></i><p>No alerts. All clear.</p></div>
-      }
+      <a routerLink="/kitchen" class="go">Open kitchen display <i class="mi mi-arrow_forward"></i></a>
     </section>
   }
 </div>

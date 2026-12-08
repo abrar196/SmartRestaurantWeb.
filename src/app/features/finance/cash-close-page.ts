@@ -1,12 +1,6 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { TextareaModule } from 'primeng/textarea';
-import { TooltipModule } from 'primeng/tooltip';
 import { EMPTY, Observable, catchError, finalize, forkJoin, of, tap } from 'rxjs';
 import { CashClosePreview, DailyCashClose, PaymentMethod } from '../../core/api/api.models';
 import { FinanceApiService } from '../../core/api/finance-api.service';
@@ -21,25 +15,29 @@ import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { BDT_DENOMINATIONS, CashCount, countTotal, expectedCash, roundMoney, varianceOf } from './cash-count';
+import { AppButton, AppDialog, AppInput, AppNumber, ToastService } from '../../shared/ui';
+import { MatTooltip } from '@angular/material/tooltip';
 
-const METHOD_LABEL: Partial<Record<PaymentMethod, string>> = { Bkash: 'bKash', OnlineGateway: 'Online', RoomCharge: 'Room charge' };
+const METHOD_LABEL: Partial<Record<PaymentMethod, string>> = { Bkash: 'bKash', OnlineGateway: 'Online', RoomCharge: 'Room charge', DeliveryApp: 'Delivery app' };
 const METHOD_COLOR: Partial<Record<PaymentMethod, string>> = {
   Cash: '#10b981', Card: '#3b82f6', Bkash: '#e2136e', Nagad: '#f7941d', Rocket: '#8c3494', Upay: '#0f9d58',
 };
 const draftKey = (date: string) => `srm.cashcount.${date}`;
 
 /** Day-end cash close: live expected cash, note-by-note count, variance, close the day, history. */
+import { OfflineService } from '../../core/offline/offline.service';
 @Component({
   selector: 'app-cash-close-page',
-  imports: [FormsModule, RouterLink, ButtonModule, DialogModule, InputNumberModule, TextareaModule, TooltipModule, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
+  imports: [FormsModule, RouterLink, AppButton, AppDialog, AppNumber, AppInput, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
   templateUrl: './cash-close-page.html',
   styleUrl: './cash-close-page.scss',
 })
 export class CashClosePage {
   private readonly api = inject(FinanceApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   readonly clock = inject(ClockService);
+  readonly offline = inject(OfflineService);
 
   readonly canClose = this.auth.hasPermission(Permission.CashClose);
   readonly canView = this.auth.hasPermission(Permission.CashCloseView);

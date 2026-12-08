@@ -8,12 +8,12 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 0.5rem 0;
-    border-bottom: 1px dashed var(--p-surface-200);
+    border-bottom: 1px dashed var(--app-surface-200);
   }
 
   dt small {
     font-size: 0.74rem;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     margin-left: 0.25rem;
   }
 
@@ -25,7 +25,7 @@
 
   .sub {
     font-weight: 700;
-    background: var(--p-surface-50);
+    background: var(--app-surface-50);
     margin: 0 -0.5rem;
     padding: 0.55rem 0.5rem;
     border-radius: 8px;
@@ -94,14 +94,14 @@
     flex-direction: column;
     padding: 0.8rem;
     border-radius: 12px;
-    background: var(--p-surface-50);
-    border: 1px solid var(--p-surface-200);
+    background: var(--app-surface-50);
+    border: 1px solid var(--app-surface-200);
   }
 
   span,
   small {
     font-size: 0.76rem;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   strong {
@@ -119,13 +119,13 @@
   font-size: 0.86rem;
 
   .lbl small {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     font-size: 0.72rem;
   }
 
   .share {
     text-align: right;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     font-size: 0.75rem;
   }
 }
@@ -134,7 +134,7 @@
   display: block;
   height: 10px;
   border-radius: 0 4px 4px 0;
-  background: var(--p-surface-100);
+  background: var(--app-surface-100);
   overflow: hidden;
 
   > span {
@@ -162,17 +162,17 @@
   align-items: center;
   min-width: 560px;
   padding: 0.5rem 0.3rem;
-  border-bottom: 1px solid var(--p-surface-100);
+  border-bottom: 1px solid var(--app-surface-100);
   font-size: 0.87rem;
 
   &.th {
     position: sticky;
     top: 0;
-    background: var(--p-surface-0);
+    background: var(--app-surface-0);
     font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   &.c3 { grid-template-columns: 1fr 1fr 1fr; min-width: 0; }
@@ -193,7 +193,7 @@
     height: 20px;
     margin-right: 0.3rem;
     border-radius: 50%;
-    background: var(--p-surface-100);
+    background: var(--app-surface-100);
     font-size: 0.7rem;
   }
 

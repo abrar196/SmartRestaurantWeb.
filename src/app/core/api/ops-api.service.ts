@@ -6,6 +6,7 @@ import {
   Alert,
   KitchenItemStatus,
   KitchenStation,
+  KitchenStationRequest,
   KitchenTicket,
   KitchenTicketStatus,
   PagedResult,
@@ -20,8 +21,19 @@ export class OpsApiService {
   private readonly base = environment.apiBaseUrl;
 
   // ----- Kitchen -----
+  /** Every station of the current outlet, inactive ones included. */
   listStations(): Observable<KitchenStation[]> {
     return this.http.get<KitchenStation[]>(`${this.base}/kitchen/stations`);
+  }
+
+  /** kitchen.manage */
+  createStation(body: KitchenStationRequest): Observable<KitchenStation> {
+    return this.http.post<KitchenStation>(`${this.base}/kitchen/stations`, body);
+  }
+
+  /** kitchen.manage. Also used to deactivate (isActive: false) and reorder (displayOrder). */
+  updateStation(id: number, body: KitchenStationRequest): Observable<KitchenStation> {
+    return this.http.put<KitchenStation>(`${this.base}/kitchen/stations/${id}`, body);
   }
 
   /** No statuses = all open tickets (Received, Accepted, Preparing). */

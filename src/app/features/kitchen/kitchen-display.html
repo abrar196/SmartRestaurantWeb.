@@ -9,8 +9,8 @@
     </div>
     <div class="head-actions">
       <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
-      <p-button icon="pi pi-window-maximize" [text]="true" [rounded]="true" severity="secondary" pTooltip="Full screen"
-        tooltipPosition="bottom" ariaLabel="Full screen" (onClick)="fullscreen()" />
+      <app-button icon="mi mi-open_in_full" [text]="true" [rounded]="true" severity="secondary" matTooltip="Full screen"
+        matTooltipPosition="below" ariaLabel="Full screen" (clicked)="fullscreen()" />
     </div>
   </div>
 
@@ -51,7 +51,7 @@
                   <span class="prio">{{ t.priority === 'Vip' ? '★ VIP' : '⚡ Rush' }}</span>
                 }
               </div>
-              <div class="bar" [pTooltip]="'Target ' + t.targetPrepMinutes + ' min'"><span [style.width.%]="progress(t)"></span></div>
+              <div class="bar" [matTooltip]="'Target ' + t.targetPrepMinutes + ' min'"><span [style.width.%]="progress(t)"></span></div>
 
               <ul class="items">
                 @for (i of t.items; track i.kitchenTicketItemId + i.status) {
@@ -71,15 +71,15 @@
                     </div>
                     @if (i.status === 'Received' || i.status === 'Preparing') {
                       <div class="i-actions">
-                        <button type="button" class="mini ok" (click)="itemReady(t, i)" [disabled]="busyId() !== null" pTooltip="Item ready" aria-label="Item ready">
-                          <i class="pi pi-check"></i>
+                        <button type="button" class="mini ok" (click)="itemReady(t, i)" [disabled]="busyId() !== null" matTooltip="Item ready" aria-label="Item ready">
+                          <i class="mi mi-check"></i>
                         </button>
-                        <button type="button" class="mini no" (click)="askReject(t, i)" [disabled]="busyId() !== null" pTooltip="Reject item" aria-label="Reject item">
-                          <i class="pi pi-times"></i>
+                        <button type="button" class="mini no" (click)="askReject(t, i)" [disabled]="busyId() !== null" matTooltip="Reject item" aria-label="Reject item">
+                          <i class="mi mi-close"></i>
                         </button>
                       </div>
                     } @else if (i.status === 'Ready') {
-                      <i class="pi pi-check-circle done"></i>
+                      <i class="mi mi-check_circle done"></i>
                     }
                   </li>
                 }
@@ -87,8 +87,8 @@
 
               <footer class="t-actions">
                 <button type="button" class="ghost" (click)="togglePriority(t)" [disabled]="busyId() !== null || t.priority === 'Vip'"
-                  [pTooltip]="t.priority === 'Rush' ? 'Back to normal' : 'Mark as rush'">
-                  <i class="pi pi-bolt"></i>
+                  [matTooltip]="t.priority === 'Rush' ? 'Back to normal' : 'Mark as rush'">
+                  <i class="mi mi-bolt"></i>
                 </button>
                 <span class="progress-text">{{ readyItems(t) }}/{{ liveItems(t) }} ready</span>
                 @switch (t.status) {
@@ -101,7 +101,7 @@
                   }
                   @case ('Preparing') {
                     <button type="button" class="act ready" (click)="advance(t, 'Ready')" [disabled]="busyId() !== null">
-                      <i class="pi pi-check"></i> Ready
+                      <i class="mi mi-check"></i> Ready
                     </button>
                   }
                 }
@@ -119,13 +119,13 @@
   </div>
 </div>
 
-<p-dialog [header]="'Reject ' + (rejecting()?.item?.itemName ?? '')" [modal]="true" [visible]="rejecting() !== null"
-  (visibleChange)="!$event && rejecting.set(null)" [style]="{ width: '360px' }">
+<app-dialog [header]="'Reject ' + (rejecting()?.item?.itemName ?? '')" [visible]="rejecting() !== null"
+  (visibleChange)="!$event && rejecting.set(null)" width="360px">
   <label for="reject">Reason (shown to the waiter)</label>
-  <textarea pTextarea id="reject" rows="3" class="w-full" maxlength="300" [(ngModel)]="rejectReason"
+  <textarea appInput id="reject" rows="3" class="w-full" maxlength="300" [(ngModel)]="rejectReason"
     placeholder="e.g. Out of fish, cannot make it"></textarea>
   <ng-template #footer>
-    <p-button label="Back" severity="secondary" [text]="true" (onClick)="rejecting.set(null)" />
-    <p-button label="Reject item" severity="danger" [disabled]="!rejectReason.trim()" (onClick)="confirmReject()" />
+    <app-button label="Back" severity="secondary" [text]="true" (clicked)="rejecting.set(null)" />
+    <app-button label="Reject item" severity="danger" [disabled]="!rejectReason.trim()" (clicked)="confirmReject()" />
   </ng-template>
-</p-dialog>
+</app-dialog>

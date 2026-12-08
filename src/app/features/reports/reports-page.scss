@@ -9,10 +9,10 @@
 
 .native {
   padding: 0.45rem 0.6rem;
-  border: 1px solid var(--p-surface-300);
+  border: 1px solid var(--app-surface-300);
   border-radius: 8px;
   font: inherit;
-  color: var(--p-text-color);
+  color: var(--app-text-color);
 }
 
 /* ---------- Range & tabs ---------- */
@@ -36,7 +36,7 @@
   flex-wrap: wrap;
   padding: 3px;
   border-radius: 10px;
-  background: var(--p-surface-100);
+  background: var(--app-surface-100);
 
   button {
     padding: 0.4rem 0.75rem;
@@ -48,7 +48,7 @@
     cursor: pointer;
 
     &.active {
-      background: var(--p-surface-0);
+      background: var(--app-surface-0);
       font-weight: 700;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
     }
@@ -66,7 +66,7 @@
   flex-wrap: wrap;
   gap: 0.2rem;
   margin-bottom: 1rem;
-  border-bottom: 1px solid var(--p-surface-200);
+  border-bottom: 1px solid var(--app-surface-200);
 
   button {
     display: flex;
@@ -78,12 +78,12 @@
     background: transparent;
     font: inherit;
     font-weight: 600;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     cursor: pointer;
 
     &.active {
-      color: var(--p-primary-700);
-      border-bottom-color: var(--p-primary-color);
+      color: var(--app-primary-700);
+      border-bottom-color: var(--app-primary-color);
     }
   }
 }
@@ -130,7 +130,7 @@
 
   span {
     font-size: 0.78rem;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   strong {
@@ -143,7 +143,7 @@
   }
 
   &.hl {
-    background: linear-gradient(135deg, #064e3b, #047857);
+    background: linear-gradient(135deg, var(--app-primary-900), var(--app-primary-700));
     color: #fff;
 
     span,
@@ -156,7 +156,7 @@
 // Delta: arrow icon + sign + words carry the meaning; colour only reinforces.
 .delta {
   font-weight: 600;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   i {
     font-size: 0.65rem;
@@ -205,7 +205,7 @@
   font: inherit;
   font-size: 0.82rem;
   font-weight: 600;
-  color: var(--p-primary-700);
+  color: var(--app-primary-700);
   cursor: pointer;
 
   i {
@@ -232,15 +232,15 @@
   flex-direction: column;
   align-items: center;
   padding: 3rem 1rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   i {
     font-size: 2rem;
-    color: var(--p-primary-300);
+    color: var(--app-primary-300);
   }
 
   h3 {
-    color: var(--p-text-color);
+    color: var(--app-text-color);
   }
 }
 

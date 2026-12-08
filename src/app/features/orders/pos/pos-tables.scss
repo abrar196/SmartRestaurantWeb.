@@ -31,8 +31,8 @@
   }
 
   &.selected {
-    border-color: var(--p-primary-color);
-    box-shadow: 0 0 0 3px var(--p-primary-200);
+    border-color: var(--app-primary-color);
+    box-shadow: 0 0 0 3px var(--app-primary-200);
   }
 
   .num {
@@ -50,7 +50,7 @@
 .status-Occupied { background: #fff7ed; color: #c2410c; border-color: #fdba74; }
 .status-Reserved { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
 .status-Cleaning { background: #fefce8; color: #a16207; border-color: #fde68a; }
-.status-OutOfService { background: var(--p-surface-100); color: var(--p-surface-500); border-color: var(--p-surface-200); }
+.status-OutOfService { background: var(--app-surface-100); color: var(--app-surface-500); border-color: var(--app-surface-200); }
 
 .takeaway-title {
   display: flex;
@@ -71,22 +71,61 @@
   align-items: center;
   padding: 0.5rem 0.75rem;
   border-radius: 6px;
-  border: 1px solid var(--p-surface-200);
-  background: var(--p-surface-0);
+  border: 1px solid var(--app-surface-200);
+  background: var(--app-surface-0);
   cursor: pointer;
   font: inherit;
 
   &.selected {
-    border-color: var(--p-primary-color);
-    background: var(--p-primary-50);
+    border-color: var(--app-primary-color);
+    background: var(--app-primary-50);
   }
 
   small {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 }
 
 .warn {
-  color: var(--p-orange-700);
+  color: var(--app-orange-700);
   font-size: 0.875rem;
 }
+
+/* Guest QR order waiting: gold phone badge in the table's corner. */
+.table { position: relative; }
+.guest-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0.1rem 0.4rem 0.1rem 0.3rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #2f2208;
+  background: linear-gradient(135deg, var(--app-gold-light), var(--app-gold));
+  box-shadow: 0 2px 8px rgba(156, 119, 40, 0.45);
+  animation: app-pulse-gold 1.6s ease-out infinite;
+
+  i { font-size: 0.85rem; }
+}
+@keyframes app-pulse-gold {
+  0% { box-shadow: 0 0 0 0 rgba(201, 162, 74, 0.6); }
+  70% { box-shadow: 0 0 0 8px rgba(201, 162, 74, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(201, 162, 74, 0); }
+}
+
+/* Delivery-app orders (Foodpanda / Pathao) */
+.title-actions { display: flex; gap: 0.25rem; }
+.app-icon { font-size: 1rem; vertical-align: -3px; margin-right: 0.25rem; color: var(--app-primary-color); }
+.app-form { display: grid; gap: 0.4rem; }
+.app-form .lbl, .app-form label { font-size: 0.8rem; font-weight: 600; margin-top: 0.4rem; }
+.app-pick { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.app-pick button {
+  border: 1px solid var(--app-surface-200); background: var(--app-surface-0); border-radius: var(--app-radius);
+  padding: 0.5rem 0.8rem; font: inherit; font-weight: 600; cursor: pointer;
+}
+.app-pick button.on { border-color: var(--app-primary-color); box-shadow: inset 0 0 0 1px var(--app-primary-color); }
+.app-pick small { font-weight: 400; color: var(--app-text-muted-color); margin-left: 0.25rem; }

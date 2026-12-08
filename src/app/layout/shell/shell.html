@@ -1,71 +1,95 @@
-<p-toast position="top-right" />
-
 <div class="shell" [class.rail]="!expanded()" [class.mobile-open]="mobileOpen()">
   <!-- ===== Sidebar ===== -->
   <aside class="sidebar">
     <div class="brand">
-      <div class="logo"><i class="pi pi-shop"></i></div>
+      <div class="logo"><img [src]="brand.logo" alt="" width="38" height="38" /></div>
       <div class="brand-text">
-        <strong>Smart Restaurant</strong>
-        <small>Outlet {{ user()?.outletId }}</small>
+        <strong class="font-display">{{ brand.name }}</strong>
+        <small>{{ brand.tagline }}</small>
       </div>
     </div>
 
     <nav aria-label="Main">
-      @for (g of groups(); track g.label) {
-        <div class="group">
-          <div class="group-label">{{ g.label }}</div>
-          @for (item of g.items; track item.route) {
-            <a [routerLink]="item.route" routerLinkActive="active" class="nav-link"
-              [pTooltip]="expanded() ? '' : item.label" tooltipPosition="right">
-              <i [class]="item.icon"></i>
-              <span>{{ item.label }}</span>
-            </a>
-          }
+      @for (g of groups(); track g.id) {
+        @let open = isGroupOpen(g.id);
+        <div class="group" [class.open]="open" [class.has-active]="g.id === activeGroupId()">
+          <button type="button" class="group-toggle" [id]="'nav-h-' + g.id" [attr.aria-expanded]="open"
+            [attr.aria-controls]="'nav-g-' + g.id" (click)="toggleGroup(g.id)">
+            <span class="group-label">{{ g.label }}</span>
+            <i class="mi mi-expand_more chevron"></i>
+          </button>
+          <!-- A closed group is hidden (and out of the tab order) by CSS; the icon rail always shows every entry. -->
+          <div class="group-body" [id]="'nav-g-' + g.id" role="group" [attr.aria-labelledby]="'nav-h-' + g.id">
+            <div class="group-items">
+              @for (item of g.items; track item.route) {
+                <a [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-link"
+                  [matTooltip]="expanded() ? '' : item.label" matTooltipPosition="right">
+                  <i [class]="item.icon"></i>
+                  <span class="nav-text">
+                    <span class="nav-label">{{ item.label }}</span>
+                    @if (item.caption) {
+                      <small class="nav-caption">{{ item.caption }}</small>
+                    }
+                  </span>
+                </a>
+              }
+            </div>
+          </div>
         </div>
       }
     </nav>
 
-    <div class="me">
-      <div class="avatar">{{ initials() }}</div>
-      <div class="me-text">
-        <strong>{{ user()?.fullName }}</strong>
-        <small>{{ user()?.roleName }}</small>
-      </div>
-      <a class="icon-btn" routerLink="/account" pTooltip="My account &amp; password" tooltipPosition="top" aria-label="My account"><i class="pi pi-key"></i></a>
-      <button type="button" class="icon-btn" (click)="logout()" pTooltip="Sign out" tooltipPosition="top" aria-label="Sign out">
-        <i class="pi pi-sign-out"></i>
-      </button>
-    </div>
   </aside>
   <div class="scrim" (click)="mobileOpen.set(false)"></div>
 
   <!-- ===== Top bar ===== -->
   <header class="topbar">
-    <p-button icon="pi pi-bars" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Toggle menu" (onClick)="toggleSidebar()" />
+    <app-button icon="mi mi-menu" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Toggle menu" (clicked)="toggleSidebar()" />
     <h1 class="title">{{ pageTitle() }}</h1>
     <span class="spacer"></span>
+    <app-offline-indicator />
 
-    <div class="clock" pTooltip="Dhaka time · business day starts 04:00" tooltipPosition="bottom">
-      <i class="pi pi-clock"></i>
+    @if (user(); as u) {
+      @if (canSwitchOutlet()) {
+        <button type="button" class="outlet-chip" [matMenuTriggerFor]="outletMenu" [disabled]="switching()"
+          aria-label="Switch outlet" matTooltip="Switch outlet" matTooltipPosition="below">
+          <i class="mi mi-storefront"></i>
+          <span class="outlet-name">{{ outletName() }}</span>
+          <i class="mi mi-unfold_more"></i>
+        </button>
+      } @else if (u.outletName) {
+        <span class="outlet-chip static" matTooltip="Your outlet" matTooltipPosition="below">
+          <i class="mi mi-storefront"></i>
+          <span class="outlet-name">{{ outletName() }}</span>
+        </span>
+      }
+    }
+
+    <div class="clock" matTooltip="Dhaka time · business day starts 04:00" matTooltipPosition="below">
+      <i class="mi mi-schedule"></i>
       <div>
         <strong class="tabular">{{ clock.dhakaTime() }}</strong>
         <small>{{ clock.dhakaDate() }}</small>
       </div>
     </div>
 
-    <p-button [icon]="sound.enabled() ? 'pi pi-volume-up' : 'pi pi-volume-off'" [text]="true" [rounded]="true" severity="secondary"
-      [pTooltip]="sound.enabled() ? 'Sound on' : 'Sound off'" tooltipPosition="bottom" ariaLabel="Toggle sound" (onClick)="sound.toggle()" />
+    <app-button [icon]="sound.enabled() ? 'mi mi-volume_up' : 'mi mi-volume_off'" [text]="true" [rounded]="true" severity="secondary"
+      [matTooltip]="sound.enabled() ? 'Sound on' : 'Sound off'" matTooltipPosition="below" ariaLabel="Toggle sound" (clicked)="sound.toggle()" />
 
     @if (canSeeAlerts) {
-      @if (unread() > 0) {
-        <p-overlaybadge [value]="unread() > 99 ? '99+' : unread()" severity="danger">
-          <p-button icon="pi pi-bell" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Alerts" (onClick)="alertsPanel.toggle($event)" />
-        </p-overlaybadge>
-      } @else {
-        <p-button icon="pi pi-bell" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Alerts" (onClick)="alertsPanel.toggle($event)" />
-      }
+      <app-button icon="mi mi-notifications" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Alerts"
+        [matMenuTriggerFor]="alertsPanel" [matBadge]="unread() > 99 ? '99+' : unread()" [matBadgeHidden]="unread() === 0"
+        matBadgeSize="small" />
     }
+
+    <button type="button" class="profile" [matMenuTriggerFor]="profileMenu" aria-label="Account menu">
+      <span class="avatar">{{ initials() }}</span>
+      <span class="profile-text">
+        <strong>{{ user()?.fullName }}</strong>
+        <small>{{ user()?.roleName }}</small>
+      </span>
+      <i class="mi mi-expand_more"></i>
+    </button>
   </header>
 
   <main class="content">
@@ -73,12 +97,38 @@
   </main>
 </div>
 
-<p-popover #alertsPanel styleClass="alerts-popover">
-  <div class="alerts">
+<mat-menu #profileMenu="matMenu" class="profile-menu" xPosition="before">
+  <div class="profile-head">
+    <span class="avatar lg">{{ initials() }}</span>
+    <div>
+      <strong>{{ user()?.fullName }}</strong>
+      <small>{{ user()?.roleName }} · {{ outletName() }}</small>
+    </div>
+  </div>
+  <a mat-menu-item routerLink="/account"><i class="mi mi-key"></i> My account &amp; password</a>
+  <button mat-menu-item type="button" class="danger" (click)="logout()"><i class="mi mi-logout"></i> Sign out</button>
+</mat-menu>
+
+<mat-menu #outletMenu="matMenu" class="outlet-menu" xPosition="before">
+  <div class="menu-caption">Work in</div>
+  @for (o of outlets(); track o.outletId) {
+    <button mat-menu-item type="button" [class.current]="o.outletId === user()?.outletId" (click)="switchOutlet(o.outletId)">
+      <i [class]="o.outletId === user()?.outletId ? 'mi mi-check_circle' : 'mi mi-storefront'"></i>
+      <span>{{ o.name }}</span>
+      @if (o.isHome) { <small class="home-tag">Home</small> }
+    </button>
+  }
+  @if (canAdminOutlets) {
+    <a mat-menu-item routerLink="/outlets"><i class="mi mi-settings"></i> Manage outlets</a>
+  }
+</mat-menu>
+
+<mat-menu #alertsPanel="matMenu" class="alerts-popover" xPosition="before">
+  <div class="alerts" (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()">
     <header>
       <strong>Alerts</strong>
       @if (canManageAlerts && unread() > 0) {
-        <p-button label="Mark all read" [text]="true" size="small" (onClick)="markAllRead()" />
+        <app-button label="Mark all read" [text]="true" size="small" (clicked)="markAllRead()" />
       }
     </header>
     @for (a of alerts(); track a.alertId) {
@@ -90,7 +140,7 @@
         </div>
       </div>
     } @empty {
-      <p class="muted empty"><i class="pi pi-check-circle"></i> All clear</p>
+      <p class="muted empty"><i class="mi mi-check_circle"></i> All clear</p>
     }
   </div>
-</p-popover>
+</mat-menu>

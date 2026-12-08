@@ -42,3 +42,14 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Design source images (logo sheet, palettes, screenshots); the app uses the exports in public/brand
+/Photo/
+
+# Secrets: never commit these (API URLs and keys belong in the server's environment, not the repo)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12

@@ -2,13 +2,11 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { QRCodeComponent } from 'angularx-qrcode';
-import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
-import { InputOtpModule } from 'primeng/inputotp';
-import { MessageModule } from 'primeng/message';
+import { MatCard, MatCardSubtitle, MatCardTitle } from '@angular/material/card';
 import { MfaSetupResponse } from '../../../core/auth/auth.models';
 import { AuthService } from '../../../core/auth/auth.service';
 import { toApiError } from '../../../core/http/api-error';
+import { AppButton, AppInput, AppMessage } from '../../../shared/ui';
 
 /**
  * First-time two-step setup for SuperAdmin / Manager accounts.
@@ -16,7 +14,7 @@ import { toApiError } from '../../../core/http/api-error';
  */
 @Component({
   selector: 'app-mfa-setup',
-  imports: [ReactiveFormsModule, QRCodeComponent, ButtonModule, CardModule, InputOtpModule, MessageModule],
+  imports: [ReactiveFormsModule, QRCodeComponent, AppButton, MatCard, MatCardTitle, MatCardSubtitle, AppInput, AppMessage],
   templateUrl: './mfa-setup.html',
   styleUrl: './mfa-setup.scss',
 })

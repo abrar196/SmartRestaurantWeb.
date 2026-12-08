@@ -1,0 +1,40 @@
+.tools { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.tools input { width: 9.5rem; }
+app-message { display: block; margin-bottom: 1rem; }
+
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+.kpi {
+  display: grid; gap: 0.25rem; padding: 0.9rem 1rem;
+  background: var(--app-surface-0); border-radius: var(--app-radius); box-shadow: var(--app-card-shadow);
+  span { font-size: 0.75rem; color: var(--app-text-muted-color); }
+  strong { font-size: 1.3rem; }
+  &.owed strong { color: var(--app-primary-color); }
+}
+
+.card {
+  padding: 1rem 1.1rem; margin-bottom: 1rem; overflow-x: auto;
+  background: var(--app-surface-0); border-radius: var(--app-radius); box-shadow: var(--app-card-shadow);
+}
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem;
+  h2 { margin: 0; font-size: 1rem; } }
+.hint { margin: 0 0 0.5rem; font-size: 0.8rem; color: var(--app-text-muted-color); }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+th { text-align: left; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--app-text-muted-color); padding: 0.4rem; white-space: nowrap; }
+td { padding: 0.5rem 0.4rem; border-top: 1px solid var(--app-surface-100); vertical-align: top; }
+.num { text-align: right; white-space: nowrap; }
+.mono { font-family: ui-monospace, monospace; font-size: 0.8rem; }
+small { color: var(--app-text-muted-color); }
+tr.diff td { background: #fff7ed; }
+.empty { color: var(--app-text-muted-color); text-align: center; padding: 1rem; }
+
+.form { display: grid; gap: 0.35rem; }
+.form label { font-size: 0.8rem; font-weight: 600; margin-top: 0.4rem; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; align-items: end; }
+.check { padding-bottom: 0.4rem; }
+.calc {
+  margin-top: 0.5rem; padding: 0.6rem 0.8rem; border-radius: var(--app-radius); background: var(--app-surface-50);
+  div { display: flex; justify-content: space-between; font-size: 0.85rem; padding: 0.15rem 0; }
+  .total { border-top: 1px solid var(--app-surface-200); margin-top: 0.25rem; padding-top: 0.35rem; font-weight: 700; }
+}
+.warn { margin: 0.25rem 0 0; color: #9a3412; font-size: 0.85rem; }

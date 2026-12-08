@@ -1,23 +1,16 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
-import { catchError, finalize, forkJoin, of } from 'rxjs';
+import { catchError, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { AdminApiService } from '../../core/api/admin-api.service';
-import { Employee, Role } from '../../core/api/api.models';
+import { Employee, OutletListItem, Role } from '../../core/api/api.models';
 import { fetchAllPages } from '../../core/api/paging';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
 import { toApiError } from '../../core/http/api-error';
 import { BD_MOBILE } from '../../core/time/business-time';
-import { isSuperAdmin, usesTwoStep } from './admin-rules';
+import { fromTimeInput, isSuperAdmin, isSuperAdminOnlyRole, toTimeInput, usesTwoStep } from './admin-rules';
+import { AppButton, AppDialog, AppInput, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
 
 type Status = 'active' | 'left' | 'all';
 
@@ -30,6 +23,10 @@ interface Form {
   canLogin: boolean;
   password: string;
   isActive: boolean;
+  /** Multi-outlet: extra outlets this person may work in (home outlet not included). */
+  otherOutletIds: number[];
+  /** "HH:mm"; empty = the outlet's opening time. */
+  shiftStart: string;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -47,17 +44,20 @@ export function generatePassword(length = 12): string {
 /** Staff list: add people, change role, mark as left, reset two-step verification. */
 @Component({
   selector: 'app-employees-page',
-  imports: [FormsModule, ButtonModule, DialogModule, IconFieldModule, InputIconModule, InputTextModule, SelectModule, ToggleSwitchModule, TooltipModule],
+  imports: [FormsModule, AppButton, AppDialog, AppInput, AppSelect, MatSlideToggle],
   templateUrl: './employees-page.html',
   styleUrls: ['./admin-shared.scss', './employees-page.scss'],
 })
 export class EmployeesPage {
   private readonly api = inject(AdminApiService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
 
   readonly all = signal<Employee[]>([]);
   readonly roles = signal<Role[]>([]);
+  /** Multi-outlet: every outlet of the hotel, loaded only for outlet.admin holders. */
+  readonly outlets = signal<OutletListItem[]>([]);
+  readonly canGrantOutlets = this.auth.hasPermission(Permission.OutletAdmin);
   readonly loading = signal(true);
   readonly search = signal('');
   readonly roleFilter = signal<number | null>(null);
@@ -77,7 +77,7 @@ export class EmployeesPage {
     const fromApi = this.roles().map((r) => ({ id: r.roleId, name: r.name }));
     const seen = new Map(this.all().map((e) => [e.roleId, e.roleName]));
     const list = fromApi.length ? fromApi : [...seen].map(([id, name]) => ({ id, name }));
-    return list.filter((r) => this.iAmSuper() || !isSuperAdmin(r.name)).sort((a, b) => a.name.localeCompare(b.name));
+    return list.filter((r) => this.iAmSuper() || !isSuperAdminOnlyRole(r.name)).sort((a, b) => a.name.localeCompare(b.name));
   });
   readonly filterRoles = computed(() => [...new Map(this.all().map((e) => [e.roleId, { id: e.roleId, name: e.roleName }])).values()].sort((a, b) => a.name.localeCompare(b.name)));
 
@@ -111,12 +111,14 @@ export class EmployeesPage {
     forkJoin({
       employees: fetchAllPages((p) => this.api.employees({ page: +p.get('page')!, pageSize: +p.get('pageSize')! })),
       roles: this.auth.hasPermission(Permission.RoleManage) ? this.api.roles().pipe(catchError(() => of([] as Role[]))) : of([] as Role[]),
+      outlets: this.canGrantOutlets ? this.api.outlets().pipe(catchError(() => of([] as OutletListItem[]))) : of([] as OutletListItem[]),
     })
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: ({ employees, roles }) => {
+        next: ({ employees, roles, outlets }) => {
           this.all.set(employees);
           this.roles.set(roles);
+          this.outlets.set(outlets);
         },
         error: (e) => this.toast.add({ severity: 'error', summary: 'Could not load staff', detail: toApiError(e).message }),
       });
@@ -124,7 +126,34 @@ export class EmployeesPage {
 
   // ----- Edit dialog -----
   private blank(): Form {
-    return { roleId: null, employeeCode: '', fullName: '', phone: '', email: '', canLogin: true, password: '', isActive: true };
+    return { roleId: null, employeeCode: '', fullName: '', phone: '', email: '', canLogin: true, password: '', isActive: true, otherOutletIds: [], shiftStart: '' };
+  }
+
+  // ----- Multi-outlet access -----
+  /** Outlets that can be ticked: every outlet except the person's home outlet. Closed ones only if already ticked. */
+  grantableOutlets(): OutletListItem[] {
+    const home = this.current()?.homeOutletId ?? this.me()?.outletId;
+    return this.outlets().filter((o) => o.outletId !== home && (o.isActive || this.form.otherOutletIds.includes(o.outletId)));
+  }
+
+  hasOutlet(outletId: number): boolean {
+    return this.form.otherOutletIds.includes(outletId);
+  }
+
+  toggleOutlet(outletId: number, on: boolean): void {
+    const ids = this.form.otherOutletIds.filter((x) => x !== outletId);
+    this.form.otherOutletIds = on ? [...ids, outletId] : ids;
+  }
+
+  private outletsChanged(e: Employee): boolean {
+    const before = [...(e.otherOutletIds ?? [])].sort((a, b) => a - b).join(',');
+    const after = [...this.form.otherOutletIds].sort((a, b) => a - b).join(',');
+    return before !== after;
+  }
+
+  outletNames(e: Employee): string {
+    const names = new Map(this.outlets().map((o) => [o.outletId, o.name]));
+    return (e.otherOutletIds ?? []).map((id) => names.get(id) ?? `Outlet ${id}`).join(', ');
   }
 
   openNew(): void {
@@ -135,7 +164,10 @@ export class EmployeesPage {
   }
 
   open(e: Employee): void {
-    this.form = { roleId: e.roleId, employeeCode: e.employeeCode, fullName: e.fullName, phone: e.phone ?? '', email: e.email ?? '', canLogin: e.hasLogin, password: '', isActive: e.isActive };
+    this.form = {
+      roleId: e.roleId, employeeCode: e.employeeCode, fullName: e.fullName, phone: e.phone ?? '', email: e.email ?? '', canLogin: e.hasLogin,
+      password: '', isActive: e.isActive, otherOutletIds: [...(e.otherOutletIds ?? [])], shiftStart: toTimeInput(e.shiftStartTime),
+    };
     this.confirmReset.set(false);
     this.editing.set(e);
   }
@@ -168,15 +200,15 @@ export class EmployeesPage {
     return this.current()?.employeeId === this.me()?.employeeId;
   }
 
-  /** Only a SuperAdmin may edit a SuperAdmin account. */
+  /** Only a SuperAdmin may edit a SuperAdmin or Admin account. */
   locked(): boolean {
     const e = this.current();
-    return !!e && isSuperAdmin(e.roleName) && !this.iAmSuper();
+    return !!e && isSuperAdminOnlyRole(e.roleName) && !this.iAmSuper();
   }
 
   canResetTwoStep(): boolean {
     const e = this.current();
-    // Only a SuperAdmin may reset it for SuperAdmin and Manager accounts (API rule).
+    // Only a SuperAdmin may reset it for SuperAdmin, Admin and Manager accounts (API rule).
     if (!e || !e.hasLogin || this.isSelf()) return false;
     return this.iAmSuper() || !usesTwoStep(e.roleName);
   }
@@ -211,11 +243,19 @@ export class EmployeesPage {
     const f = this.form;
     const phone = f.phone.replace(/[\s-]/g, '') || null;
     const email = f.email.trim() || null;
+    const shiftStartTime = f.shiftStart ? fromTimeInput(f.shiftStart) : null;
     const existing = this.current();
     this.saving.set(true);
-    const call = existing
-      ? this.api.updateEmployee(existing.employeeId, { roleId: f.roleId!, fullName: f.fullName.trim(), phone, email, isActive: f.isActive })
-      : this.api.createEmployee({ roleId: f.roleId!, employeeCode: f.employeeCode.trim(), fullName: f.fullName.trim(), phone, email, initialPassword: f.canLogin ? f.password : null });
+    const grant = this.canGrantOutlets && f.otherOutletIds.length > 0;
+    const call = (existing
+      ? this.api.updateEmployee(existing.employeeId, { roleId: f.roleId!, fullName: f.fullName.trim(), phone, email, isActive: f.isActive, shiftStartTime })
+      : this.api.createEmployee({ roleId: f.roleId!, employeeCode: f.employeeCode.trim(), fullName: f.fullName.trim(), phone, email, initialPassword: f.canLogin ? f.password : null, shiftStartTime })
+    ).pipe(
+      // Multi-outlet: outlet access is its own call, made only when it changed.
+      switchMap((saved) =>
+        this.canGrantOutlets && (existing ? this.outletsChanged(existing) : grant) ? this.api.setEmployeeOutlets(saved.employeeId, f.otherOutletIds) : of(saved),
+      ),
+    );
     call.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: (saved) => {
         this.all.update((list) => (existing ? list.map((x) => (x.employeeId === saved.employeeId ? saved : x)) : [...list, saved]));

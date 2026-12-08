@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { FloorSection, GuestSession, PagedResult, RestaurantTable, TableStatus } from './api.models';
+import { FloorSection, GuestSession, PagedResult, RestaurantTable, TableQr, TableStatus } from './api.models';
 
 export interface EmployeeLite {
   employeeId: number;
@@ -37,6 +37,16 @@ export class FloorApiService {
   /** Only Available, Cleaning or OutOfService. Occupied/Reserved are set by the system. */
   setTableStatus(id: number, status: TableStatus): Observable<RestaurantTable> {
     return this.http.put<RestaurantTable>(`${this.base}/floor/tables/${id}/status`, { status });
+  }
+
+  // ----- Table QR codes for guest ordering (floor.manage) -----
+  getTableQr(id: number): Observable<TableQr> {
+    return this.http.get<TableQr>(`${this.base}/floor/tables/${id}/qr`);
+  }
+
+  /** New QR code for the table; codes already printed for it stop working. */
+  regenerateTableQr(id: number): Observable<TableQr> {
+    return this.http.post<TableQr>(`${this.base}/floor/tables/${id}/qr`, null);
   }
 
   // ----- Guest sessions (session.manage) -----

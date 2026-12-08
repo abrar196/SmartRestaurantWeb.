@@ -5,16 +5,19 @@
   </div>
   @if (todayHours(); as h) {
     <span class="today chip" [class.danger]="h.isClosed" [class.ok]="!h.isClosed">
-      <i [class]="h.isClosed ? 'pi pi-lock' : 'pi pi-clock'"></i>
+      <i [class]="h.isClosed ? 'mi mi-lock' : 'mi mi-schedule'"></i>
       Today: {{ h.isClosed ? 'Closed' : timeLabel(h.open) + ' – ' + timeLabel(h.close) }}{{ h.reason ? ' · ' + h.reason : '' }}
     </span>
   }
 </div>
 
 <div class="tabs">
-  <button type="button" [class.active]="tab() === 'outlet'" (click)="tab.set('outlet')"><i class="pi pi-building"></i> Outlet &amp; hours</button>
-  <button type="button" [class.active]="tab() === 'holidays'" (click)="tab.set('holidays')"><i class="pi pi-calendar"></i> Holidays &amp; special hours</button>
-  <button type="button" [class.active]="tab() === 'rules'" (click)="tab.set('rules')"><i class="pi pi-sliders-h"></i> Bill &amp; order rules</button>
+  <button type="button" [class.active]="tab() === 'outlet'" (click)="tab.set('outlet')"><i class="mi mi-apartment"></i> Outlet &amp; hours</button>
+  <button type="button" [class.active]="tab() === 'holidays'" (click)="tab.set('holidays')"><i class="mi mi-calendar_month"></i> Holidays &amp; special hours</button>
+  <button type="button" [class.active]="tab() === 'rules'" (click)="tab.set('rules')"><i class="mi mi-tune"></i> Bill &amp; order rules</button>
+  @if (showFeatures) {
+    <button type="button" [class.active]="tab() === 'features'" (click)="tab.set('features')"><i class="mi mi-bolt"></i> Features</button>
+  }
 </div>
 
 @switch (tab()) {
@@ -24,25 +27,25 @@
       <div class="cols">
         <section class="card block">
           <h3>Outlet details</h3>
-          @if (!canOutlet) { <div class="note"><i class="pi pi-lock"></i><span>View only. Changing these needs the "outlet manage" permission.</span></div> }
+          @if (!canOutlet) { <div class="note"><i class="mi mi-lock"></i><span>View only. Changing these needs the "outlet manage" permission.</span></div> }
           <div class="form">
-            <label class="full">Name <input pInputText [(ngModel)]="outletForm.name" [disabled]="!canOutlet" /></label>
+            <label class="full">Name <input appInput [(ngModel)]="outletForm.name" [disabled]="!canOutlet" /></label>
             <label>Opens <input type="time" class="native" [(ngModel)]="outletForm.openTime" [disabled]="!canOutlet" /></label>
             <label>Closes <input type="time" class="native" [(ngModel)]="outletForm.closeTime" [disabled]="!canOutlet" /></label>
             <small class="muted full hours">{{ hoursLabel(outletForm.openTime, outletForm.closeTime) }}</small>
             <label>
               Average dining time <small>(minutes)</small>
-              <p-inputnumber [(ngModel)]="outletForm.avgDiningMinutes" [min]="15" [max]="480" [showButtons]="true" [step]="15" [disabled]="!canOutlet" />
+              <app-number [(ngModel)]="outletForm.avgDiningMinutes" [min]="15" [max]="480" [showButtons]="true" [step]="15" [disabled]="!canOutlet" />
               <small>Used to hold tables for reservations.</small>
             </label>
-            <label>Phone <input pInputText [(ngModel)]="outletForm.phone" inputmode="tel" maxlength="20" [disabled]="!canOutlet" /></label>
-            <label class="full">Address <textarea pInputText rows="2" [(ngModel)]="outletForm.address" maxlength="300" [disabled]="!canOutlet"></textarea></label>
+            <label>Phone <input appInput [(ngModel)]="outletForm.phone" inputmode="tel" maxlength="20" [disabled]="!canOutlet" /></label>
+            <label class="full">Address <textarea appInput rows="2" [(ngModel)]="outletForm.address" maxlength="300" [disabled]="!canOutlet"></textarea></label>
           </div>
           @if (canOutlet) {
             <div class="row-actions">
               @if (outletError(); as err) { <small class="err">{{ err }}</small> }
-              <p-button label="Undo" [text]="true" severity="secondary" [disabled]="!outletDirty()" (onClick)="resetOutlet()" />
-              <p-button label="Save" icon="pi pi-check" [disabled]="!outletDirty() || !!outletError()" [loading]="savingOutlet()" (onClick)="saveOutlet()" />
+              <app-button label="Undo" [text]="true" severity="secondary" [disabled]="!outletDirty()" (clicked)="resetOutlet()" />
+              <app-button label="Save" icon="mi mi-check" [disabled]="!outletDirty() || !!outletError()" [loading]="savingOutlet()" (clicked)="saveOutlet()" />
             </div>
           }
         </section>
@@ -59,7 +62,7 @@
         </section>
       </div>
     } @else {
-      <div class="card empty"><i class="pi pi-spin pi-spinner"></i><h3>Loading…</h3></div>
+      <div class="card empty"><i class="mi mi-spin mi-progress_activity"></i><h3>Loading…</h3></div>
     }
   }
 
@@ -67,13 +70,13 @@
   @case ('holidays') {
     <div class="hol-bar">
       <div class="year">
-        <p-button icon="pi pi-angle-left" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Previous year" (onClick)="shiftYear(-1)" />
+        <app-button icon="mi mi-chevron_left" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Previous year" (clicked)="shiftYear(-1)" />
         <strong>{{ year() }}</strong>
-        <p-button icon="pi pi-angle-right" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Next year" (onClick)="shiftYear(1)" />
+        <app-button icon="mi mi-chevron_right" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Next year" (clicked)="shiftYear(1)" />
       </div>
-      @if (canOutlet) { <p-button label="Add holiday" icon="pi pi-plus" (onClick)="openHoliday(null)" /> }
+      @if (canOutlet) { <app-button label="Add holiday" icon="mi mi-add" (clicked)="openHoliday(null)" /> }
     </div>
-    <div class="note"><i class="pi pi-info-circle"></i><span>Eid and other moon-sighted dates move every year, so enter them when they are announced. Pohela Boishakh is 14 April.</span></div>
+    <div class="note"><i class="mi mi-info"></i><span>Eid and other moon-sighted dates move every year, so enter them when they are announced. Pohela Boishakh is 14 April.</span></div>
 
     <div class="hols">
       @for (h of holidays(); track h.outletHolidayId) {
@@ -84,50 +87,50 @@
             <strong>{{ h.name }}</strong>
             <small>{{ d.weekday }}{{ d.inDays === 0 ? ' · today' : d.inDays === 1 ? ' · tomorrow' : d.inDays > 1 && d.inDays <= 30 ? ' · in ' + d.inDays + ' days' : '' }}</small>
             @if (h.isClosed) {
-              <span class="chip danger"><i class="pi pi-lock"></i> Closed all day</span>
+              <span class="chip danger"><i class="mi mi-lock"></i> Closed all day</span>
             } @else {
-              <span class="chip warn"><i class="pi pi-clock"></i> {{ timeLabel(h.openTime) }} – {{ timeLabel(h.closeTime) }}</span>
+              <span class="chip warn"><i class="mi mi-schedule"></i> {{ timeLabel(h.openTime) }} – {{ timeLabel(h.closeTime) }}</span>
             }
           </div>
           @if (canOutlet) {
             <div class="hacts">
-              <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Edit" (onClick)="openHoliday(h)" />
-              <p-button icon="pi pi-trash" [text]="true" [rounded]="true" severity="danger" ariaLabel="Remove" (onClick)="confirmDelete.set(h)" />
+              <app-button icon="mi mi-edit" [text]="true" [rounded]="true" severity="secondary" ariaLabel="Edit" (clicked)="openHoliday(h)" />
+              <app-button icon="mi mi-delete" [text]="true" [rounded]="true" severity="danger" ariaLabel="Remove" (clicked)="confirmDelete.set(h)" />
             </div>
           }
         </div>
       } @empty {
-        <div class="card empty"><i class="pi pi-calendar"></i><h3>No holidays in {{ year() }}</h3><p>Normal hours every day.</p></div>
+        <div class="card empty"><i class="mi mi-calendar_month"></i><h3>No holidays in {{ year() }}</h3><p>Normal hours every day.</p></div>
       }
     </div>
   }
 
   <!-- ===== Rules ===== -->
   @case ('rules') {
-    @if (!canSettings) { <div class="note"><i class="pi pi-lock"></i><span>View only. Changing these needs the "settings manage" permission.</span></div> }
-    <div class="note warn"><i class="pi pi-exclamation-triangle"></i><span>VAT and service charge must match what your VAT registration and policy say. The system does not decide them for you.</span></div>
+    @if (!canSettings) { <div class="note"><i class="mi mi-lock"></i><span>View only. Changing these needs the "settings manage" permission.</span></div> }
+    <div class="note warn"><i class="mi mi-warning"></i><span>VAT and service charge must match what your VAT registration and policy say. The system does not decide them for you.</span></div>
     @for (g of rows(); track g.group) {
       <section class="card block rules">
         <h3>{{ g.group }}</h3>
         @for (r of g.rows; track r.key) {
           <div class="rule" [class.editing]="editingKey() === r.key">
             <div class="rtext">
-              <strong>{{ r.label }} @if (r.money) { <i class="pi pi-wallet money" pTooltip="Changes money on new bills"></i> }</strong>
+              <strong>{{ r.label }} @if (r.money) { <i class="mi mi-account_balance_wallet money" matTooltip="Changes money on new bills"></i> }</strong>
               @if (r.hint) { <small>{{ r.hint }}</small> }
               @if (r.current) { <small class="since">Since {{ r.current.effectiveFrom | dhaka: 'd MMM yyyy' }}</small> }
             </div>
             <div class="rval">
               @if (r.kind === 'bool') {
                 <span class="bool-val">{{ display(r) }}</span>
-                <p-toggleswitch [ngModel]="r.current?.value === 'true'" (ngModelChange)="toggleBool(r, $event)" [disabled]="!canSettings || savingSetting()" [ariaLabel]="r.label" />
+                <mat-slide-toggle [ngModel]="r.current?.value === 'true'" (ngModelChange)="toggleBool(r, $event)" [disabled]="!canSettings || savingSetting()" [aria-label]="r.label" />
               } @else if (editingKey() === r.key) {
-                <input pInputText class="edit" [(ngModel)]="editValue" (keydown.enter)="submit(r)" (keydown.escape)="editingKey.set(null)" [attr.inputmode]="r.kind === 'text' || r.kind === 'days' ? null : 'decimal'" autofocus />
-                <p-button icon="pi pi-check" [rounded]="true" size="small" ariaLabel="Save" [disabled]="!!editError(r)" [loading]="savingSetting()" (onClick)="submit(r)" />
-                <p-button icon="pi pi-times" [rounded]="true" [text]="true" size="small" severity="secondary" ariaLabel="Cancel" (onClick)="editingKey.set(null)" />
+                <input appInput class="edit" [(ngModel)]="editValue" (keydown.enter)="submit(r)" (keydown.escape)="editingKey.set(null)" [attr.inputmode]="r.kind === 'text' || r.kind === 'days' ? null : 'decimal'" autofocus />
+                <app-button icon="mi mi-check" [rounded]="true" size="small" ariaLabel="Save" [disabled]="!!editError(r)" [loading]="savingSetting()" (clicked)="submit(r)" />
+                <app-button icon="mi mi-close" [rounded]="true" [text]="true" size="small" severity="secondary" ariaLabel="Cancel" (clicked)="editingKey.set(null)" />
                 @if (editError(r); as err) { <small class="err full-row">{{ err }}</small> }
               } @else {
                 <span class="val" [class.unset]="!r.current">{{ display(r) }}</span>
-                @if (canSettings) { <p-button icon="pi pi-pencil" [text]="true" [rounded]="true" size="small" severity="secondary" [ariaLabel]="'Change ' + r.label" (onClick)="startEdit(r)" /> }
+                @if (canSettings) { <app-button icon="mi mi-edit" [text]="true" [rounded]="true" size="small" severity="secondary" [ariaLabel]="'Change ' + r.label" (clicked)="startEdit(r)" /> }
               }
             </div>
           </div>
@@ -136,14 +139,49 @@
     }
     <small class="muted">Every change is kept with its start date, so old bills and reports still use the value that applied at the time. Each change is in the audit log.</small>
   }
+
+  <!-- ===== Optional features ===== -->
+  @case ('features') {
+    @if (!canFeatures) { <div class="note"><i class="mi mi-lock"></i><span>View only. Switching features needs the "features manage" permission (SuperAdmin by default).</span></div> }
+    <section class="card block features">
+      <h3>Ready to use</h3>
+      <p class="muted small">Off until you switch them on for this outlet.</p>
+      @for (f of availableFeatures(); track f.key) {
+        <div class="feature">
+          <div class="ftext">
+            <strong>{{ f.name }}</strong>
+            <small>{{ f.description }}</small>
+          </div>
+          <span class="chip" [class.ok]="f.enabled" [class.off]="!f.enabled">{{ f.enabled ? 'On' : 'Off' }}</span>
+          <mat-slide-toggle [ngModel]="f.enabled" (ngModelChange)="setFeature(f, $event)" [disabled]="!canFeatures || featureBusy() !== null" [aria-label]="f.name" />
+        </div>
+      }
+    </section>
+    <section class="card block features planned">
+      <h3>Planned</h3>
+      <p class="muted small">Not built yet: each needs something from outside the system first. Once it is added, it appears above and can be switched on here.</p>
+      @for (f of plannedFeatures(); track f.key) {
+        <div class="feature">
+          <div class="ftext">
+            <strong>{{ f.name }}</strong>
+            <small>{{ f.description }}</small>
+            @if (f.waitingFor) { <small class="waiting"><i class="mi mi-hourglass_empty"></i> Waiting for: {{ f.waitingFor }}</small> }
+          </div>
+          <span class="chip warn"><i class="mi mi-lock"></i> Not built</span>
+          <mat-slide-toggle [ngModel]="false" [disabled]="true" [aria-label]="f.name + ' (not built yet)'" />
+        </div>
+      }
+    </section>
+    <small class="muted">Each switch applies to the outlet you are working in, and every change is in the audit log.</small>
+  }
 }
 
 <!-- Money setting confirmation -->
-<p-dialog header="Change a money setting" [modal]="true" [visible]="pending() !== null" (visibleChange)="!$event && pending.set(null)" [style]="{ width: '440px' }" [draggable]="false">
+<app-dialog header="Change a money setting" [visible]="pending() !== null" (visibleChange)="!$event && pending.set(null)" width="440px">
   @if (pending(); as p) {
     <div class="change">
       <span class="from">{{ display(p.row) }}</span>
-      <i class="pi pi-arrow-right"></i>
+      <i class="mi mi-arrow_forward"></i>
       <span class="to">{{ pendingDisplay(p) }}</span>
     </div>
     <p class="muted">{{ p.row.label }}. Bills already created keep their amounts.</p>
@@ -158,19 +196,19 @@
   }
   <ng-template #footer>
     <div class="dialog-actions">
-      <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="pending.set(null)" />
-      <p-button label="Confirm change" icon="pi pi-check" [loading]="savingSetting()" (onClick)="confirmPending()" />
+      <app-button label="Cancel" [text]="true" severity="secondary" (clicked)="pending.set(null)" />
+      <app-button label="Confirm change" icon="mi mi-check" [loading]="savingSetting()" (clicked)="confirmPending()" />
     </div>
   </ng-template>
-</p-dialog>
+</app-dialog>
 
 <!-- Holiday editor -->
-<p-dialog [header]="holidayEdit() === 'new' ? 'Add holiday' : 'Edit holiday'" [modal]="true" [visible]="holidayEdit() !== null" (visibleChange)="!$event && holidayEdit.set(null)" [style]="{ width: '460px' }" [draggable]="false">
+<app-dialog [header]="holidayEdit() === 'new' ? 'Add holiday' : 'Edit holiday'" [visible]="holidayEdit() !== null" (visibleChange)="!$event && holidayEdit.set(null)" width="460px">
   @if (holidayEdit() !== null) {
     <div class="form">
       <label>Date <input type="date" class="native" [(ngModel)]="holidayForm.holidayDate" /></label>
-      <label>Name <input pInputText [(ngModel)]="holidayForm.name" placeholder="Eid ul-Fitr" maxlength="100" /></label>
-      <label class="switch full"><p-toggleswitch [(ngModel)]="holidayForm.isClosed" /> <span>Closed all day</span></label>
+      <label>Name <input appInput [(ngModel)]="holidayForm.name" placeholder="Eid ul-Fitr" maxlength="100" /></label>
+      <label class="switch full"><mat-slide-toggle [(ngModel)]="holidayForm.isClosed" /> <span>Closed all day</span></label>
       @if (!holidayForm.isClosed) {
         <label>Opens <input type="time" class="native" [(ngModel)]="holidayForm.openTime" /></label>
         <label>Closes <input type="time" class="native" [(ngModel)]="holidayForm.closeTime" /></label>
@@ -181,18 +219,18 @@
   <ng-template #footer>
     <div class="dialog-actions">
       @if (holidayError(); as err) { <small class="err">{{ err }}</small> }
-      <p-button label="Cancel" [text]="true" severity="secondary" (onClick)="holidayEdit.set(null)" />
-      <p-button label="Save" icon="pi pi-check" [disabled]="!!holidayError()" [loading]="savingHoliday()" (onClick)="saveHoliday()" />
+      <app-button label="Cancel" [text]="true" severity="secondary" (clicked)="holidayEdit.set(null)" />
+      <app-button label="Save" icon="mi mi-check" [disabled]="!!holidayError()" [loading]="savingHoliday()" (clicked)="saveHoliday()" />
     </div>
   </ng-template>
-</p-dialog>
+</app-dialog>
 
-<p-dialog header="Remove holiday" [modal]="true" [visible]="confirmDelete() !== null" (visibleChange)="!$event && confirmDelete.set(null)" [style]="{ width: '380px' }">
+<app-dialog header="Remove holiday" [visible]="confirmDelete() !== null" (visibleChange)="!$event && confirmDelete.set(null)" width="380px">
   <p>Remove <b>{{ confirmDelete()?.name }}</b>? That day goes back to normal hours.</p>
   <ng-template #footer>
     <div class="dialog-actions">
-      <p-button label="Keep" [text]="true" severity="secondary" (onClick)="confirmDelete.set(null)" />
-      <p-button label="Remove" severity="danger" (onClick)="deleteHoliday()" />
+      <app-button label="Keep" [text]="true" severity="secondary" (clicked)="confirmDelete.set(null)" />
+      <app-button label="Remove" severity="danger" (clicked)="deleteHoliday()" />
     </div>
   </ng-template>
-</p-dialog>
+</app-dialog>

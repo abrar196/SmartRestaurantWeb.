@@ -1,0 +1,177 @@
+<div class="page-head">
+  <div>
+    <h1>Salaries</h1>
+    <p>Pay for each employee from a start date · @if (canSet) { only you can change a salary } @else { only the SuperAdmin can change a salary }</p>
+  </div>
+  <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
+</div>
+
+<section class="kpis">
+  <div class="card kpi">
+    <small>Monthly salaries</small>
+    <strong><app-count-up [value]="totals().monthlyGross" format="taka" /></strong>
+    <span class="muted">{{ totals().monthlyCount }} staff · gross per month</span>
+  </div>
+  <div class="card kpi">
+    <small>Daily wages</small>
+    <strong><app-count-up [value]="totals().dailyRate" format="taka" /></strong>
+    <span class="muted">{{ totals().dailyCount }} staff · total per day worked</span>
+  </div>
+  <button type="button" class="card kpi link" [class.warn]="totals().missing > 0" (click)="filter.set('missing')">
+    <small>No salary set</small>
+    <strong>{{ totals().missing }}</strong>
+    <span class="muted">active staff</span>
+  </button>
+  <button type="button" class="card kpi link" (click)="filter.set('upcoming')">
+    <small>Upcoming changes</small>
+    <strong>{{ totals().upcoming }}</strong>
+    <span class="muted">start after today</span>
+  </button>
+</section>
+
+<div class="card toolbar">
+  <div class="seg">
+    <button type="button" [class.active]="filter() === 'all'" (click)="filter.set('all')">All</button>
+    <button type="button" [class.active]="filter() === 'missing'" (click)="filter.set('missing')">No salary</button>
+    <button type="button" [class.active]="filter() === 'upcoming'" (click)="filter.set('upcoming')">Upcoming</button>
+  </div>
+  <input appInput class="grow" placeholder="Search name, code or role" [ngModel]="search()" (ngModelChange)="search.set($event)" aria-label="Search" />
+</div>
+
+@if (rows()) {
+  <section class="card table-wrap">
+    <table class="list">
+      <thead>
+        <tr>
+          <th>Employee</th>
+          <th>Pay</th>
+          <th class="num">Basic</th>
+          <th class="num">Allowances</th>
+          <th class="num">Gross</th>
+          <th>Since</th>
+          <th>Next change</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of shown(); track r.employeeId) {
+          <tr (click)="open(r)" (keydown.enter)="open(r)" tabindex="0" [class.inactive]="!r.isActive">
+            <td><b>{{ r.fullName }}</b><small class="muted">{{ r.employeeCode }} · {{ r.roleName }}@if (!r.isActive) { · inactive }</small></td>
+            @if (r.current; as c) {
+              <td><span class="pill" [class.daily]="c.payType === 'Daily'">{{ c.payType === 'Daily' ? 'Daily wage' : 'Monthly' }}</span></td>
+              <td class="num">{{ c.basicAmount | taka }}</td>
+              <td class="num muted">{{ c.payType === 'Daily' ? '—' : (c.gross - c.basicAmount | taka) }}</td>
+              <td class="num"><b>{{ c.gross | taka }}</b>@if (c.payType === 'Daily') { <small class="muted">/day</small> }</td>
+              <td>{{ c.effectiveFrom }}</td>
+            } @else {
+              <td colspan="5"><span class="missing"><i class="mi mi-warning"></i> No salary set</span></td>
+            }
+            <td>
+              @if (r.upcoming; as u) { <span class="next">{{ u.gross | taka }} from {{ u.effectiveFrom }}</span> } @else { <span class="muted">—</span> }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="empty muted">No staff match.</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+} @else {
+  <section class="card"><app-skeleton height="12rem" /></section>
+}
+
+<app-dialog [header]="openRow()?.fullName ?? ''" position="right" width="460px" [visible]="openRow() !== null" (visibleChange)="!$event && close()">
+  @if (history(); as h) {
+    <p class="muted sub">{{ h.employeeCode }} · {{ h.roleName }}</p>
+
+    @if (form(); as f) {
+      <!-- ===== Change salary ===== -->
+      <div class="form">
+        <div class="seg">
+          <button type="button" [class.active]="f.payType === 'Monthly'" (click)="setPayType('Monthly')">Monthly salary</button>
+          <button type="button" [class.active]="f.payType === 'Daily'" (click)="setPayType('Daily')">Daily wage</button>
+        </div>
+        <label>{{ f.payType === 'Daily' ? 'Rate per day' : 'Basic' }}
+          <app-number [(ngModel)]="f.basicAmount" (ngModelChange)="touch()" mode="currency" [min]="0" ariaLabel="Basic" />
+        </label>
+        @if (f.payType === 'Monthly') {
+          <div class="pair">
+            <label>House rent <app-number [(ngModel)]="f.houseRent" (ngModelChange)="touch()" mode="currency" [min]="0" ariaLabel="House rent" /></label>
+            <label>Medical <app-number [(ngModel)]="f.medical" (ngModelChange)="touch()" mode="currency" [min]="0" ariaLabel="Medical" /></label>
+            <label>Conveyance <app-number [(ngModel)]="f.conveyance" (ngModelChange)="touch()" mode="currency" [min]="0" ariaLabel="Conveyance" /></label>
+            <label>Other <app-number [(ngModel)]="f.otherAllowance" (ngModelChange)="touch()" mode="currency" [min]="0" ariaLabel="Other allowance" /></label>
+          </div>
+        }
+        <div class="pair">
+          <label>Overtime per hour <small>(optional)</small>
+            <app-number [(ngModel)]="f.overtimeRatePerHour" (ngModelChange)="touch()" mode="currency" [min]="0" ariaLabel="Overtime per hour" />
+          </label>
+          <label>Starts on
+            <input type="date" class="native" [(ngModel)]="f.effectiveFrom" (ngModelChange)="touch()" aria-label="Starts on" />
+          </label>
+        </div>
+        <label>Note <small>(optional)</small> <input appInput maxlength="300" [(ngModel)]="f.note" placeholder="e.g. yearly raise" /></label>
+
+        <div class="preview">
+          <span>Gross {{ f.payType === 'Daily' ? 'per day' : 'per month' }}</span>
+          <b>{{ gross() | taka }}</b>
+          @if (change(); as c) { <span class="delta" [class.down]="c < 0">{{ c > 0 ? '+' : '' }}{{ c }}%</span> }
+        </div>
+        @if (replacesExisting()) { <small class="hint"><i class="mi mi-info"></i> A salary already starts on this date. Saving corrects it.</small> }
+        @if (!isFuture(f.effectiveFrom) && h.current) { <small class="hint"><i class="mi mi-info"></i> A past start date changes pay for days already worked.</small> }
+        @if (formError(); as e) { <small class="error">{{ e }}</small> }
+      </div>
+    } @else {
+      <!-- ===== Current breakdown ===== -->
+      @if (h.current; as c) {
+        <div class="breakdown">
+          <div class="big">
+            <span>{{ c.payType === 'Daily' ? 'Daily wage' : 'Monthly gross' }}</span>
+            <b>{{ c.gross | taka }}</b>
+            <small class="muted">since {{ c.effectiveFrom }}</small>
+          </div>
+          @if (c.payType === 'Monthly') {
+            <dl>
+              <dt>Basic</dt><dd>{{ c.basicAmount | taka }}</dd>
+              <dt>House rent</dt><dd>{{ c.houseRent | taka }}</dd>
+              <dt>Medical</dt><dd>{{ c.medical | taka }}</dd>
+              <dt>Conveyance</dt><dd>{{ c.conveyance | taka }}</dd>
+              <dt>Other</dt><dd>{{ c.otherAllowance | taka }}</dd>
+            </dl>
+          }
+          <p class="muted">Overtime: @if (c.overtimeRatePerHour) { {{ c.overtimeRatePerHour | taka }} per hour } @else { not paid }</p>
+        </div>
+      } @else {
+        <p class="missing"><i class="mi mi-warning"></i> No salary set yet.</p>
+      }
+      @if (h.upcoming; as u) {
+        <p class="next block"><i class="mi mi-event_upcoming"></i> Changes to <b>{{ u.gross | taka }}</b> from {{ u.effectiveFrom }}</p>
+      }
+
+      <h3>History</h3>
+      <ol class="timeline">
+        @for (s of h.history; track s.employeeSalaryId) {
+          <li [class.future]="isFuture(s.effectiveFrom)" [class.current]="s.employeeSalaryId === h.current?.employeeSalaryId">
+            <div><b>{{ s.gross | taka }}</b>@if (s.payType === 'Daily') { <small>/day</small> } <span class="muted">from {{ s.effectiveFrom }}</span></div>
+            <small class="muted">{{ s.setByName }} · {{ s.updatedAt | dhaka: 'dd MMM yyyy' }}@if (s.note) { · {{ s.note }} }</small>
+          </li>
+        } @empty {
+          <li class="muted">Nothing yet.</li>
+        }
+      </ol>
+    }
+  } @else if (historyFailed()) {
+    <p class="error">Could not load this salary. Close and try again.</p>
+  } @else {
+    <app-skeleton height="10rem" />
+  }
+
+  <ng-template #footer>
+    @if (form()) {
+      <app-button label="Cancel" [text]="true" (clicked)="form.set(null)" />
+      <app-button label="Save salary" icon="mi mi-check" [disabled]="!!formError()" [loading]="saving()" (clicked)="save()" />
+    } @else {
+      <app-button label="Close" [text]="true" (clicked)="close()" />
+      @if (canSet) { <app-button label="Change salary" icon="mi mi-edit" [disabled]="!history()" (clicked)="startChange()" /> }
+    }
+  </ng-template>
+</app-dialog>

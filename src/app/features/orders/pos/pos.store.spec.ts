@@ -1,10 +1,11 @@
+import { DeliveryAppsApiService } from '../../../core/api/delivery-apps-api.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
-import { CreateOrderRequest, GuestSession, MenuItem, Order } from '../../../core/api/api.models';
+import { CreateOrderRequest, GuestPendingOrder, GuestSession, MenuItem, Order } from '../../../core/api/api.models';
 import { PosApiService } from '../../../core/api/pos-api.service';
-import { PosStore } from './pos.store';
+import { PosStore, appPrice, sessionLabel } from './pos.store';
+import { ToastService } from '../../../shared/ui';
 
 const item = (id: number, price = 100, orderable = true): MenuItem => ({
   menuItemId: id,
@@ -64,10 +65,16 @@ describe('PosStore', () => {
       createOrder: vi.fn(() => of(order(10))),
       submitOrder: vi.fn(() => of(order(10, 'Submitted'))),
       openSession: vi.fn(),
+      listGuestPending: vi.fn(() => of([] as GuestPendingOrder[])),
     };
     toast = { add: vi.fn() };
     TestBed.configureTestingModule({
-      providers: [PosStore, { provide: PosApiService, useValue: api }, { provide: MessageService, useValue: toast }],
+      providers: [
+        PosStore,
+        { provide: PosApiService, useValue: api },
+        { provide: ToastService, useValue: toast },
+        { provide: DeliveryAppsApiService, useValue: { status: () => of({ enabled: false, platforms: [] }) } },
+      ],
     });
     store = TestBed.inject(PosStore);
     store.load();
@@ -156,6 +163,42 @@ describe('PosStore', () => {
     expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error', detail: expect.stringContaining('ORD-10 was saved but not sent') }));
   });
 
+  const pending = (orderId: number, sessionId: number): GuestPendingOrder => ({
+    restaurantOrderId: orderId,
+    orderNumber: `ORD-${orderId}`,
+    guestSessionId: sessionId,
+    tableNumbers: ['T1'],
+    itemCount: 2,
+    total: 700,
+    createdAt: '',
+  });
+
+  it('counts guest QR orders waiting per session for the table badge', () => {
+    api['listGuestPending'].mockReturnValueOnce(of([pending(20, 1), pending(21, 1), pending(22, 2)]));
+    store.load();
+    expect(store.guestPendingBySession().get(1)).toBe(2);
+    expect(store.guestPendingBySession().get(2)).toBe(1);
+    expect(store.guestPendingBySession().get(3)).toBeUndefined();
+  });
+
+  it('announces only guest orders that are new since the last refresh', () => {
+    api['listGuestPending'].mockReturnValueOnce(of([pending(20, 1)]));
+    store.load();                                   // first load: no announcement
+    expect(toast.add).not.toHaveBeenCalled();
+
+    api['listGuestPending'].mockReturnValueOnce(of([pending(20, 1), pending(21, 1)]));
+    store.refresh();
+    expect(toast.add).toHaveBeenCalledTimes(1);
+    expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'New order from a guest phone', detail: expect.stringContaining('Table T1') }));
+  });
+
+  it('keeps working when the guest order list cannot be loaded', () => {
+    api['listGuestPending'].mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 403 })));
+    store.load();
+    expect(store.loadError()).toBeNull();
+    expect(store.guestPending()).toEqual([]);
+  });
+
   it('requires name, phone and address for delivery', () => {
     store.selectSession(2);
     store.orderType.set('Delivery');
@@ -163,5 +206,29 @@ describe('PosStore', () => {
     store.sendOrder();
     expect(api['createOrder']).not.toHaveBeenCalled();
     expect(toast.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'error' }));
+  });
+  describe('delivery-app orders', () => {
+    const app = { deliveryAppOrderId: 7, platformName: 'Foodpanda', platformOrderCode: 'x7k2', customerName: null, priceMarkupPercent: 10, roundPricesToWholeTaka: false, pickedUpAt: null };
+
+    it('prices items like the server: markup to poisha, or to the whole taka', () => {
+      expect(appPrice(350, app)).toBe(385);
+      expect(appPrice(285, app)).toBe(313.5);
+      expect(appPrice(285, { ...app, roundPricesToWholeTaka: true })).toBe(314);
+      expect(appPrice(99.99, { ...app, priceMarkupPercent: 12.5 })).toBe(112.49);
+    });
+
+    it('labels the ticket with the app and its order number', () => {
+      expect(sessionLabel({ ...session(5, []), deliveryApp: app })).toBe('Foodpanda #x7k2');
+      expect(sessionLabel(session(6, []))).toBe('Takeaway #6');
+    });
+
+    it('adds items at the app price and marks the order as from a delivery app', () => {
+      api['listSessions'].mockReturnValue(of({ items: [{ ...session(3, []), deliveryApp: app }], page: 1, pageSize: 100, totalCount: 1, totalPages: 1 }));
+      store.load();
+      store.selectSession(3);
+      expect(store.source()).toBe('DeliveryApp');
+      store.addToCart(item(1, 350));
+      expect(store.cart()[0].unitPrice).toBe(385);
+    });
   });
 });

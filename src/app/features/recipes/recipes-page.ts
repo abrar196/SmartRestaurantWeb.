@@ -1,16 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
-import { IconFieldModule } from 'primeng/iconfield';
-import { InputIconModule } from 'primeng/inputicon';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { TextareaModule } from 'primeng/textarea';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
-import { TooltipModule } from 'primeng/tooltip';
 import { catchError, finalize, forkJoin, from, map, mergeMap, of, tap, toArray } from 'rxjs';
 import { Ingredient, MenuCategory, MenuItem, Recipe } from '../../core/api/api.models';
 import { InventoryApiService } from '../../core/api/inventory-api.service';
@@ -23,6 +12,9 @@ import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
 import { formatQty, unitDecimals, unitShort } from '../inventory/units';
 import { foodCostPercent, lineCost, portionCost, splitVersions } from './recipe-cost';
+import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { MatSlideToggle } from '@angular/material/slide-toggle';
+import { MatTooltip } from '@angular/material/tooltip';
 
 type Filter = 'all' | 'none' | 'pending' | 'high';
 const TARGET_KEY = 'srm.foodCostTarget';
@@ -47,7 +39,7 @@ interface EditLine {
 /** Recipes: what each dish uses, food cost per portion vs menu price, versions and approval. */
 @Component({
   selector: 'app-recipes-page',
-  imports: [FormsModule, ButtonModule, DialogModule, IconFieldModule, InputIconModule, InputNumberModule, InputTextModule, SelectModule, TextareaModule, ToggleSwitchModule, TooltipModule, DhakaPipe, TakaPipe],
+  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, DhakaPipe, TakaPipe],
   templateUrl: './recipes-page.html',
   styleUrl: './recipes-page.scss',
 })
@@ -56,7 +48,7 @@ export class RecipesPage {
   private readonly menu = inject(MenuApiService);
   private readonly inventory = inject(InventoryApiService);
   private readonly auth = inject(AuthService);
-  private readonly toast = inject(MessageService);
+  private readonly toast = inject(ToastService);
 
   readonly canEdit = this.auth.hasPermission(Permission.RecipeManage);
   readonly canApprove = this.auth.hasPermission(Permission.RecipeApprove);

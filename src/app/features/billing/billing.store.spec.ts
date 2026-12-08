@@ -1,12 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
-import { MessageService } from 'primeng/api';
 import { of, throwError } from 'rxjs';
 import { Bill, TakePaymentRequest } from '../../core/api/api.models';
 import { BillingApiService } from '../../core/api/billing-api.service';
 import { PosApiService } from '../../core/api/pos-api.service';
 import { SoundService } from '../../core/live/sound.service';
 import { BillingStore } from './billing.store';
+import { ToastService } from '../../shared/ui';
 
 const bill = (patch: Partial<Bill> = {}): Bill => ({
   billId: 7,
@@ -57,7 +57,7 @@ describe('BillingStore', () => {
         BillingStore,
         { provide: BillingApiService, useValue: api },
         { provide: PosApiService, useValue: { listSessions: vi.fn(() => of({ items: [], page: 1, pageSize: 100, totalCount: 0, totalPages: 0 })) } },
-        { provide: MessageService, useValue: toast },
+        { provide: ToastService, useValue: toast },
         { provide: SoundService, useValue: { chime: vi.fn() } },
       ],
     });

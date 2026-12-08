@@ -33,7 +33,7 @@
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--p-text-color);
+  color: var(--app-text-color);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -48,7 +48,7 @@
 
   small {
     font-size: 0.75rem;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   em {
@@ -57,8 +57,8 @@
     font-weight: 700;
     padding: 0.05rem 0.45rem;
     border-radius: 999px;
-    background: var(--p-surface-100);
-    color: var(--p-text-muted-color);
+    background: var(--app-surface-100);
+    color: var(--app-text-muted-color);
   }
 
   .dot {
@@ -70,12 +70,12 @@
   .edit {
     font-size: 0.75rem;
     opacity: 0;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     transition: opacity 0.15s;
   }
 
   &:hover {
-    background: var(--p-surface-100);
+    background: var(--app-surface-100);
 
     .edit {
       opacity: 1;
@@ -83,18 +83,18 @@
   }
 
   &.active {
-    background: var(--p-primary-50);
-    color: var(--p-primary-800);
+    background: var(--app-primary-50);
+    color: var(--app-primary-800);
     font-weight: 600;
 
     em {
-      background: var(--p-primary-color);
+      background: var(--app-primary-color);
       color: #fff;
     }
   }
 
   &.muted-cat {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 }
 
@@ -119,15 +119,15 @@
   button {
     padding: 0.45rem 0.8rem;
     border-radius: 999px;
-    border: 1px solid var(--p-surface-300);
-    background: var(--p-surface-0);
+    border: 1px solid var(--app-surface-300);
+    background: var(--app-surface-0);
     font: inherit;
     font-size: 0.8rem;
     cursor: pointer;
 
     &.active {
-      background: var(--p-text-color);
-      border-color: var(--p-text-color);
+      background: var(--app-text-color);
+      border-color: var(--app-text-color);
       color: #fff;
     }
 
@@ -237,20 +237,20 @@
 
   .price {
     font-weight: 800;
-    color: var(--p-primary-700);
+    color: var(--app-primary-700);
     white-space: nowrap;
   }
 }
 
 .name-bn {
   font-size: 0.85rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 }
 
 .desc {
   margin: 0.15rem 0 0;
   font-size: 0.8rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -264,7 +264,7 @@
   margin-top: auto;
   padding-top: 0.45rem;
   font-size: 0.75rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   i {
     font-size: 0.68rem;
@@ -278,8 +278,8 @@
   padding: 0.1rem 0.5rem;
   border-radius: 6px;
   font-size: 0.7rem;
-  background: var(--p-surface-100);
-  color: var(--p-text-muted-color);
+  background: var(--app-surface-100);
+  color: var(--app-text-muted-color);
 }
 
 .empty {
@@ -288,15 +288,15 @@
   flex-direction: column;
   align-items: center;
   padding: 3rem 1rem;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
 
   i {
     font-size: 2.4rem;
-    color: var(--p-primary-300);
+    color: var(--app-primary-300);
   }
 
   h3 {
-    color: var(--p-text-color);
+    color: var(--app-text-color);
   }
 }
 
@@ -332,10 +332,10 @@ label {
 .native {
   width: 100%;
   padding: 0.5rem 0.65rem;
-  border: 1px solid var(--p-surface-300);
+  border: 1px solid var(--app-surface-300);
   border-radius: 8px;
   font: inherit;
-  color: var(--p-text-color);
+  color: var(--app-text-color);
 }
 
 .switch-row {
@@ -360,8 +360,8 @@ label {
   margin-top: 1rem;
   padding: 0.8rem;
   border-radius: 12px;
-  background: var(--p-surface-50);
-  border: 1px solid var(--p-surface-200);
+  background: var(--app-surface-50);
+  border: 1px solid var(--app-surface-200);
 }
 
 .sched-head {
@@ -374,7 +374,7 @@ label {
     font-size: 0.9rem;
 
     i {
-      color: var(--p-primary-color);
+      color: var(--app-primary-color);
     }
   }
 }
@@ -386,7 +386,7 @@ label {
   padding: 0.55rem 0.6rem;
   margin-top: 0.4rem;
   border-radius: 10px;
-  background: var(--p-surface-0);
+  background: var(--app-surface-0);
 
   &.off {
     opacity: 0.55;
@@ -394,7 +394,7 @@ label {
 
   small {
     display: block;
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 }
 
@@ -410,11 +410,11 @@ label {
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--p-text-muted-color);
+  color: var(--app-text-muted-color);
   cursor: pointer;
 
   &:hover {
-    background: var(--p-surface-100);
+    background: var(--app-surface-100);
   }
 
   &.danger:hover {
@@ -431,16 +431,16 @@ label {
     flex: 1;
     padding: 0.5rem 0;
     border-radius: 10px;
-    border: 1.5px solid var(--p-surface-300);
-    background: var(--p-surface-0);
+    border: 1.5px solid var(--app-surface-300);
+    background: var(--app-surface-0);
     font: inherit;
     font-size: 0.8rem;
     font-weight: 600;
     cursor: pointer;
 
     &.active {
-      border-color: var(--p-primary-color);
-      background: var(--p-primary-color);
+      border-color: var(--app-primary-color);
+      background: var(--app-primary-color);
       color: #fff;
     }
 

@@ -16,18 +16,23 @@ $top: 64px;
     grid-template-columns: $rail 1fr;
 
     .brand-text,
-    .group-label,
-    .nav-link span,
-    .me-text,
-    .me .avatar {
+    .group-toggle,
+    .nav-text {
       display: none;
     }
 
-    .nav-link {
-      justify-content: center;
+    // Icons only: every entry stays visible, groups are split by a thin rule instead of a header.
+    .group-body {
+      grid-template-rows: 1fr;
+      visibility: visible;
     }
 
-    .me {
+    .group + .group {
+      padding-top: 0.6rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .nav-link {
       justify-content: center;
     }
   }
@@ -39,7 +44,7 @@ $top: 64px;
   display: flex;
   flex-direction: column;
   min-height: 0;
-  color: #cfe3dc;
+  color: #d6e3d9;
   background: linear-gradient(180deg, var(--app-sidebar) 0%, var(--app-sidebar-2) 100%);
   z-index: 20;
 }
@@ -47,20 +52,40 @@ $top: 64px;
 .brand {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.6rem;
   height: $top;
-  padding: 0 1.1rem;
+  padding: 0 0.9rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 
-  strong {
+  strong,
+  small {
     display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  strong {
     color: #fff;
     font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
   }
 
   small {
-    color: #8fb3a7;
+    margin-top: 0.1rem;
+    font-size: 0.64rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--app-gold-light);
+    opacity: 0.9;
   }
+}
+
+// Text column takes what is left beside the logo and never pushes past the sidebar edge.
+.brand-text {
+  flex: 1;
+  min-width: 0;
 }
 
 .logo {
@@ -69,13 +94,11 @@ $top: 64px;
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 11px;
-  color: #fff;
-  background: linear-gradient(135deg, #10b981, #047857);
-  box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
 
-  i {
-    font-size: 1.1rem;
+  img {
+    width: 38px;
+    height: 38px;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
   }
 }
 
@@ -86,16 +109,74 @@ nav {
 }
 
 .group {
-  margin-bottom: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Group header: a button that opens and closes the group. */
+.group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.4rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  color: #7f9c88;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
+
+  &:hover {
+    color: #c3d4c8;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .chevron {
+    margin-left: auto;
+    font-size: 1.05rem;
+    transition: transform 0.2s ease;
+  }
 }
 
 .group-label {
-  padding: 0.25rem 0.75rem 0.4rem;
+  min-width: 0;
   font-size: 0.68rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #6f958a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The group holding the current page.
+.group.has-active .group-toggle {
+  color: var(--app-gold-light);
+}
+
+.group:not(.open) .chevron {
+  transform: rotate(-90deg);
+}
+
+// Height animates through a 0fr -> 1fr grid row; `visibility` takes closed links out of the tab order.
+.group-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.2s ease;
+}
+
+.group:not(.open) .group-body {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.group-items {
+  min-height: 0;
+  overflow: hidden;
+  padding-top: 2px;
 }
 
 .nav-link {
@@ -103,15 +184,15 @@ nav {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.6rem 0.8rem;
+  padding: 0.45rem 0.8rem;
   margin-bottom: 2px;
   border-radius: 10px;
   color: inherit;
   text-decoration: none;
-  font-size: 0.92rem;
   transition: background 0.15s, color 0.15s;
 
-  i {
+  > i {
+    flex: none;
     font-size: 1.05rem;
     width: 1.2rem;
     text-align: center;
@@ -123,9 +204,8 @@ nav {
   }
 
   &.active {
-    background: rgba(16, 185, 129, 0.16);
+    background: linear-gradient(90deg, rgba(201, 162, 74, 0.2), rgba(201, 162, 74, 0.05));
     color: #fff;
-    font-weight: 600;
 
     &::before {
       content: '';
@@ -135,68 +215,73 @@ nav {
       bottom: 20%;
       width: 3px;
       border-radius: 0 3px 3px 0;
-      background: #34d399;
+      background: var(--app-gold);
     }
 
-    i {
-      color: #34d399;
+    > i {
+      color: var(--app-gold-light);
+    }
+
+    .nav-label {
+      font-weight: 600;
+    }
+
+    .nav-caption {
+      color: var(--app-gold-light);
+      opacity: 0.85;
     }
   }
 }
 
-.me {
+/* Label on top, caption underneath: one entry per row, never side by side. */
+.nav-text {
   display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.9rem 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-
-  strong {
-    display: block;
-    color: #fff;
-    font-size: 0.88rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  small {
-    color: #8fb3a7;
-  }
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
 }
 
-.me-text {
-  flex: 1;
-  min-width: 0;
+.nav-label,
+.nav-caption {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-label {
+  font-size: 0.9rem;
+}
+
+.nav-caption {
+  margin-top: 0.1rem;
+  font-size: 0.7rem;
+  color: #8fa898;
+}
+
+.nav-link,
+.group-toggle {
+  &:focus-visible {
+    outline: 2px solid var(--app-gold);
+    outline-offset: -2px;
+  }
 }
 
 .avatar {
   flex: none;
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   font-weight: 700;
-  font-size: 0.85rem;
-  color: #064e3b;
-  background: #a7f3d0;
-}
+  font-size: 0.8rem;
+  color: #2f2208;
+  background: linear-gradient(135deg, var(--app-gold-light), var(--app-gold));
 
-.icon-btn {
-  display: inline-grid;
-  place-items: center;
-  text-decoration: none;
-  border: 0;
-  background: none;
-  color: #8fb3a7;
-  cursor: pointer;
-  padding: 0.4rem;
-  border-radius: 8px;
-
-  &:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
+  &.lg {
+    width: 42px;
+    height: 42px;
+    font-size: 0.95rem;
   }
 }
 
@@ -213,7 +298,7 @@ nav {
   padding: 0 1.25rem 0 0.75rem;
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--p-surface-200);
+  border-bottom: 1px solid var(--app-surface-200);
   z-index: 10;
 }
 
@@ -234,11 +319,11 @@ nav {
   padding: 0.35rem 0.8rem;
   margin-right: 0.25rem;
   border-radius: 10px;
-  background: var(--p-surface-100);
+  background: var(--app-surface-100);
   line-height: 1.15;
 
   i {
-    color: var(--p-primary-color);
+    color: var(--app-primary-color);
   }
 
   strong {
@@ -247,7 +332,7 @@ nav {
   }
 
   small {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
     font-size: 0.72rem;
   }
 }
@@ -257,6 +342,48 @@ nav {
   overflow: auto;
   padding: 1.5rem;
   min-height: 0;
+}
+
+/* ---------- Profile button (top-right) ---------- */
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-left: 0.25rem;
+  padding: 0.25rem 0.5rem 0.25rem 0.25rem;
+  border: 1px solid var(--app-surface-200);
+  border-radius: 999px;
+  background: var(--app-surface-0);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    border-color: var(--app-gold);
+    box-shadow: 0 2px 10px rgba(201, 162, 74, 0.2);
+  }
+
+  strong {
+    display: block;
+    max-width: 150px;
+    font-size: 0.85rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  small {
+    color: var(--app-text-muted-color);
+    font-size: 0.72rem;
+  }
+
+  > i {
+    color: var(--app-text-muted-color);
+  }
 }
 
 /* ---------- Alerts popover ---------- */
@@ -296,11 +423,11 @@ nav {
   }
 
   small {
-    color: var(--p-text-muted-color);
+    color: var(--app-text-muted-color);
   }
 
   &.unread {
-    background: var(--p-surface-50);
+    background: var(--app-surface-50);
 
     p {
       font-weight: 600;
@@ -308,8 +435,8 @@ nav {
   }
 
   &.sev-Critical i { color: var(--app-accent); }
-  &.sev-Warning i { color: var(--p-orange-500); }
-  &.sev-Info i { color: var(--p-blue-500); }
+  &.sev-Warning i { color: var(--app-orange-500); }
+  &.sev-Info i { color: var(--app-blue-500); }
 }
 
 /* ---------- Small screens ---------- */
@@ -318,12 +445,24 @@ nav {
   .shell.rail {
     grid-template-columns: 0 1fr;
 
-    .brand-text,
-    .group-label,
-    .nav-link span,
-    .me-text,
-    .me .avatar {
-      display: revert;
+    .brand-text {
+      display: block;
+    }
+
+    .group-toggle,
+    .nav-text {
+      display: flex;
+    }
+
+    // The rail setting is a desktop preference; on phones the groups open and close as usual.
+    .group:not(.open) .group-body {
+      grid-template-rows: 0fr;
+      visibility: hidden;
+    }
+
+    .group + .group {
+      padding-top: 0;
+      border-top: 0;
     }
 
     .nav-link {
@@ -353,11 +492,135 @@ nav {
     }
   }
 
-  .clock small {
+  .clock small,
+  .profile-text {
     display: none;
+  }
+
+  .profile {
+    padding-right: 0.35rem;
   }
 
   .content {
     padding: 1rem;
+  }
+}
+
+/* ---------- Profile menu (opens from the top-right button) ---------- */
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 230px;
+  padding: 0.6rem 1rem 0.8rem;
+  margin-bottom: 0.25rem;
+  border-bottom: 1px solid var(--app-surface-200);
+  line-height: 1.25;
+
+  strong {
+    display: block;
+    font-size: 0.9rem;
+  }
+
+  small {
+    color: var(--app-text-muted-color);
+    font-size: 0.75rem;
+  }
+}
+
+[mat-menu-item] i {
+  margin-right: 0.6rem;
+  color: var(--app-text-muted-color);
+}
+
+[mat-menu-item].danger,
+[mat-menu-item].danger i {
+  color: var(--app-red-600);
+}
+
+/* ---------- Outlet switcher (multi-outlet) ---------- */
+.outlet-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 220px;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--app-surface-200);
+  border-radius: 10px;
+  background: var(--app-surface-0);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  > i {
+    color: var(--app-primary-color);
+  }
+
+  > i:last-child:not(:first-child) {
+    color: var(--app-text-muted-color);
+  }
+
+  &:hover:not(.static):not(:disabled),
+  &[aria-expanded='true'] {
+    border-color: var(--app-gold);
+    box-shadow: 0 2px 10px rgba(201, 162, 74, 0.2);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  &.static {
+    cursor: default;
+    background: var(--app-surface-100);
+  }
+}
+
+.outlet-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.menu-caption {
+  padding: 0.4rem 1rem 0.2rem;
+  color: var(--app-text-muted-color);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+[mat-menu-item].current {
+  font-weight: 700;
+
+  i {
+    color: var(--app-primary-color);
+  }
+}
+
+.home-tag {
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--app-surface-100);
+  color: var(--app-text-muted-color);
+  font-size: 0.68rem;
+}
+
+@media (max-width: 900px) {
+  .outlet-chip {
+    max-width: 130px;
+    padding: 0.4rem 0.5rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .outlet-name {
+    display: none;
   }
 }

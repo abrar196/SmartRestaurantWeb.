@@ -12,7 +12,7 @@ export interface PagedResult<T> {
 
 // ---------- Enums ----------
 export type OrderType = 'DineIn' | 'Takeaway' | 'Delivery' | 'RoomService';
-export type OrderSource = 'Waiter' | 'WalkIn' | 'Phone' | 'Facebook' | 'WhatsApp' | 'DeliveryApp' | 'Website';
+export type OrderSource = 'Waiter' | 'WalkIn' | 'Phone' | 'Facebook' | 'WhatsApp' | 'DeliveryApp' | 'Website' | 'QrTable' | 'OfflinePos';
 export type OrderStatus = 'Draft' | 'Submitted' | 'Preparing' | 'Ready' | 'Served' | 'Cancelled';
 export type OrderLineStatus = 'Pending' | 'Sent' | 'Preparing' | 'Ready' | 'Served' | 'Voided';
 export type SpiceLevel = 'NoSpice' | 'Mild' | 'Medium' | 'Hot' | 'ExtraHot';
@@ -111,6 +111,114 @@ export interface GuestSession {
   waiters: WaiterAssignment[];
   orderCount: number;
   openBillId: number | null;
+  /** Set when the session is a Foodpanda / Pathao order. */
+  deliveryApp?: SessionDeliveryApp | null;
+}
+
+export interface SessionDeliveryApp {
+  deliveryAppOrderId: number;
+  platformName: string;
+  platformOrderCode: string;
+  customerName: string | null;
+  priceMarkupPercent: number;
+  roundPricesToWholeTaka: boolean;
+  pickedUpAt: string | null;
+}
+
+// ---------- Delivery apps (Ordering/DeliveryAppDtos.cs) ----------
+export type CommissionBase = 'FoodValue' | 'BillTotal';
+export interface DeliveryPlatform {
+  deliveryPlatformId: number;
+  name: string;
+  priceMarkupPercent: number;
+  roundPricesToWholeTaka: boolean;
+  commissionPercent: number;
+  commissionBase: CommissionBase;
+  fixedFeePerOrder: number;
+  isActive: boolean;
+}
+export type SaveDeliveryPlatformRequest = Omit<DeliveryPlatform, 'deliveryPlatformId'>;
+export interface DeliveryAppsStatus {
+  enabled: boolean;
+  platforms: DeliveryPlatform[];
+}
+export interface OpenDeliveryAppOrderRequest {
+  deliveryPlatformId: number;
+  platformOrderCode: string;
+  customerName: string | null;
+  riderName: string | null;
+}
+export type DeliveryAppOrderState = 'Open' | 'Paid' | 'Cancelled' | 'PaidOut';
+export interface DeliveryAppOrder {
+  deliveryAppOrderId: number;
+  guestSessionId: number;
+  deliveryPlatformId: number;
+  platformName: string;
+  platformOrderCode: string;
+  customerName: string | null;
+  riderName: string | null;
+  createdAt: string;
+  pickedUpAt: string | null;
+  state: DeliveryAppOrderState;
+  invoiceNumbers: string | null;
+  priceMarkupPercent: number;
+  commissionPercent: number;
+  gross: number;
+  commission: number;
+  fee: number;
+  expected: number;
+  deliveryPayoutId: number | null;
+}
+export interface DeliveryPayoutPreview {
+  deliveryPlatformId: number;
+  platformName: string;
+  periodFrom: string;
+  periodTo: string;
+  orderCount: number;
+  gross: number;
+  commission: number;
+  fees: number;
+  expected: number;
+  orders: DeliveryAppOrder[];
+}
+export interface RecordDeliveryPayoutRequest {
+  deliveryPlatformId: number;
+  periodFrom: string;
+  periodTo: string;
+  receivedOn: string;
+  amountReceived: number;
+  reference: string | null;
+  note: string | null;
+}
+export interface DeliveryPayout {
+  deliveryPayoutId: number;
+  deliveryPlatformId: number;
+  platformName: string;
+  periodFrom: string;
+  periodTo: string;
+  receivedOn: string;
+  orderCount: number;
+  grossAmount: number;
+  commissionAmount: number;
+  feeAmount: number;
+  expectedAmount: number;
+  amountReceived: number;
+  difference: number;
+  reference: string | null;
+  note: string | null;
+  recordedByName: string | null;
+  createdAt: string;
+}
+export interface DeliveryAppSummary {
+  deliveryPlatformId: number;
+  platformName: string;
+  orders: number;
+  gross: number;
+  commission: number;
+  fees: number;
+  expected: number;
+  paidOut: number;
+  owed: number;
 }
 
 // ---------- Orders (Ordering/*.cs) ----------
@@ -210,6 +318,14 @@ export interface KitchenStation {
   isActive: boolean;
 }
 
+/** Mirrors KitchenStationRequest. Name unique per outlet; prep target 1–240 minutes. */
+export interface KitchenStationRequest {
+  name: string;
+  targetPrepMinutes: number;
+  displayOrder: number;
+  isActive: boolean;
+}
+
 export interface KitchenTicketItem {
   kitchenTicketItemId: number;
   orderLineId: number;
@@ -246,7 +362,9 @@ export interface KitchenTicket {
 }
 
 // ---------- Alerts (Core/AlertDtos.cs) ----------
-export type AlertType = 'LowStock' | 'ExpiryNear' | 'ComplianceExpiry' | 'KitchenDelay' | 'OrderCancelled' | 'PaymentFailed' | 'Other';
+export type AlertType =
+  | 'LowStock' | 'ExpiryNear' | 'ComplianceExpiry' | 'KitchenDelay' | 'OrderCancelled' | 'PaymentFailed' | 'Other'
+  | 'GuestOrder' | 'GuestRequest' | 'OfflineSaleMismatch' | 'OfflineLateSale' | 'DeliveryPayoutMismatch';
 export type AlertSeverity = 'Info' | 'Warning' | 'Critical';
 
 export interface Alert {
@@ -261,7 +379,7 @@ export interface Alert {
 }
 
 // ---------- Reports (Reports/SalesReportDtos.cs) ----------
-export type PaymentMethod = 'Cash' | 'Card' | 'Bkash' | 'Nagad' | 'Rocket' | 'Upay' | 'OnlineGateway' | 'RoomCharge' | 'Voucher';
+export type PaymentMethod = 'Cash' | 'Card' | 'Bkash' | 'Nagad' | 'Rocket' | 'Upay' | 'OnlineGateway' | 'RoomCharge' | 'Voucher' | 'DeliveryApp';
 
 export interface SalesReport {
   from: string;
@@ -570,17 +688,19 @@ export interface Ingredient {
   supplierId: number | null;
   supplierName: string | null;
   isActive: boolean;
+  /** True once used in stock, recipes, purchase orders or waste: the unit can no longer change. */
+  unitLocked?: boolean;
 }
 
 export interface IngredientRequest {
-  /** Create only. */
+  /** Required on create; on update optional and must stay unique. */
   ingredientCode?: string;
   name: string;
   nameBn: string | null;
   category: string | null;
-  /** Create only. */
+  /** Required on create; on update refused once the ingredient is used. */
   unit?: IngredientUnit;
-  /** Create only; later changed by purchase receipts. */
+  /** Create: starting cost. Update: corrects the cost for the current outlet (purchase receipts still update it). */
   unitCost?: number;
   reorderLevel: number;
   allergenTags: string | null;
@@ -871,6 +991,11 @@ export interface Employee {
   email: string | null;
   hasLogin: boolean;
   isActive: boolean;
+  /** Multi-outlet: where the employee belongs, and the other outlets they may work in. */
+  homeOutletId?: number;
+  otherOutletIds?: number[];
+  /** "HH:mm:ss" Dhaka time; null = the outlet's opening time. Used to work out late check-ins. */
+  shiftStartTime?: string | null;
 }
 
 export interface CreateEmployeeRequest {
@@ -881,6 +1006,7 @@ export interface CreateEmployeeRequest {
   email: string | null;
   /** Empty = this person does not log in. Min 8 characters. */
   initialPassword: string | null;
+  shiftStartTime: string | null;
 }
 
 export interface UpdateEmployeeRequest {
@@ -889,6 +1015,7 @@ export interface UpdateEmployeeRequest {
   phone: string | null;
   email: string | null;
   isActive: boolean;
+  shiftStartTime: string | null;
 }
 
 export interface PermissionInfo {
@@ -959,6 +1086,64 @@ export interface UpdateOutletRequest {
   avgDiningMinutes: number;
   address: string | null;
   phone: string | null;
+  /** Left unchanged when omitted. */
+  outletType?: OutletType | null;
+}
+
+/** Optional feature of the current outlet. Mirrors FeatureResponse. */
+export interface Feature {
+  /** Outlet setting key, e.g. "SmsEnabled". */
+  key: string;
+  name: string;
+  description: string;
+  /** Available = built and switchable. NotBuilt = waiting for something outside the system. */
+  status: 'Available' | 'NotBuilt';
+  waitingFor: string | null;
+  enabled: boolean;
+}
+
+// ----- Multi-outlet -----
+
+export interface CreateOutletRequest extends UpdateOutletRequest {
+  /** Copy VAT, service charge, invoice prefix and order rules from the outlet you are in. */
+  copySettingsFromCurrent: boolean;
+}
+
+export interface OutletListItem {
+  outletId: number;
+  name: string;
+  outletType: OutletType;
+  openTime: string;
+  closeTime: string;
+  avgDiningMinutes: number;
+  address: string | null;
+  phone: string | null;
+  isActive: boolean;
+  /** The outlet you are working in now. */
+  isCurrent: boolean;
+  /** Active employees whose home outlet this is. */
+  staffCount: number;
+}
+
+export interface OutletSalesRow {
+  outletId: number;
+  name: string;
+  isActive: boolean;
+  billCount: number;
+  guestCount: number;
+  grandTotal: number;
+  averageBill: number;
+  expenseTotal: number;
+}
+
+export interface OutletSalesSummary {
+  from: string;
+  to: string;
+  outlets: OutletSalesRow[];
+  billCount: number;
+  guestCount: number;
+  grandTotal: number;
+  expenseTotal: number;
 }
 
 export interface Holiday {
@@ -971,3 +1156,477 @@ export interface Holiday {
 }
 
 export type HolidayRequest = Omit<Holiday, 'outletHolidayId'>;
+
+// ----- Guest QR ordering (staff side) -----
+export interface GuestPendingOrder {
+  restaurantOrderId: number;
+  orderNumber: string;
+  guestSessionId: number;
+  tableNumbers: string[];
+  itemCount: number;
+  total: number;
+  createdAt: string;
+}
+
+export interface TableQr {
+  restaurantTableId: number;
+  tableNumber: string;
+  token: string;
+}
+
+// ---------- Offline POS (OfflineDtos.cs) ----------
+/** What the POS keeps on the device to sell while the server cannot be reached. */
+export interface OfflinePack {
+  outletId: number;
+  outletName: string;
+  outletAddress: string | null;
+  outletPhone: string | null;
+  generatedAt: string;
+  /** null = not configured: offline sales are refused (billing would refuse them too). */
+  vatRate: number | null;
+  serviceChargeRate: number | null;
+  applyServiceChargeToTakeaway: boolean;
+  roundBillToNearestTaka: boolean;
+  maxAgeHours: number;
+  menu: Menu;
+}
+
+export type OfflineSaleStatus = 'Processing' | 'Synced' | 'Cancelled';
+
+export interface OfflineSaleRequest {
+  clientSaleId: string;
+  deviceId: string;
+  provisionalNumber: string;
+  occurredAt: string;
+  orderType: 'Takeaway' | 'DineIn';
+  tableLabel: string | null;
+  cashierName: string | null;
+  note: string | null;
+  lines: { menuItemId: number; quantity: number; unitPrice: number; note: string | null }[];
+  deviceTotal: number;
+  cashReceived: number;
+  cancelled: boolean;
+}
+
+export interface OfflineSaleResponse {
+  offlineSaleId: number;
+  clientSaleId: string;
+  provisionalNumber: string;
+  status: OfflineSaleStatus;
+  occurredAt: string;
+  receivedAt: string;
+  syncedAt: string | null;
+  cashierName: string | null;
+  syncedByName: string | null;
+  orderType: OrderType;
+  tableLabel: string | null;
+  deviceTotal: number;
+  serverTotal: number | null;
+  cashReceived: number;
+  mismatch: boolean;
+  billId: number | null;
+  invoiceNumber: string | null;
+  orderNumber: string | null;
+  stockShortages: string[];
+}
+
+
+// ---------- Staff: attendance (Staff/AttendanceDtos.cs) ----------
+export type AttendanceStatus = 'Present' | 'Late' | 'HalfDay' | 'Absent' | 'Leave' | 'WeeklyOff' | 'Holiday';
+export type AttendanceSource = 'Manual' | 'SelfCheckIn';
+
+export interface AttendanceRecord {
+  attendanceRecordId: number;
+  employeeId: number;
+  outletId: number;
+  /** Dhaka business day, yyyy-MM-dd. */
+  businessDate: string;
+  status: AttendanceStatus;
+  /** UTC. */
+  checkInAt: string | null;
+  checkOutAt: string | null;
+  lateMinutes: number;
+  workedMinutes: number | null;
+  source: AttendanceSource;
+  note: string | null;
+  markedByName: string | null;
+  updatedAt: string;
+}
+
+export interface MarkAttendanceRequest {
+  status: AttendanceStatus;
+  /** "HH:mm:ss" Dhaka wall-clock time on that business day (before 04:00 = after midnight). */
+  checkInTime: string | null;
+  checkOutTime: string | null;
+  note: string | null;
+}
+
+export interface AttendanceRegisterRow {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  isActive: boolean;
+  /** "HH:mm:ss". */
+  shiftStartTime: string;
+  record: AttendanceRecord | null;
+}
+
+export interface AttendanceRegister {
+  businessDate: string;
+  isHoliday: boolean;
+  holidayName: string | null;
+  lateGraceMinutes: number;
+  rows: AttendanceRegisterRow[];
+}
+
+export interface AttendanceSummary {
+  present: number;
+  late: number;
+  halfDay: number;
+  absent: number;
+  leave: number;
+  weeklyOff: number;
+  holiday: number;
+  unmarked: number;
+  lateMinutes: number;
+  workedMinutes: number;
+}
+
+export interface AttendanceDay {
+  date: string;
+  status: AttendanceStatus | null;
+  lateMinutes: number;
+}
+
+export interface MonthlyAttendanceRow {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  summary: AttendanceSummary;
+  days: AttendanceDay[];
+}
+
+export interface MonthlyAttendance {
+  /** yyyy-MM. */
+  month: string;
+  from: string;
+  to: string;
+  rows: MonthlyAttendanceRow[];
+}
+
+export interface MyAttendance {
+  today: string;
+  todayRecord: AttendanceRecord | null;
+  shiftStartTime: string;
+  month: string;
+  summary: AttendanceSummary;
+  days: AttendanceRecord[];
+}
+
+// ---------- Staff: salaries (Staff/SalaryDtos.cs) ----------
+export type PayType = 'Monthly' | 'Daily';
+
+export interface Salary {
+  employeeSalaryId: number;
+  employeeId: number;
+  payType: PayType;
+  /** Monthly basic, or the rate per day for a daily wage. */
+  basicAmount: number;
+  houseRent: number;
+  medical: number;
+  conveyance: number;
+  otherAllowance: number;
+  /** Monthly: basic + allowances. Daily: the day rate. */
+  gross: number;
+  overtimeRatePerHour: number | null;
+  /** Dhaka business date, yyyy-MM-dd. */
+  effectiveFrom: string;
+  note: string | null;
+  setByName: string;
+  updatedAt: string;
+}
+
+export interface SetSalaryRequest {
+  payType: PayType;
+  basicAmount: number;
+  houseRent: number;
+  medical: number;
+  conveyance: number;
+  otherAllowance: number;
+  overtimeRatePerHour: number | null;
+  /** null = today. The same date again corrects that row. */
+  effectiveFrom: string | null;
+  note: string | null;
+}
+
+export interface SalaryListRow {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  isActive: boolean;
+  current: Salary | null;
+  upcoming: Salary | null;
+}
+
+export interface EmployeeSalaryHistory {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  current: Salary | null;
+  upcoming: Salary | null;
+  /** Newest first. */
+  history: Salary[];
+}
+
+// ---------- Staff: payroll and salary advances (Staff/PayrollDtos.cs) ----------
+export type PayrollStatus = 'Draft' | 'Approved' | 'Paid' | 'Cancelled';
+
+export interface SalaryAdvance {
+  salaryAdvanceId: number;
+  employeeId: number;
+  employeeName: string;
+  amount: number;
+  givenOn: string;
+  reason: string;
+  paymentMethod: PaymentMethod;
+  paidFromCashDrawer: boolean;
+  recoveredInPayrollRunId: number | null;
+  recoveredInMonth: string | null;
+  givenByName: string;
+  isVoided: boolean;
+  voidReason: string | null;
+  createdAt: string;
+}
+
+export interface CreateAdvanceRequest {
+  employeeId: number;
+  amount: number;
+  reason: string;
+  paymentMethod: PaymentMethod;
+  paidFromCashDrawer: boolean;
+}
+
+export interface PayrollLine {
+  payrollLineId: number;
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  roleName: string;
+  payType: PayType;
+  basicAmount: number;
+  houseRent: number;
+  medical: number;
+  conveyance: number;
+  otherAllowance: number;
+  salaryGross: number;
+  overtimeRatePerHour: number | null;
+  daysInPeriod: number;
+  present: number;
+  late: number;
+  halfDay: number;
+  absent: number;
+  leave: number;
+  weeklyOff: number;
+  holiday: number;
+  unmarked: number;
+  notEmployedDays: number;
+  deductedDays: number;
+  paidDays: number;
+  latePenaltyDays: number;
+  overtimeMinutes: number;
+  earnedGross: number;
+  absenceDeduction: number;
+  overtimePay: number;
+  bonus: number;
+  otherDeduction: number;
+  otherDeductionReason: string | null;
+  advanceDeduction: number;
+  netPay: number;
+  paymentMethod: PaymentMethod;
+  paymentReference: string | null;
+  note: string | null;
+}
+
+export interface PayrollRunSummary {
+  payrollRunId: number;
+  month: string;
+  periodFrom: string;
+  periodTo: string;
+  status: PayrollStatus;
+  employeeCount: number;
+  totalGross: number;
+  totalDeductions: number;
+  totalNet: number;
+  preparedByName: string;
+  preparedAt: string;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  paidByName: string | null;
+  paidAt: string | null;
+  paidOn: string | null;
+  cancelReason: string | null;
+}
+
+export interface PayrollRun extends PayrollRunSummary {
+  daysPerMonth: number;
+  latesPerAbsentDay: number;
+  unmarkedDaysPaid: boolean;
+  overtimeEnabled: boolean;
+  standardShiftMinutes: number;
+  calculatedAt: string;
+  /** Draft only: inputs changed after the calculation; recalculate before approving. */
+  isStale: boolean;
+  /** Draft only: staff who are not on the run because they have no salary. */
+  missingSalary: string[];
+  lines: PayrollLine[];
+}
+
+export interface UpdatePayrollLineRequest {
+  bonus: number;
+  otherDeduction: number;
+  otherDeductionReason: string | null;
+  paymentMethod: PaymentMethod;
+  paymentReference: string | null;
+  note: string | null;
+}
+
+export interface Payslip {
+  payrollRunId: number;
+  month: string;
+  periodFrom: string;
+  periodTo: string;
+  status: PayrollStatus;
+  paidOn: string | null;
+  outletName: string;
+  daysPerMonth: number;
+  latesPerAbsentDay: number;
+  line: PayrollLine;
+}
+
+// ---------- Cleanliness checklist (Hygiene/CleaningDtos.cs) ----------
+export type CleaningFrequency = 'Daily' | 'Weekly' | 'Monthly';
+export type InspectionResult = 'Passed' | 'Failed';
+export type CleaningTaskState = 'Done' | 'Partly' | 'Due';
+
+export interface CleaningTask {
+  cleaningTaskId: number;
+  cleaningAreaId: number;
+  name: string;
+  instructions: string | null;
+  frequency: CleaningFrequency;
+  timesPerDay: number;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CleaningArea {
+  cleaningAreaId: number;
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  isActive: boolean;
+  tasks: CleaningTask[];
+}
+
+export interface SaveCleaningAreaRequest {
+  name: string;
+  description: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface SaveCleaningTaskRequest {
+  name: string;
+  instructions: string | null;
+  frequency: CleaningFrequency;
+  timesPerDay: number;
+  sortOrder: number;
+  isActive: boolean;
+}
+
+export interface CleaningStaffOption {
+  employeeId: number;
+  name: string;
+  roleName: string;
+}
+
+export interface CleaningLog {
+  cleaningLogId: number;
+  cleaningTaskId: number;
+  businessDate: string;
+  doneAt: string;
+  doneById: number;
+  doneByName: string;
+  /** Set when someone else typed it in. */
+  recordedByName: string | null;
+  note: string | null;
+  inspection: InspectionResult | null;
+  inspectedByName: string | null;
+  inspectedAt: string | null;
+  inspectionNote: string | null;
+  isVoided: boolean;
+  voidReason: string | null;
+  /** Not voided and not failed. */
+  counts: boolean;
+}
+
+export interface CreateCleaningLogRequest {
+  cleaningTaskId: number;
+  businessDate?: string | null;
+  doneByEmployeeId?: number | null;
+  note?: string | null;
+}
+
+export interface CleaningBoardTask {
+  cleaningTaskId: number;
+  name: string;
+  instructions: string | null;
+  frequency: CleaningFrequency;
+  timesPerDay: number;
+  periodFrom: string;
+  periodTo: string;
+  required: number;
+  done: number;
+  state: CleaningTaskState;
+  logs: CleaningLog[];
+}
+
+export interface CleaningBoardArea {
+  cleaningAreaId: number;
+  name: string;
+  description: string | null;
+  required: number;
+  done: number;
+  tasks: CleaningBoardTask[];
+}
+
+export interface CleaningBoard {
+  businessDate: string;
+  isToday: boolean;
+  required: number;
+  done: number;
+  scorePercent: number;
+  awaitingInspection: number;
+  areas: CleaningBoardArea[];
+}
+
+export interface CleaningScore {
+  required: number;
+  done: number;
+  scorePercent: number;
+}
+
+export interface CleaningReport {
+  from: string;
+  to: string;
+  overall: CleaningScore;
+  days: (CleaningScore & { date: string })[];
+  areas: (CleaningScore & { cleaningAreaId: number; name: string })[];
+  missed: { periodFrom: string; periodTo: string; areaName: string; taskName: string; frequency: CleaningFrequency; required: number; done: number }[];
+  failedInspections: { cleaningLogId: number; businessDate: string; areaName: string; taskName: string; doneByName: string; inspectedByName: string | null; inspectionNote: string | null }[];
+  cleaners: { employeeId: number; name: string; count: number }[];
+}
