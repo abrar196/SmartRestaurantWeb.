@@ -1,7 +1,7 @@
 <div class="page-head">
   <div>
     <h1>Expenses</h1>
-    <p>Petty cash and running costs · “from the till” amounts are taken off the day’s cash close</p>
+    <p>Record who was paid and the VAT on the bill · large amounts wait for a manager · only approved expenses count in the cash close</p>
   </div>
   <app-live-indicator [status]="poller.status()" [lastUpdated]="poller.lastUpdated()" (refresh)="poller.refresh()" />
 </div>
@@ -16,22 +16,70 @@
     }
   </div>
   <div class="fields">
-    <input appInput class="desc" maxlength="200" [(ngModel)]="form.description" [placeholder]="meta[form.category].hint" (keydown.enter)="add()" aria-label="Description" />
-    <app-number [(ngModel)]="form.amount" mode="currency" [min]="0.01" placeholder="Amount" class="amt" (keydown.enter)="add()" ariaLabel="Amount" />
-    <app-select [options]="methodOptions" optionLabel="label" optionValue="value" [ngModel]="form.paymentMethod" (ngModelChange)="onMethodChange($event)" class="method" ariaLabel="Paid by" />
-    <input type="date" class="native" [max]="clock.businessDate()" [(ngModel)]="form.expenseDate" aria-label="Business day" />
-    <input appInput class="ref" maxlength="50" [(ngModel)]="form.referenceNumber" placeholder="Memo / TrxID" aria-label="Reference" />
+    <label class="f payee"><span>Paid to *</span>
+      <input appInput maxlength="100" list="exp-payees" [(ngModel)]="form.payeeName" placeholder="Shop, company or person" />
+    </label>
+    <datalist id="exp-payees">@for (p of payees(); track p) { <option [value]="p"></option> }</datalist>
+    <label class="f"><span>Payee phone</span>
+      <input appInput maxlength="20" inputmode="tel" [(ngModel)]="form.payeePhone" placeholder="01XXXXXXXXX" />
+    </label>
+    <label class="f desc"><span>What for *</span>
+      <input appInput maxlength="200" [(ngModel)]="form.description" [placeholder]="meta[form.category].hint" (keydown.enter)="add()" />
+    </label>
+    <label class="f"><span>Bill / memo no.</span>
+      <input appInput maxlength="50" [(ngModel)]="form.invoiceNumber" placeholder="On the payee's bill" />
+    </label>
+    <label class="f"><span>Total paid (with VAT) *</span>
+      <app-number [(ngModel)]="form.amount" mode="currency" [min]="0.01" placeholder="Amount" class="amt" (keydown.enter)="add()" ariaLabel="Total paid" />
+    </label>
+    <label class="f"><span>VAT on the bill</span>
+      <app-number [(ngModel)]="form.vatAmount" mode="currency" [min]="0" placeholder="0" class="amt" ariaLabel="VAT amount" />
+      <span class="rates">
+        @for (r of vatShortcuts; track r) { <button type="button" (click)="setVatRate(r)" [disabled]="!form.amount" [matTooltip]="'VAT inside the total at ' + r + '%'">{{ r }}%</button> }
+      </span>
+    </label>
+    <label class="f"><span>Mushak-6.3 challan no.</span>
+      <input appInput maxlength="50" [(ngModel)]="form.vatChallanNumber" placeholder="If VAT was charged" />
+    </label>
+    <label class="f"><span>Paid by</span>
+      <app-select [options]="methodOptions" optionLabel="label" optionValue="value" [ngModel]="form.paymentMethod" (ngModelChange)="onMethodChange($event)" class="method" ariaLabel="Paid by" />
+    </label>
+    <label class="f"><span>Business day</span>
+      <input type="date" class="native" [max]="clock.businessDate()" [(ngModel)]="form.expenseDate" />
+    </label>
+    <label class="f"><span>TrxID / cheque no.</span>
+      <input appInput maxlength="50" [(ngModel)]="form.referenceNumber" placeholder="For bKash, bank…" />
+    </label>
+    <label class="f notes"><span>Notes</span>
+      <input appInput maxlength="500" [(ngModel)]="form.notes" placeholder="Anything the manager or accountant should know" />
+    </label>
   </div>
   <div class="entry-foot">
     <label class="drawer" [class.disabled]="form.paymentMethod !== 'Cash'">
       <mat-slide-toggle [(ngModel)]="form.paidFromCashDrawer" [disabled]="form.paymentMethod !== 'Cash'" />
       <span>Paid from the cash drawer</span>
     </label>
+    @if (form.amount) { <small class="muted net">Without VAT {{ netAmount() | taka }}</small> }
     <span class="spacer"></span>
     @if (formError(); as e) { <small class="muted">{{ e }}</small> }
     <app-button label="Add expense" icon="mi mi-add" [disabled]="!!formError()" [loading]="busy()" (clicked)="add()" />
   </div>
 </section>
+
+<!-- ===== Waiting for approval ===== -->
+@if (pending().length) {
+  <section class="card queue">
+    <h3><i class="mi mi-hourglass_top"></i> Waiting for approval · {{ pending().length }} · {{ pendingTotal() | taka }}</h3>
+    <small class="muted">{{ canApprove ? 'Open one to approve or reject it.' : 'A manager must approve these before they count.' }} Not in the cash close until approved.</small>
+    @for (e of pending(); track e.expenseId) {
+      <button type="button" class="q" (click)="open(e)">
+        <span><b>{{ e.payeeName }}</b> · {{ e.description }}</span>
+        <small class="muted">{{ e.expenseDate }} · {{ e.recordedByName }}</small>
+        <b class="tabular">{{ e.amount | taka }}</b>
+      </button>
+    }
+  </section>
+}
 
 <!-- ===== Filters & totals ===== -->
 <div class="filters">
@@ -56,22 +104,24 @@
       @if (multiDay() && (i === 0 || sorted()[i - 1].expenseDate !== e.expenseDate)) {
         <h4 class="day">{{ dayHeading(e.expenseDate) }}</h4>
       }
-      <article class="exp card" [class.voided]="e.isVoided" [class.flash-in]="e.expenseId === lastAddedId()">
+      <article class="exp card" [class.voided]="e.isVoided || e.status === 'Rejected'" [class.flash-in]="e.expenseId === lastAddedId()"
+        tabindex="0" role="button" (click)="open(e)" (keydown.enter)="open(e)" [attr.aria-label]="'Details: ' + e.description">
         <span class="ico" [style.--c]="meta[e.category].color"><i [class]="meta[e.category].icon"></i></span>
         <div class="what">
           <strong>{{ e.description }}</strong>
           <small>
+            @if (e.payeeName) { To <b>{{ e.payeeName }}</b> · }
             {{ e.category }} · {{ methodLabel(e.paymentMethod) }}
-            @if (e.referenceNumber) { · {{ e.referenceNumber }} }
+            @if (e.invoiceNumber) { · bill {{ e.invoiceNumber }} }
             · {{ e.recordedByName }}, {{ e.createdAt | dhaka: 'h:mm a' }}
           </small>
           @if (e.isVoided) { <small class="void-note">Voided: {{ e.voidReason }}</small> }
+          @else if (e.status === 'Rejected') { <small class="void-note">Rejected: {{ e.reviewNote }}</small> }
         </div>
-        @if (e.paidFromCashDrawer && !e.isVoided) { <span class="till" matTooltip="Taken from the till: reduces expected cash"><i class="mi mi-account_balance_wallet"></i> till</span> }
+        @if (e.status === 'Pending' && !e.isVoided) { <span class="tag wait">waiting</span> }
+        @if (e.vatAmount > 0) { <span class="tag" [class.wait]="!e.vatChallanNumber" [matTooltip]="e.vatChallanNumber ? 'Mushak-6.3 ' + e.vatChallanNumber : 'No VAT challan'">VAT {{ e.vatAmount | taka }}</span> }
+        @if (e.paidFromCashDrawer && !e.isVoided && e.status === 'Approved') { <span class="till" matTooltip="Taken from the till: reduces expected cash"><i class="mi mi-account_balance_wallet"></i> till</span> }
         <b class="amt tabular">{{ e.amount | taka }}</b>
-        @if (canVoid && !e.isVoided) {
-          <button type="button" class="void" (click)="askVoid(e)" matTooltip="Void" aria-label="Void"><i class="mi mi-close"></i></button>
-        }
       </article>
     } @empty {
       <div class="card empty">
@@ -91,6 +141,10 @@
       <span><i class="mi mi-account_balance_wallet"></i> From the till</span>
       <strong><app-count-up [value]="fromDrawer()" format="taka" /></strong>
     </div>
+    <div class="tot till-tot">
+      <span><i class="mi mi-receipt_long"></i> VAT paid (input VAT)</span>
+      <strong><app-count-up [value]="vatTotal()" format="taka" /></strong>
+    </div>
     @if (byCategory().length) {
       <h4>By category</h4>
       @for (c of byCategory(); track c.category) {
@@ -104,15 +158,15 @@
   </aside>
 </div>
 
-<!-- ===== Void ===== -->
-<app-dialog header="Void expense" [visible]="voiding() !== null" (visibleChange)="!$event && voiding.set(null)" width="400px">
-  @if (voiding(); as e) {
-    <p><b>{{ e.description }}</b> · {{ e.amount | taka }} · {{ e.expenseDate }}</p>
-    @if (e.paidFromCashDrawer) { <p class="muted">The amount goes back into the expected cash for that day.</p> }
-  }
-  <input appInput class="w-full" maxlength="300" [(ngModel)]="voidReason" placeholder="Reason (required)" (keydown.enter)="confirmVoid()" />
-  <ng-template #footer>
-    <app-button label="Back" severity="secondary" [text]="true" (clicked)="voiding.set(null)" />
-    <app-button label="Void" severity="danger" [disabled]="voidReason.trim().length < 3" [loading]="busy()" (clicked)="confirmVoid()" />
-  </ng-template>
-</app-dialog>
+<app-expense-detail
+  [expense]="selected()"
+  [methodLabel]="selected() ? methodLabel(selected()!.paymentMethod) : ''"
+  [canApprove]="canApprove"
+  [canVoid]="canVoid"
+  [myEmployeeId]="myEmployeeId()"
+  [busy]="busy()"
+  (closed)="selected.set(null)"
+  (approve)="approve($event)"
+  (reject)="reject($event)"
+  (voided)="voidIt($event)"
+/>

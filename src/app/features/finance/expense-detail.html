@@ -1,0 +1,137 @@
+<app-dialog
+  [header]="title()"
+  [visible]="expense() !== null"
+  (visibleChange)="!$event && close()"
+  width="480px"
+>
+  @if (expense(); as e) {
+    <div class="status" [class]="'status ' + (e.isVoided ? 'voided' : e.status.toLowerCase())">
+      @if (e.isVoided) {
+        <i class="mi mi-block"></i> Voided
+      } @else if (e.status === 'Pending') {
+        <i class="mi mi-hourglass_top"></i> Waiting for a manager's approval · not counted yet
+      } @else if (e.status === 'Rejected') {
+        <i class="mi mi-cancel"></i> Rejected · never counted
+      } @else {
+        <i class="mi mi-check_circle"></i> Approved · counted in cash close and reports
+      }
+    </div>
+
+    <dl class="facts">
+      <dt>Paid to</dt>
+      <dd>
+        <b>{{ e.payeeName || '—' }}</b>
+        @if (e.payeePhone) {
+          · {{ e.payeePhone }}
+        }
+      </dd>
+      <dt>For</dt>
+      <dd>
+        {{ e.description }} <span class="muted">({{ e.category }})</span>
+      </dd>
+      @if (e.invoiceNumber) {
+        <dt>Bill / memo no.</dt>
+        <dd>{{ e.invoiceNumber }}</dd>
+      }
+      <dt>Business day</dt>
+      <dd>{{ e.expenseDate }}</dd>
+      <dt>Paid by</dt>
+      <dd>
+        {{ methodLabel() }}
+        @if (e.referenceNumber) {
+          · {{ e.referenceNumber }}
+        }
+        @if (e.paidFromCashDrawer) {
+          · from the till
+        }
+      </dd>
+    </dl>
+
+    <div class="money">
+      <div>
+        <span>Without VAT</span><b>{{ e.netAmount | taka }}</b>
+      </div>
+      <div>
+        <span>VAT</span><b>{{ e.vatAmount | taka }}</b>
+      </div>
+      <div class="total">
+        <span>Total paid</span><b>{{ e.amount | taka }}</b>
+      </div>
+    </div>
+    @if (e.vatAmount > 0) {
+      <p class="challan" [class.missing]="!e.vatChallanNumber">
+        @if (e.vatChallanNumber) {
+          <i class="mi mi-receipt_long"></i> Mushak-6.3 challan {{ e.vatChallanNumber }}
+        } @else {
+          <i class="mi mi-warning"></i> No Mushak-6.3 challan: this VAT usually cannot be claimed
+          back
+        }
+      </p>
+    }
+    @if (e.notes) {
+      <p class="notes">“{{ e.notes }}”</p>
+    }
+
+    <ul class="trail">
+      <li>Recorded by {{ e.recordedByName }}, {{ e.createdAt | dhaka: 'd MMM, h:mm a' }}</li>
+      @if (e.status !== 'Pending' && e.reviewedAt) {
+        <li>
+          {{ e.status === 'Rejected' ? 'Rejected' : 'Approved' }} by {{ e.reviewedByName }},
+          {{ e.reviewedAt | dhaka: 'd MMM, h:mm a' }}
+          @if (e.reviewNote) {
+            : “{{ e.reviewNote }}”
+          }
+        </li>
+      } @else if (e.status === 'Approved') {
+        <li>Approved automatically (within the limit, or recorded by a manager)</li>
+      }
+      @if (e.isVoided) {
+        <li class="bad">Voided: {{ e.voidReason }}</li>
+      }
+    </ul>
+
+    @if (mode() !== 'view') {
+      <input
+        appInput
+        class="w-full"
+        maxlength="300"
+        [(ngModel)]="text"
+        (keydown.enter)="confirm()"
+        autofocus
+        [placeholder]="mode() === 'approve' ? 'Note (optional)' : 'Reason (required)'"
+      />
+      @if (mode() === 'void' && e.paidFromCashDrawer) {
+        <p class="muted">The amount goes back into the expected cash for that day.</p>
+      }
+    } @else if (e.status === 'Pending' && canApprove() && ownEntry()) {
+      <p class="muted">You recorded this one, so another manager must approve it.</p>
+    }
+  }
+  <ng-template #footer>
+    @if (mode() === 'view') {
+      @if (canVoidThis()) {
+        <app-button
+          label="Void"
+          severity="danger"
+          [text]="true"
+          icon="mi mi-close"
+          (clicked)="start('void')"
+        />
+      }
+      @if (canReview()) {
+        <app-button label="Reject" severity="danger" [text]="true" (clicked)="start('reject')" />
+        <app-button label="Approve" icon="mi mi-check" (clicked)="start('approve')" />
+      }
+      <app-button label="Close" severity="secondary" [text]="true" (clicked)="close()" />
+    } @else {
+      <app-button label="Back" severity="secondary" [text]="true" (clicked)="mode.set('view')" />
+      <app-button
+        [label]="mode() === 'approve' ? 'Approve' : mode() === 'reject' ? 'Reject' : 'Void'"
+        [severity]="mode() === 'approve' ? 'primary' : 'danger'"
+        [disabled]="!textOk()"
+        [loading]="busy()"
+        (clicked)="confirm()"
+      />
+    }
+  </ng-template>
+</app-dialog>

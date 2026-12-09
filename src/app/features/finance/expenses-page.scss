@@ -61,18 +61,104 @@
 
 .fields {
   display: grid;
-  grid-template-columns: 2fr 1fr 140px 150px 1fr;
-  gap: 0.5rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6rem 0.6rem;
 
-  .desc {
-    min-width: 0;
+  .payee,
+  .desc,
+  .notes {
+    grid-column: span 2;
   }
 
   @media (max-width: 900px) {
     grid-template-columns: 1fr 1fr;
+  }
 
-    .desc {
-      grid-column: 1 / -1;
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+
+    .payee,
+    .desc,
+    .notes {
+      grid-column: auto;
+    }
+  }
+}
+
+.f {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+
+  > span:first-child {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--app-text-muted-color);
+  }
+}
+
+.rates {
+  display: flex;
+  gap: 0.25rem;
+
+  button {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--app-surface-300);
+    border-radius: 6px;
+    background: var(--app-surface-0);
+    font: inherit;
+    font-size: 0.72rem;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+}
+
+/* ---------- Approval queue ---------- */
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.9rem 1.1rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid #f59e0b;
+
+  h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #b45309;
+  }
+}
+
+.q {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: var(--app-surface-50);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr auto;
+
+    small {
+      display: none;
     }
   }
 }
@@ -175,6 +261,11 @@
   align-items: center;
   gap: 0.8rem;
   padding: 0.75rem 0.9rem;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--app-surface-50);
+  }
 
   &.voided {
     opacity: 0.55;
@@ -232,20 +323,17 @@
   white-space: nowrap;
 }
 
-.void {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--app-text-muted-color);
-  cursor: pointer;
+.tag {
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  background: var(--app-surface-100);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
 
-  &:hover {
-    background: #fee2e2;
-    color: var(--app-accent);
+  &.wait {
+    background: #fffbeb;
+    color: #b45309;
   }
 }
 

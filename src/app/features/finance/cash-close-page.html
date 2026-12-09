@@ -60,6 +60,12 @@
         <span>Open bills</span><strong><app-count-up [value]="p.openBillCount" /></strong>
         @if (p.openBillCount > 0) { <small>Settle before closing →</small> }
       </a>
+      @if (p.pendingExpenseCount > 0) {
+        <a id="cc-pending-exp" class="kpi card alert" routerLink="/expenses">
+          <span>Expenses waiting approval</span><strong><app-count-up [value]="p.pendingExpenseCount" /></strong>
+          <small>{{ p.pendingExpenseAmount | taka }} not in expected cash →</small>
+        </a>
+      }
     </div>
 
     <div class="layout">
