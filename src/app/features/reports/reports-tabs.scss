@@ -175,7 +175,8 @@
     color: var(--app-text-muted-color);
   }
 
-  &.c3 { grid-template-columns: 1fr 1fr 1fr; min-width: 0; }
+  &.c2 { grid-template-columns: 1fr auto; min-width: 0; }
+    &.c3 { grid-template-columns: 1fr 1fr 1fr; min-width: 0; }.c3 { grid-template-columns: 1fr 1fr 1fr; min-width: 0; }
   &.c4 { grid-template-columns: 2fr 1fr 1fr 1fr; min-width: 0; }
   &.c5 { grid-template-columns: 2.4fr 0.7fr 1fr 1fr 0.8fr; }
   &.c6 { grid-template-columns: 1.4fr repeat(5, 1fr); }

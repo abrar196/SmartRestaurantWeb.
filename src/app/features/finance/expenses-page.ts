@@ -1,8 +1,8 @@
 import { RetryKey } from '../../core/http/retry-key';
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Observable, finalize, tap } from 'rxjs';
-import { EXPENSE_CATEGORIES, Expense, ExpenseCategory, PaymentMethod } from '../../core/api/api.models';
+import { Observable, finalize, forkJoin, tap } from 'rxjs';
+import { CreateExpenseRequest, EXPENSE_CATEGORIES, Expense, ExpenseCategory, PaymentMethod } from '../../core/api/api.models';
 import { FinanceApiService } from '../../core/api/finance-api.service';
 import { Permission } from '../../core/auth/auth.models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -14,9 +14,10 @@ import { CountUp } from '../../shared/components/count-up';
 import { LiveIndicator } from '../../shared/components/live-indicator';
 import { DhakaPipe } from '../../shared/pipes/dhaka.pipe';
 import { TakaPipe } from '../../shared/pipes/taka.pipe';
-import { AppButton, AppDialog, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
+import { AppButton, AppInput, AppNumber, AppSelect, ToastService } from '../../shared/ui';
 import { MatSlideToggle } from '@angular/material/slide-toggle';
 import { MatTooltip } from '@angular/material/tooltip';
+import { ExpenseDetail } from './expense-detail';
 
 export const CATEGORY_META: Record<ExpenseCategory, { icon: string; color: string; hint: string }> = {
   Utilities: { icon: 'mi mi-bolt', color: '#f59e0b', hint: 'Gas, electricity, water, internet' },
@@ -33,10 +34,21 @@ export const CATEGORY_META: Record<ExpenseCategory, { icon: string; color: strin
 
 type Range = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 
-/** Expense log: quick entry, petty cash from the till, by-category totals, void with reason. */
+/** Common VAT rates on Bangladesh purchase bills (percent). Only a shortcut to fill the VAT box; the amount on the bill wins. */
+export const VAT_SHORTCUTS = [5, 7.5, 10, 15];
+
+/** VAT contained in a VAT-inclusive total, rounded to paisa. */
+export function vatInside(total: number, ratePercent: number): number {
+  return Math.round(((total * ratePercent) / (100 + ratePercent)) * 100) / 100;
+}
+
+/**
+ * Expense process: record (who was paid, what for, bill no., total with VAT, VAT, Mushak-6.3 challan) → manager approval above the
+ * outlet's limit → only approved expenses count in the cash close and reports. Mistakes are voided with a reason, never deleted.
+ */
 @Component({
   selector: 'app-expenses-page',
-  imports: [FormsModule, AppButton, AppDialog, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe],
+  imports: [FormsModule, AppButton, AppNumber, AppInput, AppSelect, MatSlideToggle, MatTooltip, CountUp, LiveIndicator, DhakaPipe, TakaPipe, ExpenseDetail],
   templateUrl: './expenses-page.html',
   styleUrl: './expenses-page.scss',
 })
@@ -49,6 +61,9 @@ export class ExpensesPage {
   readonly clock = inject(ClockService);
 
   readonly canVoid = this.auth.hasPermission(Permission.ExpenseVoid);
+  readonly canApprove = this.auth.hasPermission(Permission.ExpenseApprove);
+  readonly myEmployeeId = computed(() => this.auth.user()?.employeeId ?? null);
+  readonly vatShortcuts = VAT_SHORTCUTS;
   readonly categories = EXPENSE_CATEGORIES;
   readonly meta = CATEGORY_META;
   readonly methodOptions: { label: string; value: PaymentMethod }[] = [
@@ -69,14 +84,23 @@ export class ExpensesPage {
   readonly includeVoided = signal(false);
 
   readonly expenses = signal<Expense[]>([]);
+  /** Every expense waiting for approval, whatever its date. */
+  readonly pending = signal<Expense[]>([]);
   readonly loaded = signal(false);
   readonly busy = signal(false);
   readonly lastAddedId = signal<number | null>(null);
 
   readonly poller = createPoller(() => this.load(), 30_000);
 
-  readonly active = computed(() => this.expenses().filter((e) => !e.isVoided));
+  /** Counted expenses: approved and not voided. Waiting and rejected ones are listed but not added up. */
+  readonly active = computed(() => this.expenses().filter((e) => !e.isVoided && e.status === 'Approved'));
   readonly total = computed(() => this.active().reduce((s, e) => s + e.amount, 0));
+  readonly vatTotal = computed(() => this.active().reduce((s, e) => s + e.vatAmount, 0));
+  readonly pendingTotal = computed(() => this.pending().reduce((s, e) => s + e.amount, 0));
+  /** Payees used before, for the "Paid to" suggestions. */
+  readonly payees = computed(() =>
+    [...new Set([...this.pending(), ...this.expenses()].map((e) => e.payeeName).filter((n) => !!n))].sort((a, b) => a.localeCompare(b)).slice(0, 50),
+  );
   readonly fromDrawer = computed(() => this.active().filter((e) => e.paidFromCashDrawer).reduce((s, e) => s + e.amount, 0));
   readonly byCategory = computed(() => {
     const m = new Map<ExpenseCategory, number>();
@@ -104,11 +128,18 @@ export class ExpensesPage {
 
   private load(): Observable<unknown> {
     const key = `${this.from()}|${this.to()}|${this.categoryFilter()}|${this.includeVoided()}`;
-    return this.api.listExpenses(this.from(), this.to(), { category: this.categoryFilter(), includeVoided: this.includeVoided() }).pipe(
-      tap((list) => {
+    return forkJoin({
+      list: this.api.listExpenses(this.from(), this.to(), { category: this.categoryFilter(), includeVoided: this.includeVoided() }),
+      pending: this.api.listExpenses(null, null, { status: 'Pending' }),
+    }).pipe(
+      tap(({ list, pending }) => {
+        this.pending.set(pending);
         if (key !== `${this.from()}|${this.to()}|${this.categoryFilter()}|${this.includeVoided()}`) return;
         this.expenses.set(list);
         this.loaded.set(true);
+        // Keep an open detail dialog in step with the latest data.
+        const open = this.selected();
+        if (open) this.selected.set([...list, ...pending].find((e) => e.expenseId === open.expenseId) ?? open);
       }),
     );
   }
@@ -146,8 +177,14 @@ export class ExpensesPage {
   private blank() {
     return {
       category: 'Utilities' as ExpenseCategory,
+      payeeName: '',
+      payeePhone: '',
       description: '',
+      invoiceNumber: '',
       amount: null as number | null,
+      vatAmount: null as number | null,
+      vatChallanNumber: '',
+      notes: '',
       expenseDate: this.clock.businessDate(),
       paymentMethod: 'Cash' as PaymentMethod,
       paidFromCashDrawer: true,
@@ -160,10 +197,25 @@ export class ExpensesPage {
     if (m !== 'Cash') this.form.paidFromCashDrawer = false;
   }
 
+  /** Fill the VAT box with the VAT inside the total at this rate. */
+  setVatRate(rate: number): void {
+    if (this.form.amount && this.form.amount > 0) this.form.vatAmount = vatInside(this.form.amount, rate);
+  }
+
+  netAmount(): number {
+    return Math.max(0, (this.form.amount ?? 0) - (this.form.vatAmount ?? 0));
+  }
+
   formError(): string | null {
     const f = this.form;
+    if (f.payeeName.trim().length < 2) return 'Who was paid? (at least 2 letters)';
     if (f.description.trim().length < 2) return 'Describe it (at least 2 letters)';
     if (!f.amount || f.amount <= 0) return 'Enter the amount';
+    const vat = f.vatAmount ?? 0;
+    if (vat < 0 || vat >= f.amount) return 'VAT must be less than the total';
+    if (f.vatChallanNumber.trim() && vat <= 0) return 'Enter the VAT shown on the challan';
+    const phone = f.payeePhone.trim();
+    if (phone && !/^(\+?88)?01[3-9]\d{8}$/.test(phone.replace(/[\s-]/g, ''))) return 'Phone: use 01XXXXXXXXX';
     if (f.expenseDate > this.clock.businessDate()) return 'Date cannot be in the future';
     return null;
   }
@@ -172,10 +224,16 @@ export class ExpensesPage {
     if (this.formError() || this.busy()) return;
     const f = this.form;
     this.busy.set(true);
-    const request = {
+    const request: CreateExpenseRequest = {
       category: f.category,
+      payeeName: f.payeeName.trim(),
+      payeePhone: f.payeePhone.trim() || null,
       description: f.description.trim(),
+      invoiceNumber: f.invoiceNumber.trim() || null,
       amount: f.amount!,
+      vatAmount: f.vatAmount ?? 0,
+      vatChallanNumber: f.vatChallanNumber.trim() || null,
+      notes: f.notes.trim() || null,
       expenseDate: f.expenseDate,
       paymentMethod: f.paymentMethod,
       paidFromCashDrawer: f.paymentMethod === 'Cash' && f.paidFromCashDrawer,
@@ -193,7 +251,9 @@ export class ExpensesPage {
         next: (e) => {
           this.expenseKey.done();
           this.lastAddedId.set(e.expenseId);
-          this.toast.add({ severity: 'success', summary: 'Expense recorded', detail: `${e.description} · ${e.amount.toLocaleString('en-IN')} BDT`, life: 3000 });
+          if (e.status === 'Pending')
+            this.toast.add({ severity: 'warn', summary: 'Sent for approval', detail: `${e.description}: above the approval limit, it counts once a manager approves it.`, life: 6000 });
+          else this.toast.add({ severity: 'success', summary: 'Expense recorded', detail: `${e.payeeName} · ${e.description}`, life: 3000 });
           // Keep category, method and date for fast repeated entry.
           this.form = { ...this.blank(), category: f.category, paymentMethod: f.paymentMethod, paidFromCashDrawer: f.paidFromCashDrawer, expenseDate: f.expenseDate };
           if (e.expenseDate < this.from() || e.expenseDate > this.to()) this.setRange('today');
@@ -202,21 +262,31 @@ export class ExpensesPage {
       });
   }
 
-  // ----- Void -----
-  readonly voiding = signal<Expense | null>(null);
-  voidReason = '';
+  // ----- Details, approval, void -----
+  readonly selected = signal<Expense | null>(null);
+  private readonly detail = viewChild(ExpenseDetail);
 
-  askVoid(e: Expense): void {
-    this.voidReason = '';
-    this.voiding.set(e);
+  open(e: Expense): void {
+    this.selected.set(e);
   }
 
-  confirmVoid(): void {
-    const e = this.voiding();
-    if (!e || this.voidReason.trim().length < 3 || this.busy()) return;
+  approve(note: string | null): void {
+    this.review((id) => this.api.approveExpense(id, note), 'Expense approved', 'Not approved');
+  }
+
+  reject(reason: string): void {
+    this.review((id) => this.api.rejectExpense(id, reason), 'Expense rejected', 'Not rejected');
+  }
+
+  voidIt(reason: string): void {
+    this.review((id) => this.api.voidExpense(id, reason), 'Expense voided', 'Not voided');
+  }
+
+  private review(call: (id: number) => Observable<Expense>, ok: string, fail: string): void {
+    const e = this.selected();
+    if (!e || this.busy()) return;
     this.busy.set(true);
-    this.api
-      .voidExpense(e.expenseId, this.voidReason.trim())
+    call(e.expenseId)
       .pipe(
         finalize(() => {
           this.busy.set(false);
@@ -224,11 +294,12 @@ export class ExpensesPage {
         }),
       )
       .subscribe({
-        next: () => {
-          this.voiding.set(null);
-          this.toast.add({ severity: 'success', summary: 'Expense voided', detail: e.description, life: 3000 });
+        next: (updated) => {
+          this.selected.set(updated);
+          this.detail()?.done();
+          this.toast.add({ severity: 'success', summary: ok, detail: `${updated.payeeName || updated.description} · ${updated.amount.toLocaleString('en-IN')} BDT`, life: 3000 });
         },
-        error: (err) => this.toast.add({ severity: 'error', summary: 'Not voided', detail: toApiError(err).message, life: 6000 }),
+        error: (err) => this.toast.add({ severity: 'error', summary: fail, detail: toApiError(err).message, life: 6000 }),
       });
   }
 }

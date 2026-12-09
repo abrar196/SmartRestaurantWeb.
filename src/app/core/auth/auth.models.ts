@@ -123,6 +123,7 @@ export const Permission = {
   ReportView: 'report.view',
   ExpenseManage: 'expense.manage',
   ExpenseVoid: 'expense.void',
+  ExpenseApprove: 'expense.approve',
   CashClose: 'cash.close',
   CashCloseView: 'cash.view',
   AttendanceSelf: 'attendance.self',

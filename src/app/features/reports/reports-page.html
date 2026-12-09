@@ -229,6 +229,17 @@
             }
           </div>
         </section>
+        @if (v.expenseVatCount > 0) {
+          <section class="card block">
+            <h3>VAT paid on expenses (input VAT)</h3>
+            <div class="tbl">
+              <div class="row c2"><span>With Mushak-6.3 challan</span><span class="n">{{ v.inputVatWithChallan | taka }}</span></div>
+              <div class="row c2"><span>Without challan</span><span class="n">{{ v.inputVatWithoutChallan | taka }}</span></div>
+              <div class="row c2"><span><b>Total from {{ v.expenseVatCount }} approved expenses</b></span><span class="n"><b>{{ v.inputVatTotal | taka }}</b></span></div>
+            </div>
+            <small class="muted">Not taken off the VAT collected above. Whether it can be set off depends on your VAT registration; VAT without a challan usually cannot. Ask your accountant.</small>
+          </section>
+        }
         @if (v.refundsGross > 0) {
           <div class="info warn"><i class="mi mi-warning"></i><span>Refunds of <b>{{ v.refundsGross | taka }}</b> were made in this period. They are not taken off the VAT above. Confirm the treatment with your accountant.</span></div>
         }

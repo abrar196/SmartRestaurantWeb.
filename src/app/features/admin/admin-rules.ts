@@ -159,6 +159,7 @@ export const SETTINGS: SettingMeta[] = [
   { key: 'ApplyServiceChargeToTakeaway', label: 'Service charge on takeaway', hint: 'Off = only dine-in bills get service charge.', kind: 'bool', group: 'Bill', money: true },
   { key: 'RoundBillToNearestTaka', label: 'Round bills to the nearest taka', hint: 'The rounding shows as its own line on the bill.', kind: 'bool', group: 'Bill', money: true },
   { key: 'MaxBillDiscountPercent', label: 'Discount limit without a manager', hint: 'Above this percent, a discount needs the "discount any" permission.', kind: 'percent', group: 'Bill' },
+  { key: 'ExpenseApprovalLimit', label: 'Expense approval limit', hint: 'Taka. A larger expense waits for a manager with "approve expenses" before it counts. 0 = no approval step.', kind: 'taka', group: 'Bill' },
   { key: 'DefaultDeliveryCharge', label: 'Default delivery charge', hint: 'Taka added to delivery orders.', kind: 'taka', group: 'Bill', money: true },
   { key: 'InvoicePrefix', label: 'Invoice prefix', hint: 'Printed before the bill number, for example "GRD-".', kind: 'text', group: 'Bill' },
   { key: 'OrderModificationMinutes', label: 'Minutes a waiter can still change an order', hint: 'After this, changes need a manager.', kind: 'minutes', group: 'Orders' },

@@ -641,19 +641,43 @@ export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   'Utilities', 'Transport', 'Cleaning', 'Maintenance', 'Packaging', 'Marketing', 'Salary', 'Rent', 'Licence', 'Other',
 ];
 
+/** Only Approved expenses count in the cash close, profit and loss and VAT report. */
+export type ExpenseStatus = 'Approved' | 'Pending' | 'Rejected';
+
 export interface Expense {
   expenseId: number;
   category: ExpenseCategory;
+  /** Who was paid. Empty on entries saved before this field existed. */
+  payeeName: string;
+  payeePhone: string | null;
   description: string;
+  /** The payee's bill / memo / invoice number. */
+  invoiceNumber: string | null;
+  /** Total paid, VAT included. */
   amount: number;
+  /** VAT part of amount (input VAT). */
+  vatAmount: number;
+  /** amount - vatAmount. */
+  netAmount: number;
+  /** Mushak-6.3 VAT challan number. */
+  vatChallanNumber: string | null;
+  notes: string | null;
   /** Business date yyyy-MM-dd. */
   expenseDate: string;
   paymentMethod: PaymentMethod;
   paidFromCashDrawer: boolean;
   referenceNumber: string | null;
+  recordedById: number;
   recordedByName: string;
   /** UTC without Z. */
   createdAt: string;
+  status: ExpenseStatus;
+  /** Null = approved automatically when recorded. */
+  reviewedByName: string | null;
+  /** UTC without Z. */
+  reviewedAt: string | null;
+  /** Approval note or rejection reason. */
+  reviewNote: string | null;
   isVoided: boolean;
   voidedAt: string | null;
   voidReason: string | null;
@@ -661,8 +685,16 @@ export interface Expense {
 
 export interface CreateExpenseRequest {
   category: ExpenseCategory;
+  payeeName: string;
+  payeePhone: string | null;
   description: string;
+  invoiceNumber: string | null;
+  /** Total paid, VAT included. */
   amount: number;
+  /** VAT included in amount; 0 when the bill shows none. */
+  vatAmount: number;
+  vatChallanNumber: string | null;
+  notes: string | null;
   /** Empty = today's business day. */
   expenseDate: string | null;
   paymentMethod: PaymentMethod;
@@ -685,6 +717,9 @@ export interface CashClosePreview {
   nonCashSales: number;
   paidBillCount: number;
   openBillCount: number;
+  /** Expenses of the day still waiting for approval: not in cashExpenses until approved. */
+  pendingExpenseCount: number;
+  pendingExpenseAmount: number;
   byPaymentMethod: { method: PaymentMethod; received: number; refunded: number; net: number }[];
 }
 
@@ -983,6 +1018,11 @@ export interface VatReport {
   roundingTotal: number;
   grandTotal: number;
   refundsGross: number;
+  /** VAT paid on approved expenses (input VAT), for information; not subtracted from vatTotal. */
+  expenseVatCount: number;
+  inputVatWithChallan: number;
+  inputVatWithoutChallan: number;
+  inputVatTotal: number;
   byRate: { vatRate: number; billCount: number; taxableAmount: number; serviceChargeTotal: number; vatBase: number; vatTotal: number; grandTotal: number }[];
   byDay: { businessDate: string; billCount: number; taxableAmount: number; serviceChargeTotal: number; vatTotal: number; grandTotal: number }[];
 }
